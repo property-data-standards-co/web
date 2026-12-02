@@ -4,7 +4,7 @@ description: "PDTF 2.0 specification document."
 ---
 
 
-**Version:** 0.2 (Draft)
+**Version:** 0.3 (Draft)
 **Date:** 2 December 2026
 **Author:** Ed Molyneux
 **Status:** Draft
@@ -478,7 +478,7 @@ An authorised intermediary that fetches data from a primary source's API and rep
 
 ### 8.3 `account_provider`
 
-A platform that issues user or organisation DIDs and is responsible for identity verification at onboarding. Uses the separate `account-provider` trust mark (not `pdtf-verified-issuer`). Carries `delegation.identity_verification` and optionally `delegation.managed_organisations`. Under the working assumption in [02 §3.2.1](/specs/02-vc-data-model/), an account provider is also the issuer of the credentials that record its users' assertions. Those credentials carry the `assertion` level (§8.4), not `account_provider`.
+A platform that issues user or organisation DIDs and is responsible for identity verification at onboarding. Uses the separate `account-provider` trust mark (not `pdtf-verified-issuer`). Carries `delegation.identity_verification` and optionally `delegation.managed_organisations`. Under the working assumption in [02 §3.2.1](/specs/02-vc-data-model/), an account provider is also the issuer of the credentials that record its users' assertions. Those credentials carry the `assertion` level (§8.4), not `account_provider`. An account provider also issues `IdentityBindingCredential`s ([02 §3.9](/specs/02-vc-data-model/)), binding a user's DID to an identity credential in another format on the basis of a check it procured. Those carry the `account_provider` level, and the checks they rest on are among those listed in `delegation.identity_verification`.
 
 ### 8.4 `assertion`
 

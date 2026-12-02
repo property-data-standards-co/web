@@ -4,9 +4,11 @@ description: "PDTF 2.0 specification document."
 ---
 
 
-**Version:** 0.2 (Draft)
+**Version:** 0.3 (Draft)
 **Date:** 2 December 2026
 **Author:** Ed Molyneux
+
+**Changes in v0.3:** §4.7 and Q8.3 add the `IdentityBindingCredential`, an account provider's assertion binding a Person's DID to an identity credential in another format ([02 §3.9](/specs/02-vc-data-model/)).
 
 **Changes in v0.2:** The credential format's working assumption moves to the W3C VC Data Model 2.0 in compacted JSON-LD, secured as `vc+jwt`, with Bitstring Status List for revocation (§4.4, §7.3; consultation Q20). New §4.6 on semantic grounding and schema neutrality (consultation Q21) and §4.7 on credentials in other formats and general-purpose wallets (consultation Q22). The presentation example uses DCQL. Three open questions added (§14.2, Q8.1–Q8.3).
 
@@ -352,7 +354,7 @@ Stated in [02 §15.2–15.3](/specs/02-vc-data-model/). This section summarises 
 
 PDTF's credentials are one kind of evidence in a wider property-data trust ecosystem. Credentials in other formats and verification wrappers are first-class: an ISO/IEC 18013-5 mobile driving licence, an SD-JWT VC from the EU Digital Identity Wallet, or a W3C credential from another sector is verified natively, in its own format and against its own trust framework, and its data elements are grounded in the same ontologies so they can be used alongside PDTF facts. Nothing is re-issued as a PDTF credential.
 
-General-purpose wallets will hold several formats, and a transaction often needs an identity credential and property credentials together. OpenID4VP lets one request mix formats, and PDTF binds the credentials in a combined presentation to one holder by presentation (one response, the same nonce and audience) and by attribute matching, recorded as evidence, until a standard cryptographic mechanism exists. A custodial cloud wallet can hold PDTF credentials next to other credentials that allow remotely held keys. It cannot hold a UK mobile driving licence, which is bound to the person's device, so the identity credential may come from a second wallet in the same presentation.
+General-purpose wallets will hold several formats, and a transaction often needs an identity credential and property credentials together. OpenID4VP lets one request mix formats, and PDTF binds the credentials in a combined presentation to one holder by presentation (one response, the same nonce and audience) and by attribute matching, recorded as evidence, until a standard cryptographic mechanism exists. The account provider that procured a person's identity check can also issue an `IdentityBindingCredential`, its signed assertion that the person's PDTF DID and the identity credential belong to the same person, so that the binding can be relied on later without the identity credential being presented again. A custodial cloud wallet can hold PDTF credentials next to other credentials that allow remotely held keys. It cannot hold a UK mobile driving licence, which is bound to the person's device, so the identity credential may come from a second wallet in the same presentation.
 
 ---
 
@@ -1095,7 +1097,7 @@ All architectural decisions made through v0.3 of this document are baked into th
 
 | Q8.1 | Credential format and securing mechanism | 02 §2.4, §13.4 | **Revised Dec 2026.** Working assumption: W3C VCDM 2.0 in compacted JSON-LD, secured as `vc+jwt`, Data Integrity permitted, Bitstring Status List. Open: securing form, and whether PDTF also defines an SD-JWT VC form of person-centric credentials. Consultation Q20. | Dec 2026 |
 | Q8.2 | Schema neutrality: may claims built to other grounded property-data schemas be accepted and composed? | 01 §2.4, 02 §10, §15.1, 07 §3.5 | Working assumption: yes, on the conditions in 02 §15.1. Open: authorisation over terms rather than paths (04 §13 Q6), and the harmonisation route for provisional terms. Consultation Q21. | Dec 2026 |
-| Q8.3 | Other credential formats and multi-format presentation | 02 §15.2–15.3 | Working assumption: verified natively as first-class; bound to one holder by presentation and attribute matching. Open: recognition of external trust frameworks (04 §13 Q7), and cryptographic binding across formats. Consultation Q22. | Dec 2026 |
+| Q8.3 | Other credential formats and multi-format presentation | 02 §3.9, §15.2–15.3 | Working assumption: verified natively as first-class; bound to one holder by presentation and attribute matching, and by an account provider's `IdentityBindingCredential` recording a check it procured. Open: whether relying parties may rely on a binding for their own obligations, recognition of external trust frameworks (04 §13 Q7), and cryptographic binding across formats. Consultation Q22. | Dec 2026 |
 
 ### 14.2.1 Theme 7: Entity Model Boundaries
 

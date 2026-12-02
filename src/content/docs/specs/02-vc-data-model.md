@@ -4,11 +4,13 @@ description: "PDTF 2.0 specification document."
 ---
 
 
-**Version:** 0.2 (Draft)
+**Version:** 0.3 (Draft)
 **Date:** 2 December 2026
 **Author:** Ed Molyneux
 **Status:** Draft
 **Parent:** [00 — Architecture Overview](/specs/00-architecture-overview/)
+
+**Changes in v0.3:** Adds the `IdentityBindingCredential` (§3.9) and the `IdentityCheck` evidence type (§6.4): an account provider's signed assertion that a PDTF Person's DID and an identity credential in another format belong to the same person. It becomes the third binding mechanism in §15.3 (provisional, consultation Q9 and Q22).
 
 **Changes in v0.2:** The working assumption for the credential format moves from SD-JWT VC to the **W3C VC Data Model 2.0 in compacted JSON-LD, secured as a JOSE-signed JWT** (`vc+jwt`), with Data Integrity permitted as an embedded alternative (§2.4, §9; provisional, consultation Q20). The reason is semantic grounding: the `@context` now carries each field's meaning, anchored in shared ontologies, rather than being an optional overlay (§10). Revocation follows to the W3C Bitstring Status List (§8, [14 §1](/specs/14-credential-revocation/)). `credentialSchema` is now required. New §15 states that claims built to other grounded schemas are accepted (consultation Q21), and that credentials in other formats, such as an ISO/IEC 18013-5 mobile driving licence or an SD-JWT VC, are first-class in the wider ecosystem and may be held and presented alongside PDTF credentials (consultation Q22).
 
@@ -153,6 +155,7 @@ Each entity type in the PDTF entity graph (see [01 — Entity Graph](/specs/01-e
 | `TransactionRoleCredential` | TransactionRole | `urn:pdtf:role:{id}` | Platform | Participant DID, role, where no more specific relationship applies |
 | `PropertyTitleLinkCredential` | PropertyTitleLink | `urn:pdtf:propertyTitleLink:{id}` | HMLR (registered title) / seller's conveyancer (unregistered land) | Standing UPRN↔title link with its basis (register dataset and as-of date, or epitome of title). References no Transaction; implies no role (01 D34, §4.2.1) |
 | `TransactionCredential` | Transaction | `did:web:...` | Platform | Transaction metadata, status, milestones, financial context |
+| `IdentityBindingCredential` | Person | `did:key:...` (the Person's DID) | Account provider | Binds the Person's DID to an identity credential in another format, by reference, on the basis of an identity check the issuer procured (§3.9, §15.3) |
 
 ### 3.2 PropertyCredential
 
@@ -835,6 +838,101 @@ This is how a lender becomes a party to the transaction (Q4.2 in 00). It asserts
 
 ---
 
+### 3.9 IdentityBindingCredential
+
+:::caution[Working assumption: provisional, consultation Q9 and Q22]
+The binding mechanisms are stated in §15.3. This section defines the credential that the third of them uses.
+:::
+
+**Purpose:** Records an account provider's assertion that the person it knows by a PDTF DID is the person identified by an identity credential in another format, such as an ISO/IEC 18013-5 mobile driving licence or an identity credential from a certified digital verification service. The issuer makes the assertion because it holds that person's account and procured the identity check for them.
+
+**Subject ID:** The Person's DID, normally the `did:key` the account provider manages for them.
+
+**Issuer:** The account provider holding the person's account: the platform that manages the person's key ([06 §10](/specs/06-key-management/)) and recorded the person's assertions under §3.2.1. It holds the `account-provider` Trust Mark, and its `delegation.identity_verification` states the identity checks it performs ([04 §8.3](/specs/04-openid-federation/)). The credential carries the `account_provider` trust level.
+
+**What it does not carry:** the identity attributes themselves. The credential names the identity credential's type, format and issuer, gives a reference to it, and lists which attributes were matched, by name only. A verifier that needs a name or date of birth requests the identity credential, or relies on the binding and its evidence where its own obligations allow.
+
+**Fields of `credentialSubject.boundIdentity`:**
+
+| Field | Required | Description |
+|---|---|---|
+| `credentialType` | Required | The identity credential's type: an mdoc doctype (`org.iso.18013.5.1.mDL`), an SD-JWT VC `vct`, or a W3C credential type |
+| `format` | Required | `mso_mdoc`, `dc+sd-jwt`, `vc+jwt` or `ldp_vc` |
+| `issuer` | Required | The identity credential's issuer, as that format identifies it: the subject of the issuing authority's certificate for an mdoc, or the issuer identifier for SD-JWT VC and W3C credentials |
+| `reference` | Required | A digest of the issuer-signed part of the credential as verified (for an mdoc, the Mobile Security Object), as a `sha-256:` value, or the credential's own identifier where it has one. Lets the issuer, and a verifier later shown the same credential instance, confirm the match. It is not computed over document numbers or other low-entropy personal data |
+| `basis` | Required | Why the issuer asserts the binding. `procuredCheck`: the issuer initiated the identity check for the account holding this DID and received the verified result in that session. `presentedTogether`: the identity credential and a proof of control of this DID arrived in one presentation (§15.3, mechanism 1) |
+| `matchedAttributes` | Optional | Names of the attributes matched against the person's account, such as `family_name`, `given_name` and `birth_date`. Names only, never values |
+| `validUntil` | Optional | The identity credential's own expiry, where known. The binding credential's `validUntil` is no later than this |
+
+**Evidence:** at least one `IdentityCheck` item (§6.4) recording who verified the identity credential, under which trust framework and at what assurance level.
+
+**Revocation and validity.** The issuer revokes the credential if the account is compromised, if the person's DID changes (a new DID needs a new binding), if it learns the identity credential has been revoked, or if the person disputes the binding. `validUntil` is set no later than the identity credential's expiry, and may be shorter where a relying framework expects identity checks to be refreshed.
+
+**Costs, stated first.** The binding is an issuer's assertion, not a cryptographic link. It is as strong as the account provider's account security and onboarding procedures, and it concentrates trust in the account provider: a compromised or careless issuer could bind the wrong person. The `account-provider` Trust Mark, the `IdentityCheck` evidence, revocation and the issuer's audit trail are the mitigations. Whether a relying party may rely on an identity check another organisation procured, for its own anti-money-laundering obligations, is a regulatory question this credential does not answer.
+
+**Why it is needed.** The other two mechanisms in §15.3 need the identity credential to be presented again, alongside the PDTF credentials, every time. The binding credential records the result once, so that:
+
+- a combined presentation can come from two wallets, the identity credential from the person's device and the PDTF credentials from a custodial cloud wallet, without the device being present at every later check;
+- identity verified at onboarding can be relied on later, asynchronously, by parties who never saw the identity credential;
+- identity can be reused across transactions ([03 §10.5](/specs/03-did-methods/)) without re-issuing identity data as a PDTF credential.
+
+**Example** (the credential document; secured as `vc+jwt` per §9):
+
+```json
+{
+  "@context": [
+    "https://www.w3.org/ns/credentials/v2",
+    "https://trust.propdata.org.uk/ns/pdtf/v2"
+  ],
+  "id": "urn:pdtf:vc:5b0e7c2a-41d9-4f3e-9a8b-6c1d2e3f4a5b",
+  "type": ["VerifiableCredential", "IdentityBindingCredential"],
+  "issuer": "did:web:platform.example.com",
+  "validFrom": "2026-11-18T09:42:00Z",
+  "validUntil": "2027-11-18T09:42:00Z",
+  "credentialSubject": {
+    "id": "did:key:z6MkhSellerAbc123",
+    "boundIdentity": {
+      "credentialType": "org.iso.18013.5.1.mDL",
+      "format": "mso_mdoc",
+      "issuer": "C=GB, CN=Example Driving Licence IACA",
+      "reference": "sha-256:Xq2v9cM1bQ7pY4tL0eR8wZ3kN6hJ5gF2dS1aP9oI7uE",
+      "basis": "procuredCheck",
+      "matchedAttributes": ["family_name", "given_name", "birth_date"]
+    }
+  },
+  "credentialSchema": {
+    "id": "https://trust.propdata.org.uk/schemas/v4/IdentityBinding.json",
+    "type": "JsonSchema"
+  },
+  "evidence": [{
+    "type": "IdentityCheck",
+    "source": "did:web:verifier.example.org",
+    "verifiedAt": "2026-11-18T09:41:37Z",
+    "method": "Mobile driving licence presented to a certified digital verification service",
+    "trustFramework": "UK digital identity and attributes trust framework",
+    "assuranceLevel": "GPG 45 medium confidence",
+    "checkReference": "chk-20261118-77f3"
+  }],
+  "termsOfUse": [{
+    "type": "PdtfAccessPolicy",
+    "confidentiality": "roleRestricted",
+    "pii": true,
+    "roleRestrictions": ["Seller's Conveyancer", "Buyer's Conveyancer"]
+  }],
+  "credentialStatus": {
+    "id": "https://api.platform.example.com/status/identity/list-003#882",
+    "type": "BitstringStatusListEntry",
+    "statusPurpose": "revocation",
+    "statusListIndex": "882",
+    "statusListCredential": "https://api.platform.example.com/status/identity/list-003"
+  }
+}
+```
+
+In state assembly the credential contributes an entry to the Person's identity bindings. It asserts no other Person facts. The `IdentityBinding` schema named in `credentialSchema` is not yet in the published entity schemas.
+
+---
+
 ## 4. Credential Subject
 
 ### 4.1 Subject Identification
@@ -851,6 +949,7 @@ The `credentialSubject.id` field identifies the entity the credential makes asse
 | RepresentationCredential | `urn:pdtf:representation:{id}` | `urn:pdtf:representation:a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d` |
 | TransactionRoleCredential | `urn:pdtf:role:{id}` | `urn:pdtf:role:d4e5f6a7-b8c9-4d0e-9f2a-3b4c5d6e7f8a` |
 | TransactionCredential | `did:web:{host}:transactions:{id}` | `did:web:platform.example.com:transactions:tx-789` |
+| IdentityBindingCredential | the Person's DID | `did:key:z6MkhSellerAbc123` |
 
 ### 4.2 Sparse Object Model
 
@@ -1104,6 +1203,7 @@ The current v1 evidence model inherits from OpenID Connect's `verification.evide
 | `DocumentExtraction` | Data extracted from a document (PDF, scan, etc.) | `source`, `extractedAt`, `method`, `documentHash` | Title deeds PDF, search result documents, lease documents |
 | `UserAttestation` | Data declared by a user (seller, buyer) | `source`, `attestedAt`, `method` | BASPI form, TA6/TA7/TA10, fixtures & fittings form |
 | `ProfessionalVerification` | Data verified by a professional (conveyancer, surveyor) | `source`, `verifiedAt`, `method`, `professionalRole` | Conveyancer title review, surveyor inspection |
+| `IdentityCheck` | A person's identity verified from an identity credential or document by a digital verification service | `source`, `verifiedAt`, `method`, `trustFramework`, `assuranceLevel` | Evidence on an `IdentityBindingCredential` (§3.9) |
 
 ### 6.3 Common Fields
 
@@ -1111,7 +1211,7 @@ All evidence types share:
 
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
-| `type` | string | Required | One of: `ElectronicRecord`, `DocumentExtraction`, `UserAttestation`, `ProfessionalVerification` |
+| `type` | string | Required | One of: `ElectronicRecord`, `DocumentExtraction`, `UserAttestation`, `ProfessionalVerification`, `IdentityCheck` |
 | `source` | string | Required | Origin of the evidence — API hostname, person DID, or document reference |
 | `method` | string | Optional | How the evidence was obtained (e.g. "API", "PDF extraction", "Form completion") |
 
@@ -1193,6 +1293,18 @@ All evidence types share:
   "firmDid": "did:web:smithandco.law"
 }
 ```
+
+**IdentityCheck:**
+
+| Field | Type | Required | Description |
+|-------|------|----------|-------------|
+| `verifiedAt` | ISO datetime | Required | When the identity credential or document was verified |
+| `source` | string | Required | DID or registered identifier of the service that performed the verification |
+| `trustFramework` | string | Optional | The framework under which that service is certified |
+| `assuranceLevel` | string | Optional | The assurance level reached, in that framework's terms |
+| `checkReference` | string | Optional | The verifying service's reference for the check, for audit |
+
+The issuer of the credential, which procured the check, is the credential's `issuer`; `source` is the service that verified the identity, which may be the same organisation.
 
 ### 6.5 Multiple Evidence Items
 
@@ -1771,9 +1883,9 @@ The PDTF context is generated from the v4 entity schemas, as the entity schemas 
 
 ### 10.2 What the PDTF Context Defines
 
-**Credential types:** `PropertyCredential`, `TitleCredential`, `SellerCapacityCredential`, `OfferCredential`, `GiftCredential`, `RepresentationCredential`, `TransactionRoleCredential`, `TransactionCredential`, `PropertyTitleLinkCredential`.
+**Credential types:** `PropertyCredential`, `TitleCredential`, `SellerCapacityCredential`, `OfferCredential`, `GiftCredential`, `RepresentationCredential`, `TransactionRoleCredential`, `TransactionCredential`, `PropertyTitleLinkCredential`, `IdentityBindingCredential`.
 
-**Evidence types:** `ElectronicRecord`, `DocumentExtraction`, `UserAttestation`, `ProfessionalVerification`.
+**Evidence types:** `ElectronicRecord`, `DocumentExtraction`, `UserAttestation`, `ProfessionalVerification`, `IdentityCheck`.
 
 **Terms of use types:** `PdtfAccessPolicy`.
 
@@ -1900,11 +2012,13 @@ The mapping set and term releases follow the same rules.
     "RepresentationCredential": "pdtf:RepresentationCredential",
     "TransactionRoleCredential": "pdtf:TransactionRoleCredential",
     "TransactionCredential": "pdtf:TransactionCredential",
+    "IdentityBindingCredential": "pdtf:IdentityBindingCredential",
     
     "ElectronicRecord": "pdtf:ElectronicRecord",
     "DocumentExtraction": "pdtf:DocumentExtraction",
     "UserAttestation": "pdtf:UserAttestation",
     "ProfessionalVerification": "pdtf:ProfessionalVerification",
+    "IdentityCheck": "pdtf:IdentityCheck",
     
     "PdtfAccessPolicy": "pdtf:PdtfAccessPolicy",
     "confidentiality": "pdtf:confidentiality",
@@ -2510,7 +2624,7 @@ Credentials issued in other formats, under other trust frameworks, are **first-c
 
 ### 15.3 Several Formats in One Wallet
 
-:::caution[Provisional: consultation Q22]
+:::caution[Provisional: consultation Q9 and Q22]
 The binding mechanisms below are a working assumption, stated here once.
 :::
 
@@ -2518,14 +2632,15 @@ A property transaction often needs an identity credential and property or relati
 
 **Requesting them together.** OpenID4VP 1.0 lets a verifier request credentials of different formats in one request: a DCQL `credentials` array can mix `mso_mdoc`, `dc+sd-jwt` and W3C formats. `credential_sets` expresses the combinations required ("an identity credential *and* a SellerCapacity credential") and the acceptable alternatives (a mobile driving licence, *or* an EU PID, *or* a credential from a certified identity service). Browser-based platforms may reach a device wallet through the W3C Digital Credentials API, still a Working Draft, which carries OpenID4VP and the ISO mdoc protocol.
 
-**Binding them to one holder.** No standard yet proves that credentials of different formats belong to the same holder. The working assumption is two mechanisms, used together:
+**Binding them to one holder.** No standard yet proves that credentials of different formats belong to the same holder. The working assumption is three mechanisms. The first two are used together whenever the credentials are presented side by side; the third records the result, so that it can be relied on later without the identity credential being presented again:
 
 1. **Presentation-based.** All the credentials arrive in one OpenID4VP response, each with its own holder-binding proof over the same `nonce` and `aud`.
 2. **Attribute-based.** The verifier matches identifying attributes across them, for example the name and date of birth in the driving licence against the Person entity, and records the match as `evidence` ([§6](#6-evidence-model)).
+3. **Issuer-asserted.** The account provider that holds the person's account, and procured their identity check, issues an `IdentityBindingCredential` ([§3.9](#39-identitybindingcredential)) to the person's DID. It asserts that the person known by that DID is the person identified by the identity credential, references that credential by type, issuer and digest without copying its attributes, and carries an `IdentityCheck` evidence item naming the service that verified it. Verifiers rely on it at the `account_provider` trust level, and can still ask for the identity credential itself.
 
 Cryptographic binding across formats (one key, or a proof linking keys) is possible only where both credentials are bound to keys the wallet can use together, and is left for when a standard mechanism exists.
 
-**Custodial and general-purpose wallets.** A custodial cloud wallet ([00 §7.5](/specs/00-architecture-overview/), [06 §10](/specs/06-key-management/)) can hold PDTF credentials alongside other credentials whose issuers permit remotely held keys; the EU wallet architecture permits a wallet whose secure key store is a remote HSM. It cannot hold a UK mobile driving licence today. GOV.UK Wallet credentials are bound to the person's device and GOV.UK One Login account and cannot be moved, only government documents can be saved in GOV.UK Wallet, and certified holder services may offer only credentials derived from them. A combined presentation may therefore come from two wallets, the identity credential from the person's device and the PDTF credentials from the cloud wallet, joined by the two mechanisms above. The trust framework's holder-service rules, and the government's planned attribute-sharing gateway, may change this.
+**Custodial and general-purpose wallets.** A custodial cloud wallet ([00 §7.5](/specs/00-architecture-overview/), [06 §10](/specs/06-key-management/)) can hold PDTF credentials alongside other credentials whose issuers permit remotely held keys; the EU wallet architecture permits a wallet whose secure key store is a remote HSM. It cannot hold a UK mobile driving licence today. GOV.UK Wallet credentials are bound to the person's device and GOV.UK One Login account and cannot be moved, only government documents can be saved in GOV.UK Wallet, and certified holder services may offer only credentials derived from them. A combined presentation may therefore come from two wallets, the identity credential from the person's device and the PDTF credentials from the cloud wallet, joined by the first two mechanisms above, or by an `IdentityBindingCredential` issued when the identity was first checked. The trust framework's holder-service rules, and the government's planned attribute-sharing gateway, may change this.
 
 ---
 

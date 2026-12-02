@@ -173,13 +173,15 @@ PDTF 2.0 introduces a `Person` entity represented as a Verifiable Credential. In
 
 **The Options:**
 - **Option A:** Platform-managed identity only. Each platform verifies identity independently and issues its own Person credentials with no cross-platform binding.
-- **Option B (Wallet Identity Binding):** When a consumer presents their GOV.UK Wallet identity via OID4VP, the platform records the wallet's DID or a verifiable hash of the identity VC in the Person credential's `identityBinding` claim. All subsequent PDTF credentials (SellerCapacity, Offer, Representation) are cryptographically linked to this government-verified identity.
+- **Option B (Identity Binding Credential):** When a consumer's identity is verified from a GOV.UK Wallet credential, or another identity credential from a certified service, the account provider that procured the check issues an `IdentityBindingCredential` to the person's PDTF DID. It asserts that the DID and the identity credential belong to the same person, references the identity credential by type, issuer and digest without copying its attributes, and records the check as evidence. Subsequent PDTF credentials (SellerCapacity, Offer, Representation) are issued to the same DID, so they inherit the binding.
 
 **Our Recommendation (Option B):**
-Wallet identity binding creates a single, reusable identity anchor across the transaction. The buyer or seller verifies their identity once and carries that verification to every party — conveyancer, lender, estate agent, Land Registry — without repeating KYC checks.
+A binding credential creates a single, reusable identity anchor across the transaction. The buyer or seller verifies their identity once and can carry that verification to every party — conveyancer, lender, estate agent, Land Registry — without presenting the identity credential again. Its weakness is that the binding is the account provider's assertion, not a cryptographic link, so it is only as strong as that provider's account security, and whether a party may rely on it for its own anti-money-laundering obligations is a regulatory question (Q10).
+
+**Working assumption in the spec:** [Sub-spec 02 §3.9](/specs/02-vc-data-model/#39-identitybindingcredential) for the credential and [§15.3](/specs/02-vc-data-model/#153-several-formats-in-one-wallet) for how it sits alongside presentation-based and attribute-based binding.
 
 **Consultation Question:**
-> *Should PDTF 2.0 support GOV.UK Wallet identity binding as the primary mechanism for linking real-world identities to PDTF Person entities?*
+> *Should PDTF 2.0 use an account provider's identity binding credential as the mechanism for linking government-verified identities to PDTF Person entities?*
 
 ---
 
@@ -437,7 +439,7 @@ A property transaction needs identity as well as property facts. The strongest i
 
 **The Options:**
 - **Option A (PDTF formats only):** Re-issue identity as a PDTF credential after checking the original. Simple for verifiers; loses the original issuer's signature and adds a trusted intermediary.
-- **Option B (Other formats first-class — recommended):** Accept mdoc, SD-JWT VC and W3C credentials from other ecosystems in their own formats. Each is verified natively and completely, trusted through its own framework, accepted for stated purposes, and its data elements are grounded through the same mappings as PDTF fields. Credentials of different formats are requested together with OpenID4VP's DCQL and bound to one holder by presentation (one response, the same nonce and audience) and by matching attributes, recorded as evidence.
+- **Option B (Other formats first-class — recommended):** Accept mdoc, SD-JWT VC and W3C credentials from other ecosystems in their own formats. Each is verified natively and completely, trusted through its own framework, accepted for stated purposes, and its data elements are grounded through the same mappings as PDTF fields. Credentials of different formats are requested together with OpenID4VP's DCQL and bound to one holder by presentation (one response, the same nonce and audience) and by matching attributes, recorded as evidence. The account provider that procured an identity check can record the binding in an `IdentityBindingCredential`, so that later parties can rely on it without the identity credential being presented again (Q9).
 - **Option C (Wait for a cross-format standard):** Defer until a standard mechanism for cross-format holder binding exists.
 
 **Our Recommendation (Option B):**
@@ -448,6 +450,6 @@ It uses the strongest available identity evidence without re-issuing it. A custo
 **Consultation Questions:**
 > *Should PDTF verifiers accept identity and other credentials in mdoc and SD-JWT VC as first-class evidence, in their own formats and under their own trust frameworks?*
 
-> *Is presentation-based plus attribute-based binding sufficient until a cross-format holder-binding standard exists?*
+> *Are presentation-based and attribute-based binding, with an account provider's identity binding credential to record the result, sufficient until a cross-format holder-binding standard exists?*
 
 > *Which external trust frameworks should the PDTF Trust Anchor recognise, and for which purposes?*
