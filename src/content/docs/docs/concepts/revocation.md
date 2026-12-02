@@ -21,23 +21,7 @@ Without revocation, a stale but correctly signed credential could continue to lo
 
 Every PDTF credential carries a revocation reference pointing to a position in a status list that its issuer publishes and signs.
 
-Under SD-JWT-VC, the spec's working mechanism is the IETF **Token Status List**. The credential carries a `status` claim pointing to a signed Status List Token (a JWT):
-
-```json
-{
-  "status": {
-    "status_list": { "idx": 18293, "uri": "https://adapters.propdata.org.uk/status/epc/1" }
-  }
-}
-```
-
-Status values are `0` = valid, `1` = invalid (revoked) and `2` = suspended.
-
-:::note[Provisional]
-The status mechanism follows the securing mechanism, and is stated in [14 §1.1](/specs/14-credential-revocation/#11-revocation-mechanism-under-sd-jwt-vc-token-status-list) (consultation [Q20](/consultation/#q20-credential-format--securing-mechanism)).
-:::
-
-The W3C **Bitstring Status List** is the equivalent for the superseded Data Integrity representation, and it is what the current libraries implement. There the credential includes a `credentialStatus` entry pointing to a status list credential and a bit position inside it:
+The mechanism is the W3C **Bitstring Status List**. The credential includes a `credentialStatus` entry pointing to a status list credential and a bit position inside it:
 
 ```json
 {
@@ -51,6 +35,10 @@ The W3C **Bitstring Status List** is the equivalent for the superseded Data Inte
 }
 ```
 
+:::note[Provisional]
+The status mechanism is stated in [14 §1–2](/specs/14-credential-revocation/#2-w3c-bitstring-status-list) (consultation [Q20](/consultation/#q20-credential-format--securing-mechanism)). Credentials in other formats, such as SD-JWT VC or mdoc, carry their own status mechanism, which a verifier checks natively.
+:::
+
 The status list itself is a signed Verifiable Credential containing a compressed bitstring.
 
 - bit = `0` means **not revoked**
@@ -60,10 +48,10 @@ The status list itself is a signed Verifiable Credential containing a compressed
 
 When verifying a credential:
 
-1. fetch the referenced status list (the Status List Token, or the status list credential)
+1. fetch the referenced status list credential
 2. verify the status list's own signature
 3. decode the bitstring
-4. inspect the entry at the credential's index (`idx` or `statusListIndex`)
+4. inspect the entry at the credential's `statusListIndex`
 5. reject the credential if it is revoked or suspended
 
 This allows large numbers of credentials to be checked efficiently without one separate revocation object per credential.
@@ -107,7 +95,7 @@ This balances performance with the need to reflect changes quickly.
 
 ## Why PDTF chose this model
 
-Status lists (Token Status List and Bitstring Status List alike) are a good fit because they are:
+Status lists are a good fit because they are:
 
 - standardised
 - compact

@@ -4,8 +4,8 @@ description: "PDTF 2.0 specification document."
 ---
 
 
-**Version:** 0.1 (Draft)
-**Date:** 1 April 2026
+**Version:** 0.2 (Draft)
+**Date:** 2 December 2026
 **Author:** Ed Molyneux
 **Status:** Draft
 **Parent:** [00 — Architecture Overview](/specs/00-architecture-overview/)
@@ -177,8 +177,8 @@ The composer's input is a set of Verifiable Credentials associated with a transa
 | `issuer` | Determines trust level via OpenID Federation trust resolution (§7) |
 | `validFrom` | Temporal ordering — latest wins for conflicting paths |
 | `type` | Entity type classification (PropertyCredential, TitleCredential, etc.) |
-| `status` (`credentialStatus` in the superseded representation) | Revocation check: revoked credentials are excluded from assembly. Mechanism per [14 §1](/specs/14-credential-revocation/) |
-| Signature (JWS; `proof` in the superseded representation) | Signature verification: invalid signatures are excluded ([02 §2.4](/specs/02-vc-data-model/)) |
+| `credentialStatus` | Revocation check: revoked credentials are excluded from assembly. Mechanism per [14 §2–3](/specs/14-credential-revocation/) |
+| Securing mechanism (JWS envelope, or `proof` under Data Integrity) | Signature verification: invalid signatures are excluded ([02 §2.4](/specs/02-vc-data-model/)) |
 | `evidence` | A `UserAttestation` marks the credential as `assertion` trust level ([04 §8.4](/specs/04-openid-federation/)) |
 
 ### 3.3 Pre-Assembly Filtering
@@ -186,7 +186,7 @@ The composer's input is a set of Verifiable Credentials associated with a transa
 Before composition begins, credentials are filtered:
 
 1. **Signature verification** — invalid signatures are rejected
-2. **Revocation check** — revoked credentials are excluded (status list, [14 §1](/specs/14-credential-revocation/)). A credential whose status cannot be checked is handled as 14 §13 specifies: fail-closed for relationship credentials
+2. **Revocation check** — revoked credentials are excluded (status list, [14 §9](/specs/14-credential-revocation/)). A credential whose status cannot be checked is handled as 14 §13 specifies: fail-closed for relationship credentials
 3. **Expiry check** — credentials past `validUntil` are excluded
 4. **OpenID Federation trust resolution** — issuer must hold a Trust Mark whose `delegation.authorised_paths` covers the entity:path combinations they claim
 
@@ -215,6 +215,24 @@ The composer must determine which entity type each credential targets. This is r
    - etc.
 
 3. **Transaction DID** — credentials targeting `did:web:platform.example.com:transactions:*` are Transaction credentials
+
+### 3.5 Credentials Built to Other Grounded Schemas
+
+:::caution[Provisional: consultation Q21]
+Schema neutrality is stated in [01 §2.4](/specs/01-entity-graph/), and the conditions a schema must meet in [02 §15.1](/specs/02-vc-data-model/). This section covers only what the composer does with such a credential.
+:::
+
+A credential whose `credentialSchema` is not a PDTF entity schema still targets a PDTF entity: its `credentialSubject.id` is resolved as in §3.4. Before composition, the composer translates its fields through the published grounding of its schema ([02 §10.4](/specs/02-vc-data-model/)):
+
+1. **Resolve each field to its term**, through the credential's `@context` and the schema's mapping set.
+2. **Exact or close match to a PDTF term:** the value is written at the PDTF path bound to that term, with any value mapping applied, and composes with PDTF-schema claims under the ordinary rules (§4, §7).
+3. **No PDTF equivalent:** the fact is kept, not dropped, in a `_grounded` sidecar on the entity, keyed by term identifier, alongside `_provenance` (§4.5). It does not enter the v3 recomposition, because v3 has nowhere to put it.
+4. **Broad or related match only:** the fact goes to the sidecar. A broader term is never written into a narrower PDTF path, because that would assert more than the issuer did.
+5. **Provenance** records the source schema, the term and the mapping release for every translated value, so a translated value can be traced back to the field the issuer actually signed.
+
+Trust resolution (§3.3, check 4) applies to the PDTF paths a credential's fields translate to, so an issuer authorised for a path is authorised for it whichever schema carries the claim. How Trust Marks should express authorisation over terms rather than paths is an open question ([04](/specs/04-openid-federation/)).
+
+The translation depends on a mapping release, and a mapping can change when a term is harmonised ([02 §10.5](/specs/02-vc-data-model/)). Composed state therefore records the mapping release it used, and cached state is invalidated when the release changes (§11.3).
 
 ---
 

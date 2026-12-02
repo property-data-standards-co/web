@@ -82,11 +82,11 @@ When a person asserts something through a platform, such as a BASPI answer or an
 
 Every PDTF credential carries:
 
-- a revocation reference: under SD-JWT-VC, a Token Status List `status` claim
-- the issuer's signature: under SD-JWT-VC, a JWS over the claims
+- a revocation reference: a Bitstring Status List `credentialStatus` entry
+- the issuer's signature: under `vc+jwt`, a JWS whose payload is the credential document
 
 :::note[Provisional]
-The spec's provisional securing mechanism is SD-JWT-VC, stated in [02 §2.4](/specs/02-vc-data-model/#24-securing-mechanism) (consultation [Q20](/consultation/#q20-credential-format--securing-mechanism)). The current libraries implement the superseded Data Integrity representation: an embedded `proof` with `eddsa-jcs-2022`, and a Bitstring Status List `credentialStatus`.
+The spec's provisional securing mechanism is `vc+jwt`, stated in [02 §2.4](/specs/02-vc-data-model/#24-credential-format--securing-mechanism) (consultation [Q20](/consultation/#q20-credential-format--securing-mechanism)). The current libraries implement the Data Integrity alternative: an embedded `proof` with `eddsa-jcs-2022`.
 :::
 
 That gives two essential checks:

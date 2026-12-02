@@ -4,8 +4,8 @@ description: "PDTF 2.0 specification document."
 ---
 
 
-**Version:** 0.1 (Draft)
-**Date:** 1 April 2026
+**Version:** 0.3 (Draft)
+**Date:** 2 December 2026
 **Author:** Ed Molyneux
 **Status:** Draft
 **Parent:** [00 — Architecture Overview](/specs/00-architecture-overview/)
@@ -619,8 +619,8 @@ DID documents assign keys to specific verification relationships, which determin
 
 ### 5.3 Proof Cryptosuite
 
-:::note[Superseded representation]
-The Data Integrity proof below is the superseded representation, and the one the current reference libraries implement. The securing mechanism is stated once, in [02 §2.4](/specs/02-vc-data-model/): SD-JWT-VC, provisional pending consultation [Q20](/consultation/#q20-credential-format--securing-mechanism). Under SD-JWT-VC the JWS header `kid` MUST likewise reference a key listed under the issuer's `assertionMethod`.
+:::note[Data Integrity: a permitted alternative]
+The securing mechanism is stated once, in [02 §2.4](/specs/02-vc-data-model/): an enveloping JOSE signature (`vc+jwt`), provisional pending consultation [Q20](/consultation/#q20-credential-format--securing-mechanism). Data Integrity, described below, is a permitted alternative ([02 §9.1](/specs/02-vc-data-model/)) and the form the current reference libraries implement. Under `vc+jwt` the JWS header `kid` MUST likewise be a DID URL that references a key listed under the issuer's `assertionMethod`.
 :::
 
 In the Data Integrity representation, Verifiable Credentials in PDTF 2.0 use the `eddsa-jcs-2022` cryptosuite:
@@ -1121,6 +1121,8 @@ Transaction B (new):
 | **A. Bearer VC presentation** | Person presents identity VC directly; no DID-binding proof | Credential signature + Federated Registry lookup | None (bearer token) | Without holder-binding, anyone with a copy of the VC can present it. Requires additional anti-replay measures (audience restriction, nonce binding). |
 | **B. Firm-to-firm transfer with consent** | Person authorises Firm X to share credential with Firm Y; platform brokers the handoff | Firm-to-firm trust, both in Federated Registry | None (firm-held) | Person has no independent control over their identity. Not truly portable — tied to the originating firm's willingness to share. |
 | **C. DID-bound + platform-managed proof of control** _(recommended)_ | Person's DID is bound to credential; platform proves DID control on their behalf | Cryptographic proof of control + Federated Registry | Platform-managed (KMS) | Requires platform to manage keys on behalf of users. Person trusts platform not to sign without consent. Mitigated by audit logging and future wallet migration. |
+
+**Identity verified from a credential in another format.** Where the person's identity was verified from an identity credential that PDTF does not re-issue, such as a mobile driving licence or a certified identity service's credential ([02 §15.2](/specs/02-vc-data-model/)), the credential presented in Transaction B is the account provider's `IdentityBindingCredential` ([02 §3.9](/specs/02-vc-data-model/)) rather than a re-issued identity credential. The flow above is otherwise unchanged: the binding credential's subject is the person's DID, so steps 2–5 prove control of that DID and check the binding's signature, status and issuer. The receiving firm can still ask for the identity credential itself.
 
 **Consultation question:** See [Industry Consultation Q10](https://pdtf2.propdata.org.uk/consultation/).
 

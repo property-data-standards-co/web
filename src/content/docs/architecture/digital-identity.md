@@ -27,15 +27,15 @@ GOV.UK Wallet and PDTF 2.0 share the exchange protocols but not the credential f
 
 | Standard | GOV.UK Wallet | PDTF 2.0 |
 |---|---|---|
-| **Credential format** | **mdoc** (ISO/IEC 18013-5) for new credentials | **SD-JWT-VC** for PDTF's own credentials, with mdoc verified at the identity boundary (provisional) |
+| **Credential format** | **mdoc** (ISO/IEC 18013-5) for new credentials | **W3C VC Data Model 2.0** in JSON-LD, secured as `vc+jwt`, for PDTF's own credentials (provisional). mdoc and SD-JWT VC credentials accepted as first-class in their own formats |
 | **OID4VCI** (OpenID for Verifiable Credential Issuance) | How credentials are issued to the wallet | How PDTF credentials are issued |
 | **OID4VP** (OpenID for Verifiable Presentation) | How credentials are presented to verifiers | How PDTF credentials are presented, and how PDTF ingests GOV.UK-verified identity |
 
 :::note[Provisional: consultation Q20]
-PDTF's securing mechanism is stated in [Sub-spec 02 §2.4](/specs/02-vc-data-model/#24-securing-mechanism), with the GOV.UK Wallet and eIDAS analysis in [02 §13.4](/specs/02-vc-data-model/#134-credential-format--securing-mechanism). It is open for consultation in [Q20](/consultation/#q20-credential-format--securing-mechanism). Earlier versions of this page said GOV.UK Wallet used the W3C VC Data Model with Bitstring Status List and was "natively interoperable" with PDTF. That was wrong: the wallet mandates mdoc.
+PDTF's credential format and securing mechanism are stated in [Sub-spec 02 §2.4](/specs/02-vc-data-model/#24-credential-format--securing-mechanism), with the decision record in [02 §13.4](/specs/02-vc-data-model/#134-credential-format--securing-mechanism). They are open for consultation in [Q20](/consultation/#q20-credential-format--securing-mechanism). How credentials in other formats are accepted is stated in [02 §15.2](/specs/02-vc-data-model/#152-credentials-in-other-formats) and open in [Q22](/consultation/#q22-other-credential-formats--multi-format-wallets). Earlier versions of this page said GOV.UK Wallet used the W3C VC Data Model with Bitstring Status List and was "natively interoperable" with PDTF. That was wrong: the wallet mandates mdoc.
 :::
 
-The alignment is at the protocol layer. Because both sides use OID4VP, a PDTF platform can request and verify a GOV.UK Wallet **mdoc** identity credential, and record the binding in the Person entity (below). PDTF's own property credentials are a different format, SD-JWT-VC. They are not stored in the GOV.UK Wallet today, so a PDTF platform must verify both formats.
+The alignment is at the protocol layer, and it is prospective. GOV.UK Wallet's mobile driving licence is due from 2027, online presentation through OID4VP is announced but not yet live, and only digital verification services certified under the UK digital identity and attributes trust framework can verify GOV.UK Wallet credentials. When those are in place, a PDTF platform that is, or uses, a certified service can request a GOV.UK Wallet **mdoc** identity credential alongside PDTF credentials in one OID4VP request, verify each in its own format, and record the binding in the Person entity (below). PDTF's own property credentials are a different format and are not stored in the GOV.UK Wallet, so the two may come from different wallets ([02 §15.3](/specs/02-vc-data-model/#153-several-formats-in-one-wallet)).
 
 For the Smart Data ecosystem, this shows how a sector-specific scheme (property) can interoperate with national digital identity infrastructure by sharing protocols rather than custom integrations, while choosing the credential format that suits its own data.
 

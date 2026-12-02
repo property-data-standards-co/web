@@ -4,8 +4,8 @@ description: "PDTF 2.0 specification document."
 ---
 
 
-**Version:** 0.1 (Draft)
-**Date:** 16 April 2026
+**Version:** 0.3 (Draft)
+**Date:** 2 December 2026
 **Author:** Ed Molyneux
 **Status:** Draft
 **Parent:** [00 — Architecture Overview](/specs/00-architecture-overview/)
@@ -54,7 +54,7 @@ Earlier drafts of this specification described a bespoke GitHub-hosted Trusted I
 - **Signed trust chains** — every level is cryptographically verifiable, not just the leaf credential
 - **Decentralised governance** — each Trust Anchor sets its own policy; there is no single registry to control
 - **Ecosystem alignment** — UK Smart Data, GOV.UK Wallet, and EUDI are all converging on OpenID Federation
-- **Credential-format agnostic** — works with both Data Integrity VCs and JWT VCs
+- **Credential-format agnostic** — the trust chain is about the issuer, not the credential, so it serves Data Integrity and JOSE-secured W3C credentials, SD-JWT VCs and other formats alike
 - **Existing infrastructure** — plugs into the OAuth/OIDC infrastructure platforms already operate
 
 ### 1.2 What the Federation Is Not
@@ -182,8 +182,11 @@ A subordinate entity (e.g. an adapter) publishes its own self-signed **Entity Co
       "credential_endpoint": "https://adapters.propdata.org.uk/hmlr/credential",
       "credentials_supported": [
         {
-          "format": "dc+sd-jwt",
-          "vct": "urn:pdtf:vct:TitleCredential",
+          "format": "jwt_vc_json-ld",
+          "credential_definition": {
+            "@context": ["https://www.w3.org/ns/credentials/v2", "https://trust.propdata.org.uk/ns/pdtf/v2"],
+            "type": ["VerifiableCredential", "TitleCredential"]
+          },
           "cryptographic_binding_methods_supported": ["did:web"]
         }
       ]
@@ -213,7 +216,10 @@ When a verifier fetches `https://propdata.org.uk/federation/fetch?sub=https://ad
     "openid_credential_issuer": {
       "credentials_supported": {
         "subset_of": [
-          { "vct": "urn:pdtf:vct:TitleCredential" }
+          {
+            "format": "jwt_vc_json-ld",
+            "credential_definition": { "type": ["VerifiableCredential", "TitleCredential"] }
+          }
         ]
       }
     }
@@ -472,7 +478,7 @@ An authorised intermediary that fetches data from a primary source's API and rep
 
 ### 8.3 `account_provider`
 
-A platform that issues user or organisation DIDs and is responsible for identity verification at onboarding. Uses the separate `account-provider` trust mark (not `pdtf-verified-issuer`). Carries `delegation.identity_verification` and optionally `delegation.managed_organisations`. Under the working assumption in [02 §3.2.1](/specs/02-vc-data-model/), an account provider is also the issuer of the credentials that record its users' assertions. Those credentials carry the `assertion` level (§8.4), not `account_provider`.
+A platform that issues user or organisation DIDs and is responsible for identity verification at onboarding. Uses the separate `account-provider` trust mark (not `pdtf-verified-issuer`). Carries `delegation.identity_verification` and optionally `delegation.managed_organisations`. Under the working assumption in [02 §3.2.1](/specs/02-vc-data-model/), an account provider is also the issuer of the credentials that record its users' assertions. Those credentials carry the `assertion` level (§8.4), not `account_provider`. An account provider also issues `IdentityBindingCredential`s ([02 §3.9](/specs/02-vc-data-model/)), binding a user's DID to an identity credential in another format on the basis of a check it procured. Those carry the `account_provider` level, and the checks they rest on are among those listed in `delegation.identity_verification`.
 
 ### 8.4 `assertion`
 
@@ -637,6 +643,8 @@ The federation endpoints are public. They reveal which organisations participate
 | Q3 | How should "multi-path" credentials be handled when some paths are covered and some are not? | Leaning: ALL paths must be covered |
 | Q4 | Separate Trust Anchor for test/staging, or a `test` marker on trust marks? | Open |
 | Q5 | Should the federation publish a separate `proxy_for` trust mark for proxies of non-root data? | Open |
+| Q6 | When a credential is built to another grounded schema ([02 §15.1](/specs/02-vc-data-model/)), `authorised_paths` is applied to the PDTF paths its fields translate to ([07 §3.5](/specs/07-state-assembly/)). Should Trust Marks instead, or also, authorise grounded terms, so that authorisation does not depend on a translation to PDTF paths? | Open (consultation Q21) |
+| Q7 | How does a verifier establish trust in issuers of credentials in other formats that sit outside this federation, such as a mobile driving licence issued under an ISO/IEC 18013-5 trust list ([02 §15.2](/specs/02-vc-data-model/))? Does the Trust Anchor publish which external trust frameworks it recognises, and for which purposes? | Open (consultation Q22) |
 
 ---
 

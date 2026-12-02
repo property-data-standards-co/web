@@ -4,8 +4,8 @@ description: "PDTF 2.0 specification document."
 ---
 
 
-**Version:** 0.1 (Draft)
-**Date:** 1 April 2026
+**Version:** 0.2 (Draft)
+**Date:** 2 December 2026
 **Author:** Ed Molyneux
 **Status:** Draft
 **Parent:** [00 — Architecture Overview](/specs/00-architecture-overview/)
@@ -107,7 +107,7 @@ The validator executes a sequential pipeline. Each stage can short-circuit on fa
 ```
 
 :::note[Current implementation state]
-The pipeline below describes what `@pdtf/vc-validator` implements today: Data Integrity (`eddsa-jcs-2022`) and Bitstring Status List. That is the superseded representation, and the one the current reference libraries implement. The securing mechanism is stated once, in [02 §2.4](/specs/02-vc-data-model/): SD-JWT-VC, provisional pending consultation [Q20](/consultation/#q20-credential-format--securing-mechanism). The revocation mechanism is stated in [14 §1](/specs/14-credential-revocation/).
+The pipeline below describes what `@pdtf/vc-validator` implements today: Data Integrity (`eddsa-jcs-2022`) and Bitstring Status List. The securing mechanism is stated once, in [02 §2.4](/specs/02-vc-data-model/): an enveloping JOSE signature (`vc+jwt`), provisional pending consultation [Q20](/consultation/#q20-credential-format--securing-mechanism). Data Integrity remains a permitted alternative ([02 §9.1](/specs/02-vc-data-model/)), so the current pipeline stays valid; `vc+jwt` verification is still to be added. The revocation mechanism is stated in [14 §1](/specs/14-credential-revocation/).
 :::
 
 **Stage 1 — Structure Validation.** Validates the VC JSON against W3C VC Data Model 2.0 structure and PDTF-specific requirements: `@context` includes the PDTF context URL, `type` includes a recognised PDTF credential type, `credentialSubject` conforms to the entity schema, and `proof` is present with a supported cryptosuite.
@@ -798,7 +798,7 @@ Explicitly excluded: `jsonld` (too heavy), `node-forge` (native crypto preferred
 | 4 | Streaming/incremental graph composition? | For large graphs, incremental composition may outperform batch. |
 | 5 | Browser bundle size budget? | Target: <50KB gzipped per package. |
 | 6 | WASM build for non-JS environments? | Ed25519 + JCS could compile to WASM for Go, Python, etc. |
-| 7 | `@pdtf/vc-presenter` for Verifiable Presentations? | VP construction for selective disclosure — defer to future sub-spec? |
+| 7 | `@pdtf/vc-presenter` for Verifiable Presentations? | VP construction (holder-signed `vp+jwt` with nonce and audience, 02 §9) — defer to a future sub-spec? |
 
 ---
 
@@ -879,8 +879,8 @@ All packages target modern browsers (last 2 versions of Chrome, Firefox, Safari,
 
 Anticipated but out of scope for initial release:
 
-- **`@pdtf/vc-presenter`** — Verifiable Presentation construction for selective disclosure
-- **`@pdtf/status-list`** — Status list creation and management (Token Status List per 14 §1.1; Bitstring Status List for the superseded representation)
+- **`@pdtf/vc-presenter`** — Verifiable Presentation construction: holder-signed `vp+jwt` proving `cnf` binding ([02 §9](/specs/02-vc-data-model/))
+- **`@pdtf/status-list`** — Status list creation and management (Bitstring Status List per [14 §2](/specs/14-credential-revocation/), with the list credential secured as `vc+jwt`)
 - **`@pdtf/migration`** — Tools for migrating PDTF v1/v3 data to v4 credential format
 
 ---

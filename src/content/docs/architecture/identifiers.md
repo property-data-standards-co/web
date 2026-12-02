@@ -18,7 +18,7 @@ PDTF uses:
 - `did:key` or `did:web` for **organisations** (provider-managed vs self-hosted).
 - `did:web` for **transactions** and most **public services**, because they need discoverable HTTPS endpoints.
 
-A DID’s DID document binds signatures to keys. In practice, verifiers check that the signing key is listed under `assertionMethod`: the JWS `kid` under SD-JWT-VC, or `proof.verificationMethod` in the earlier Data Integrity representation.
+A DID’s DID document binds signatures to keys. In practice, verifiers check that the signing key is listed under `assertionMethod`: the JWS `kid` under `vc+jwt`, or `proof.verificationMethod` under the Data Integrity alternative.
 
 ## URNs (subjects)
 

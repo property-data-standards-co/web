@@ -4,18 +4,20 @@ description: "PDTF 2.0 specification document."
 ---
 
 
-**Version:** 0.1 (Draft)
-**Date:** 1 April 2026
+**Version:** 0.2 (Draft)
+**Date:** 2 December 2026
 **Author:** Ed Molyneux
 **Status:** Draft
 **Parent:** [00 — Architecture Overview](/specs/00-architecture-overview/)
+
+**Changes in v0.2:** The status mechanism follows the credential format back to the W3C VC Data Model 2.0 ([02 §2.4](/specs/02-vc-data-model/)), so PDTF credentials carry a `credentialStatus` entry pointing to a W3C **Bitstring Status List**, whose list credential is secured as `vc+jwt`. The IETF Token Status List is no longer PDTF's own mechanism. Verifiers still check it for credentials in other formats that use it, such as SD-JWT VC (§1.1).
 
 ---
 
 ## Table of Contents
 
 1. [Purpose](#1-purpose)
-2. [W3C Bitstring Status List v2](#2-w3c-bitstring-status-list-v2)
+2. [W3C Bitstring Status List](#2-w3c-bitstring-status-list)
 3. [Credential Status Field](#3-credential-status-field)
 4. [Status List Credential](#4-status-list-credential)
 5. [Hosting Architecture](#5-hosting-architecture)
@@ -52,45 +54,34 @@ Credential revocation is the mechanism by which an issuer declares that a creden
 
 ### Design Principle
 
-> **D18 (provisional — see [02 §2.4](/specs/02-vc-data-model/)):** Every credential issued in the PDTF 2.0 ecosystem MUST carry a revocation reference, and issuers MUST maintain status infrastructure capable of revoking any credential they have issued. Under the SD-JWT-VC securing mechanism this is the IETF **Token Status List** (`status` claim — §1.1). The W3C **Bitstring Status List** described from §2 is the equivalent mechanism for the superseded embedded-proof / JSON-LD representation.
+> **D18 (provisional — see [02 §2.4](/specs/02-vc-data-model/)):** Every PDTF credential MUST carry a revocation reference, and issuers MUST maintain status infrastructure capable of revoking any credential they have issued. The reference is a `credentialStatus` entry pointing to a W3C **Bitstring Status List** (§2–§4).
 
 This is not optional. Credentials without revocation support MUST be rejected by conformant verifiers.
 
 **D18 and §1.1 are the single statement of PDTF's status mechanism.** 00 §7.3, 02 §2.1 and §8, 07 §3 and the documentation site defer to them. The mechanism follows the securing mechanism ([02 §2.4](/specs/02-vc-data-model/), consultation [Q20](/consultation/#q20-credential-format--securing-mechanism)), so it is provisional for the same reason.
 
-### 1.1 Revocation mechanism under SD-JWT-VC (Token Status List)
+### 1.1 Status of credentials in other formats
 
 :::caution[Provisional]
-Following the provisional adoption of SD-JWT-VC ([02 §2.4](/specs/02-vc-data-model/)), PDTF's revocation mechanism is the IETF **Token Status List** ([draft-ietf-oauth-status-list](https://datatracker.ietf.org/doc/draft-ietf-oauth-status-list/)). The W3C **Bitstring Status List** documented from §2 onward is retained as the equivalent mechanism for the superseded JSON-LD / Data-Integrity representation. The two are conceptually identical — a compressed bitstring of per-credential statuses, published as a signed token and fetched wholesale for herd privacy — only the encoding and the in-credential reference differ.
+PDTF's own mechanism is the Bitstring Status List (§2 onward). This section covers credentials in other formats, which PDTF verifiers accept as first-class ([02 §15.2](/specs/02-vc-data-model/)).
 :::
 
-Under Token Status List:
+A verifier checks the status of a credential in another format by that format's own mechanism, and applies the same rule as for PDTF credentials: a credential whose status shows it revoked or suspended is excluded, and the fail-closed rule for relationship credentials (§13) applies to any credential used to establish a relationship.
 
-- Each credential carries a **`status`** claim (not a `credentialStatus` property):
+| Format | Status mechanism |
+|---|---|
+| PDTF credentials, and other W3C VCDM 2.0 credentials | `credentialStatus`, usually a `BitstringStatusListEntry` (§3) |
+| SD-JWT VC | IETF **Token Status List** ([draft-ietf-oauth-status-list](https://datatracker.ietf.org/doc/draft-ietf-oauth-status-list/)): a `status` claim with `status_list.idx` and `status_list.uri`, pointing to a signed Status List Token (`application/statuslist+jwt`) whose `lst` is the compressed bitstring and `bits` its entry size; values `0` VALID, `1` INVALID, `2` SUSPENDED |
+| ISO/IEC 18013-5 mdoc | The issuer's status list or certificate revocation list, as its trust framework specifies |
 
-  ```json
-  {
-    "status": {
-      "status_list": {
-        "idx": 18293,
-        "uri": "https://adapters.propdata.org.uk/status/epc/1"
-      }
-    }
-  }
-  ```
-
-- The issuer publishes a **Status List Token** at that `uri` — a signed JWT (media type `application/statuslist+jwt`) whose payload holds a `status_list` object with the gzip-compressed, base64url-encoded bitstring (`lst`) and its per-entry bit size (`bits` — 1 for a valid/revoked flag, 2 to also express *suspended*).
-- To revoke, the issuer sets the credential's entry at `idx`; to check, a verifier fetches the token, verifies its signature, decompresses `lst`, and reads the entry at `idx`. Herd privacy, cacheability, and CDN-friendliness are identical to the Bitstring approach.
-- Status values follow the Token Status List registry: `0` = VALID, `1` = INVALID (revoked), `2` = SUSPENDED.
-
-The remainder of this sub-spec (§2 onward) documents the W3C Bitstring Status List; its concepts — index assignment, bit flipping, herd privacy, dual-purpose revocation/suspension — map directly onto Token Status List.
+The Bitstring and Token Status Lists are the same design, a compressed bitstring of per-credential statuses fetched whole for herd privacy, with different encodings and in-credential references. Some government wallets already verify both.
 
 ---
 
-## 2. W3C Bitstring Status List v2
+## 2. W3C Bitstring Status List
 
-:::note[Superseded representation]
-This section describes the W3C Bitstring Status List, which applies to the **superseded** JSON-LD / Data-Integrity credential representation. Under the provisional SD-JWT-VC decision, use the **Token Status List** (§1.1) instead; the mechanics below map across directly.
+:::note[PDTF's status mechanism]
+The W3C Bitstring Status List ([W3C Recommendation, 15 May 2025](https://www.w3.org/TR/vc-bitstring-status-list/)) is PDTF's status mechanism (D18). Each status list credential is secured as `vc+jwt` like any other PDTF credential, or with a Data Integrity proof ([02 §9](/specs/02-vc-data-model/)).
 :::
 
 ### Overview
@@ -128,7 +119,7 @@ The status list itself is published as a Verifiable Credential, signed by the is
 
 The bitstring is compressed using gzip and then base64-encoded into the `encodedList` field of the status list credential. A 16KB uncompressed bitstring (131,072 bits) compresses to a few hundred bytes when most bits are `0`, making status lists extremely efficient to transfer.
 
-### Why Bitstring Status List v2
+### Why Bitstring Status List
 
 PDTF 2.0 evaluated several revocation mechanisms before selecting Bitstring Status List:
 
@@ -149,11 +140,7 @@ The Bitstring Status List strikes the right balance: it is a W3C standard with g
 
 ### Requirement
 
-:::note[Superseded representation]
-This section specifies the `credentialStatus` field of the superseded Data Integrity representation. Under SD-JWT-VC the equivalent requirement applies to the `status` claim (§1.1).
-:::
-
-In that representation, every Verifiable Credential issued within PDTF 2.0 MUST include a `credentialStatus` property. Credentials without this property MUST be rejected by conformant verifiers, regardless of whether the credential signature is valid.
+Every Verifiable Credential issued within PDTF 2.0 MUST include a `credentialStatus` property. Credentials without this property MUST be rejected by conformant verifiers, regardless of whether the credential signature is valid.
 
 ### Structure
 
@@ -218,7 +205,7 @@ An EPC credential with revocation status:
 {
   "@context": [
     "https://www.w3.org/ns/credentials/v2",
-    "https://schemas.propdata.org.uk/pdtf/v2"
+    "https://trust.propdata.org.uk/ns/pdtf/v2"
   ],
   "type": ["VerifiableCredential", "EpcCredential"],
   "issuer": "did:web:adapters.propdata.org.uk:epc",
@@ -768,7 +755,7 @@ Fail-closed applies as for the relationship credentials (D18.2). A PropertyTitle
 - **Relationship credentials** (SellerCapacity, Offer, Gift, Representation, TransactionRole) SHOULD also carry a **suspension** entry, so that a disputed or under-investigation relationship can be held without being permanently revoked.
 - **Property data credentials** MAY carry one. If their data is wrong, revoke and reissue.
 
-Under Token Status List, one list with `bits: 2` expresses both states (§1.1). In the superseded representation, two `credentialStatus` entries are used (§3).
+Two `credentialStatus` entries are used, one per purpose (§3). For SD-JWT VC credentials from other ecosystems, one Token Status List with `bits: 2` expresses both states (§1.1).
 
 ### Definitions
 
@@ -1294,7 +1281,7 @@ PDTF v1/v3 does not have credential revocation (claims are asserted through OIDC
 
 | ID | Decision | Rationale | Date |
 |----|----------|-----------|------|
-| D18 | Status list mandatory for all issuers: Token Status List under SD-JWT-VC (§1.1), Bitstring Status List in the superseded representation. Provisional, following consultation Q20 | Standards-based, privacy-preserving, cacheable, simple infrastructure requirement | 2026-03-24 (revised Nov 2026) |
+| D18 | Status list mandatory for all issuers: W3C Bitstring Status List. Provisional, following consultation Q20. Other formats are checked by their own mechanism (§1.1) | Standards-based, privacy-preserving, cacheable, simple infrastructure requirement | 2026-03-24 (revised Nov 2026, Dec 2026) |
 | D18.1 | Minimum 16KB (131,072 bit) status lists | W3C recommendation for herd privacy; storage cost negligible | 2026-03-24 |
 | D18.2 | Fail-closed for relationship credentials (SellerCapacity, Offer, Gift, Representation, TransactionRole, PropertyTitleLink) | Risk of accepting revoked credentials in property transactions too high | 2026-03-24 |
 | D18.3 | Indices never reused | Prevents confusion and replay attacks | 2026-03-24 |

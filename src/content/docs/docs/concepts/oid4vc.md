@@ -3,7 +3,7 @@ title: "Credential Exchange Protocols"
 description: "How PDTF credentials are issued and verified using OID4VCI, OID4VP, and FAPI 2.0"
 ---
 
-PDTF credentials use the **W3C Verifiable Credential** data model, secured as **SD-JWT-VC** under the spec's provisional securing mechanism ([02 §2.4](/specs/02-vc-data-model/#24-securing-mechanism), consultation [Q20](/consultation/#q20-credential-format--securing-mechanism)). But format alone doesn't define how credentials move between systems. The **OpenID for Verifiable Credentials** family of protocols handles the exchange — how an adapter issues a credential to a wallet, and how a verifier requests and checks one.
+PDTF credentials use the **W3C Verifiable Credential** data model in JSON-LD, secured as **`vc+jwt`** under the spec's provisional securing mechanism ([02 §2.4](/specs/02-vc-data-model/#24-credential-format--securing-mechanism), consultation [Q20](/consultation/#q20-credential-format--securing-mechanism)). But format alone doesn't define how credentials move between systems. The **OpenID for Verifiable Credentials** family of protocols handles the exchange — how an adapter issues a credential to a wallet, and how a verifier requests and checks one.
 
 ## The three protocols
 
@@ -38,10 +38,10 @@ In PDTF, the "issuers" are typically **adapters** — services that fetch data f
 4. Adapter fetches the data from the primary source
 
 5. Adapter signs the credential and returns it
-   { "credential": "eyJhbGci...", "format": "dc+sd-jwt" }
+   { "credential": "eyJhbGci...", "format": "jwt_vc_json-ld" }
 ```
 
-`dc+sd-jwt` is the OID4VCI format for SD-JWT-VC. The current libraries implement the superseded Data Integrity representation, whose OID4VCI format is `ldp_vc`.
+`jwt_vc_json-ld` is the OID4VCI format for a JSON-LD credential secured as a JWT, the spec's provisional form. The current libraries implement the Data Integrity alternative, whose OID4VCI format is `ldp_vc`.
 
 ### What makes this different from a plain API?
 
@@ -50,7 +50,7 @@ With a traditional API, you trust the platform serving the data. With OID4VCI:
 - The credential is **signed by the adapter** — it's verifiable even if received second-hand
 - The adapter's authority is **provable** via its federation trust mark
 - The credential is **portable** — it can be stored in a wallet and presented to anyone, not just the original requester
-- **Revocation** is built in via the issuer's signed status list (Token Status List under SD-JWT-VC)
+- **Revocation** is built in via the issuer's signed status list (a W3C Bitstring Status List)
 
 ### Credential offer
 
