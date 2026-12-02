@@ -40,6 +40,14 @@ are deliberately excluded.
 dispatch, and on the `spec-updated` repository dispatch that a push to the spec
 repository's `main` sends.
 
+**Spec syncing is manual at the moment (checked 2 December 2026).** No
+`SPEC_REPO_TOKEN` secret is set here, so every build logs "Could not clone spec
+repo" and uses the committed copies. The spec repository's `DISPATCH_TOKEN` is
+missing too, so a spec change does not trigger a build. Until both are set, a
+spec change reaches the site only through a PR here that refreshes
+`src/content/docs/specs/` and `public/diagrams/`, and regenerates
+`public/llms-full.txt`. Once both secrets are set, delete this paragraph.
+
 ## Consultation
 
 `src/content/docs/consultation/index.md` sets out the open architectural
