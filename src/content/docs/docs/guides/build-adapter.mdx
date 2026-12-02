@@ -16,7 +16,7 @@ In practice, an adapter has five moving parts:
 5. status list allocation and publishing
 
 :::note[Provisional]
-The code on this page uses the Data Integrity representation (`eddsa-jcs-2022` proofs, Bitstring `credentialStatus`) that the current libraries implement. The spec's provisional securing mechanism is SD-JWT-VC with Token Status List ([02 §2.4](/specs/02-vc-data-model/#24-securing-mechanism), [14 §1](/specs/14-credential-revocation/#1-purpose), consultation [Q20](/consultation/#q20-credential-format--securing-mechanism)).
+The code on this page uses the Data Integrity representation (`eddsa-jcs-2022` proofs, Bitstring `credentialStatus`) that the current libraries implement. Data Integrity is a permitted alternative. The spec's provisional securing mechanism is the W3C VC Data Model 2.0 in JSON-LD, secured as `vc+jwt`, with the same credential document as the JWS payload and the same Bitstring Status List ([02 §2.4](/specs/02-vc-data-model/#24-credential-format--securing-mechanism), [14 §1](/specs/14-credential-revocation/#1-purpose), consultation [Q20](/consultation/#q20-credential-format--securing-mechanism)).
 :::
 
 ## 1. Define the adapter identity

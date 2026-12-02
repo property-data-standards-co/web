@@ -31,7 +31,7 @@ VCs can include `termsOfUse` to express confidentiality and role restrictions. T
 
 ## Revocation
 
-Every PDTF credential carries a revocation reference so verifiers can check whether it is still valid. Under the provisional SD-JWT-VC securing mechanism, this is the IETF **Token Status List** `status` claim, stated in [Sub-spec 14 §1](/specs/14-credential-revocation/#1-purpose). The W3C Bitstring Status List (`credentialStatus`) is the equivalent in the earlier Data Integrity representation, which the current libraries implement. Either way the status list is signed by its issuer.
+Every PDTF credential carries a revocation reference so verifiers can check whether it is still valid. This is a W3C **Bitstring Status List** `credentialStatus` entry, the provisional mechanism stated in [Sub-spec 14 §1](/specs/14-credential-revocation/#1-purpose), and the one the current libraries implement. The status list is signed by its issuer.
 
 ## Where to go next
 

@@ -7,11 +7,10 @@ description: "API status codes and error responses"
 
 Every credential issued within the PDTF 2.0 ecosystem MUST carry a revocation reference. Credentials without one MUST be rejected.
 
-- **Under SD-JWT-VC** (the spec's provisional securing mechanism), the reference is the IETF Token Status List `status` claim, pointing to a Status List Token signed by the issuer (see [Token Status List](#token-status-list) below).
-- **In the superseded Data Integrity representation**, which the current libraries implement, it is a W3C Bitstring Status List `credentialStatus` entry. Most of this page documents that form; its index allocation, hosting, caching and rotation rules carry across to Token Status List.
+The reference is a W3C Bitstring Status List `credentialStatus` entry, pointing to a status list credential signed by the issuer. This is the spec's provisional mechanism, and the one the current libraries implement.
 
 :::note[Provisional]
-The status mechanism follows the securing mechanism and is stated in [14 §1 and §1.1](/specs/14-credential-revocation/#11-revocation-mechanism-under-sd-jwt-vc-token-status-list) (consultation [Q20](/consultation/#q20-credential-format--securing-mechanism)).
+The status mechanism is stated in [14 §1–2](/specs/14-credential-revocation/#2-w3c-bitstring-status-list) (consultation [Q20](/consultation/#q20-credential-format--securing-mechanism)). Credentials in other formats, such as SD-JWT VC or mdoc, carry their own format's status mechanism and are checked natively ([14 §1.1](/specs/14-credential-revocation/#11-status-of-credentials-in-other-formats)).
 :::
 
 This reference covers:
@@ -23,26 +22,9 @@ This reference covers:
 - Status state matrix
 - Caching requirements
 
-## Token Status List
-
-Under SD-JWT-VC each credential carries a `status` claim:
-
-```json
-{
-  "status": {
-    "status_list": {
-      "idx": 18293,
-      "uri": "https://adapters.propdata.org.uk/status/epc/1"
-    }
-  }
-}
-```
-
-The `uri` serves a Status List Token: a JWT (`application/statuslist+jwt`) signed by the issuer, whose `status_list` holds the compressed list (`lst`) and the bits per entry (`bits`: 1, or 2 to also express suspension). Status values are `0` = VALID, `1` = INVALID (revoked) and `2` = SUSPENDED.
-
 ## Credential status field
 
-In the Data Integrity representation, every PDTF credential MUST include:
+Every PDTF credential MUST include:
 
 ```json
 {
@@ -68,7 +50,7 @@ A credential MAY include two `credentialStatus` entries — one for revocation, 
 
 ## Status list credential
 
-In the Data Integrity representation, the status list is itself a Verifiable Credential, signed by the issuer. Status lists are always signed, never unsigned.
+The status list is itself a Verifiable Credential, signed by the issuer: secured as `vc+jwt` under the provisional securing mechanism, or with a Data Integrity proof as the current libraries do. Status lists are always signed, never unsigned.
 
 ```json
 {

@@ -101,7 +101,7 @@ urn:pdtf:offer:c3d4e5f6-a7b8-4c9d-8e1f-2a3b4c5d6e7f
 
 ### Credential URN
 
-Every credential MUST carry an `id` ([02 §2.2](/specs/02-vc-data-model/#22-optional-properties-used)); under SD-JWT-VC it is carried as the `jti` claim. It may not be omitted for privacy. The correlation risk is handled by using a fresh random UUID v4 for every credential, never reusing an id, and `termsOfUse` filtering.
+Every credential MUST carry an `id` ([02 §2.2](/specs/02-vc-data-model/#22-optional-properties-used)). It may not be omitted for privacy. The correlation risk is handled by using a fresh random UUID v4 for every credential, never reusing an id, and `termsOfUse` filtering.
 
 ```text
 urn:pdtf:vc:{uuid}

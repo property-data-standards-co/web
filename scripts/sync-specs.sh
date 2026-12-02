@@ -65,8 +65,8 @@ add_frontmatter() {
 echo "📄 Syncing protocol specs..."
 for spec in "$SPEC_DIR"/*.md; do
   filename="$(basename "$spec")"
-  # Skip README and LICENSE
-  [[ "$filename" == "README.md" || "$filename" == "LICENSE" ]] && continue
+  # Skip README, LICENSE and agent instruction files, which are not specs
+  [[ "$filename" == "README.md" || "$filename" == "LICENSE" || "$filename" == "CLAUDE.md" || "$filename" == "AGENTS.md" ]] && continue
   add_frontmatter "$spec" "$CONTENT_DIR/$filename"
   python3 "$(dirname "$0")/fix-links.py" "$CONTENT_DIR/$filename"
   echo "  ✓ $filename"

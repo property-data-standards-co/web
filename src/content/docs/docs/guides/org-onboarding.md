@@ -38,7 +38,7 @@ Before issuing anything, do a quick end-to-end check:
 2. Confirm your signing key appears under `assertionMethod`.
 3. Issue a test credential and verify it locally using `@pdtf/core`.
 4. Check federation trust resolution for the exact paths you assert.
-5. Add a revocation status entry and ensure your signed status list is reachable. The current libraries use Bitstring `credentialStatus`; the spec's provisional mechanism is Token Status List ([14 §1](/specs/14-credential-revocation/#1-purpose), consultation [Q20](/consultation/#q20-credential-format--securing-mechanism)).
+5. Add a revocation status entry and ensure your signed status list is reachable. Use a Bitstring Status List `credentialStatus` entry, the spec's provisional mechanism ([14 §1](/specs/14-credential-revocation/#1-purpose), consultation [Q20](/consultation/#q20-credential-format--securing-mechanism)).
 
 ## Next steps
 

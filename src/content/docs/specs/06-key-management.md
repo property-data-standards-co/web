@@ -4,8 +4,8 @@ description: "PDTF 2.0 specification document."
 ---
 
 
-**Version:** 0.1 (Draft)
-**Date:** 1 April 2026
+**Version:** 0.2 (Draft)
+**Date:** 2 December 2026
 **Author:** Ed Molyneux
 **Status:** Draft
 **Parent:** [00 — Architecture Overview](/specs/00-architecture-overview/)
@@ -85,8 +85,8 @@ All cryptographic keys in PDTF 2.0 use **Ed25519** — the Edwards-curve Digital
 
 ### 2.3 Cryptosuite: eddsa-jcs-2022
 
-:::note[Superseded representation]
-This cryptosuite is the superseded representation, and the one the current reference libraries implement. The securing mechanism is stated once, in [02 §2.4](/specs/02-vc-data-model/): SD-JWT-VC, provisional pending consultation [Q20](/consultation/#q20-credential-format--securing-mechanism). Under SD-JWT-VC, the same Ed25519 keys sign JWS with `alg: EdDSA`, and everything in this sub-spec about key custody, rotation and KMS applies unchanged.
+:::note[Data Integrity: a permitted alternative]
+The securing mechanism is stated once, in [02 §2.4](/specs/02-vc-data-model/): an enveloping JOSE signature (`vc+jwt`), provisional pending consultation [Q20](/consultation/#q20-credential-format--securing-mechanism). This cryptosuite belongs to Data Integrity, a permitted alternative ([02 §9.1](/specs/02-vc-data-model/)) and the form the current reference libraries implement. Under `vc+jwt` the same Ed25519 keys sign the JWS with `alg: EdDSA`, and everything in this sub-spec about key custody, rotation and KMS applies unchanged.
 :::
 
 In the Data Integrity representation, PDTF 2.0 uses the **`eddsa-jcs-2022`** cryptosuite as defined in the [W3C Data Integrity EdDSA Cryptosuites specification](https://www.w3.org/TR/vc-di-eddsa/).
@@ -144,7 +144,7 @@ Adapter keys are the workhorses of the system. Each trusted proxy adapter — HM
 
 | Property | Value |
 |----------|-------|
-| **Purpose** | Generate user's `did:key` identity; holder-binding (`cnf`) key; sign the user's presentations (Key Binding JWT / VP) |
+| **Purpose** | Generate user's `did:key` identity; holder-binding (`cnf`) key; sign the user's presentations (`vp+jwt`, [02 §9](/specs/02-vc-data-model/)) |
 | **DID method** | `did:key` (derived from public key) |
 | **Cardinality** | One key per user |
 | **Storage** | Google Cloud KMS (software-backed, custodial) |
@@ -180,7 +180,7 @@ The platform key is the **root of trust** for the PDTF ecosystem in its current 
 
 | Property | Value |
 |----------|-------|
-| **Purpose** | Sign status lists for revocation: Status List Tokens under SD-JWT-VC, Bitstring Status List credentials in the superseded representation ([14 §1](/specs/14-credential-revocation/)) |
+| **Purpose** | Sign status lists for revocation: Bitstring Status List credentials, secured as `vc+jwt` ([14 §4](/specs/14-credential-revocation/)) |
 | **DID method** | Same as the credential issuer |
 | **Key** | Same key as the credential issuer's adapter/platform key |
 | **Storage** | Google Cloud KMS (same key — no separate provisioning) |
@@ -409,7 +409,7 @@ Platform Key (did:web:platform.example.com)
     │       adapter DID + verifying its Trust Mark via federation resolution
     │
     └── User Keys (did:key:z6Mk...)
-        └── Sign presentations (Key Binding JWT) ──→ Verifiable against the
+        └── Sign presentations (vp+jwt) ─────────→ Verifiable against the
             credential's cnf key; the credential itself is issued by the
             account provider's did:web (02 §3.2.1), verified via its Trust Mark
 ```
@@ -697,7 +697,7 @@ Platform key rotation follows the same pattern as adapter key rotation (§7.1): 
 
 ## 8. Signing Operations
 
-This section defines how a Verifiable Credential is signed using the `eddsa-jcs-2022` cryptosuite and Google Cloud KMS. That is the superseded Data Integrity representation, which the current reference libraries implement. Under SD-JWT-VC ([02 §2.4](/specs/02-vc-data-model/), [§9](/specs/02-vc-data-model/)) the KMS call is the same: an Ed25519 signature over the JWS signing input, in place of the JCS-canonicalised document.
+This section defines how a Verifiable Credential is signed using the `eddsa-jcs-2022` cryptosuite and Google Cloud KMS. That is the Data Integrity alternative ([02 §9.1](/specs/02-vc-data-model/)), which the current reference libraries implement. Under `vc+jwt`, the provisional securing mechanism ([02 §2.4](/specs/02-vc-data-model/), [§9](/specs/02-vc-data-model/)), the KMS call is the same: an Ed25519 signature over the JWS signing input, in place of the JCS-canonicalised document.
 
 ### 8.1 Signing Flow
 
@@ -1194,7 +1194,7 @@ When a user onboards with a wallet:
 3. Wallet signs the challenge with user's private key
 4. Platform verifies the signature → confirms wallet ownership
 5. Wallet presents verifiable identity credential
-   (e.g., from a DCMS-certified identity provider)
+   (e.g., from a certified digital verification service)
 6. Platform verifies identity credential
 7. Wallet's did:key is associated with the user account
 8. Future signing requests are routed to the wallet
@@ -1203,13 +1203,15 @@ When a user onboards with a wallet:
 
 ### 10.5 UK Digital Identity Framework Alignment
 
-The UK Department for Culture, Media and Sport (DCMS) maintains a [UK digital identity and attributes trust framework](https://www.gov.uk/government/publications/uk-digital-identity-and-attributes-trust-framework). PDTF 2.0 is designed to align with this framework:
+The UK digital identity and attributes trust framework is maintained by the Department for Science, Innovation and Technology (DSIT), through its Office for Digital Identities and Attributes, and has a statutory footing under Part 2 of the Data (Use and Access) Act 2025. It certifies digital verification services, including holder services (wallets), and keeps a register of them. The framework is technology-neutral: it does not prescribe W3C Verifiable Credentials, DIDs or any other credential format. GOV.UK Wallet credentials, the mobile driving licence among them, are ISO/IEC 18013-5 mdocs.
 
-- **Identity proofing:** Wallets from DCMS-certified providers can issue identity credentials that PDTF verifies at onboarding.
-- **Attribute assertions:** Property-specific attributes (ownership, representation) remain PDTF credentials, but the underlying identity comes from a trusted wallet.
-- **Interoperability:** DCMS framework uses W3C VCs and DIDs — the same stack PDTF 2.0 is built on.
+PDTF relates to the framework as follows:
 
-**Open question:** Which wallet providers will be supported at launch? The DCMS framework is still maturing, and adoption in the property sector is early. This is tracked in §13.
+- **Identity proofing:** identity credentials from certified services can be verified at onboarding, in their own format and under their own trust framework. The rules for accepting them, and the UK position on who may verify GOV.UK Wallet credentials, are stated once in [02 §15.2](/specs/02-vc-data-model/).
+- **Attribute assertions:** property-specific attributes (ownership, representation) remain PDTF credentials, bound to the same person as the identity credential by the mechanisms in [02 §15.3](/specs/02-vc-data-model/).
+- **Custodial wallets:** the custodial wallet in this section can hold PDTF credentials, but not GOV.UK Wallet credentials, which are bound to the person's device ([02 §15.3](/specs/02-vc-data-model/)).
+
+**Open question:** Which identity credentials and wallet providers will be supported at launch? This is tracked in §13 and in consultation [Q22](/consultation/#q22-other-credential-formats--multi-format-wallets).
 
 ---
 
@@ -1422,7 +1424,7 @@ All KMS operations generate Cloud Audit Logs:
 | # | Question | Context | Status |
 |---|----------|---------|--------|
 | Q1 | Should user keys use HSM protection at higher cost, or is SOFTWARE acceptable? | Currently proposed: SOFTWARE for cost. HSM would be ~$2.50/user/month. | Leaning SOFTWARE |
-| Q2 | Which digital identity wallet providers will be supported for Phase 2? | DCMS framework is evolving. No UK property-sector wallets exist yet. | Awaiting market |
+| Q2 | Which digital identity wallet providers will be supported for Phase 2? | The UK trust framework is statutory, and its holder-service rules apply from September 2026; GOV.UK Wallet's driving licence is due from 2027 (02 §15.2). No UK property-sector wallets exist yet. | Awaiting market |
 | Q3 | Should we support `did:web` for users (enabling in-place rotation) as an alternative to `did:key`? | Would eliminate the re-issuance problem on rotation, but adds hosting dependency. | Under discussion |
 | Q4 | What is the destruction grace period for user keys vs adapter/platform keys? | Proposed: 30 days for all. Could be longer for platform key. | 30 days proposed |
 | Q5 | ~~Should Status List signing keys be separate from adapter keys?~~ | **Resolved:** Same key. Status list VCs are signed with the same key used for credential issuance. No separate status list signing key is required. This aligns with W3C Bitstring Status List convention. | ✅ Same key |

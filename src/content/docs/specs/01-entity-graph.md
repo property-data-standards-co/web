@@ -4,11 +4,13 @@ description: "PDTF 2.0 specification document."
 ---
 
 
-**Version:** 0.4 (Draft)
-**Date:** 2 November 2026
+**Version:** 0.5 (Draft)
+**Date:** 2 December 2026
 **Author:** Ed Molyneux
 **Status:** Draft for review (LMS collaboration)
 **Parent:** [00 — Architecture Overview](/specs/00-architecture-overview/)
+
+**Changes in v0.5:** The v4 entity schemas are PDTF's proposal for each entity's shape, not the only admissible one. A claim built to another property-data schema is accepted if that schema is grounded in shared ontologies in the same way (new §2.4, provisional, consultation Q21). Grounding the entity schemas field by field is in progress, and §3.1.1 records the candidate anchors and status for each entity. Implementation plan gains a grounding phase (Phase 5).
 
 **Changes in v0.4:** Adds a standing Property–Title link. New relationship credential **`PropertyTitleLink`** (`urn:pdtf:propertyTitleLink:{id}`, `v4/PropertyTitleLink.json`) relates a UPRN to a title, many-to-many. HM Land Registry issues it for registered titles, and the seller's conveyancer issues it, on the epitome of title, for unregistered land. It is the first relationship credential that references no Transaction (new decision **D34**). D32 is narrowed accordingly: only role-bearing credentials reference the Transaction. `titlesToBeSold` now selects the titles being sold from the linked titles, so a related title that is not being sold, such as the superior freehold in a leasehold flat sale, needs no new field. First registration is specified (§4.2.2). D26 is corrected to match the single-property working assumption, which is restated, not settled (§9.1 Q2; provisional, consultation Q11). Corrections to HMLR's link data and the minting of unregistered-title identifiers are recorded as open questions (§9.1 Q6, Q7). Diagrams redrawn.
 
@@ -70,6 +72,23 @@ v3/combined.json (single dev artifact)
     └──→ recompose(entities) ──→ v3 instance (deep equality, documented exceptions)
 ```
 
+### 2.4 Proposed, Not Exclusive: Schema Neutrality
+
+:::caution[Provisional: consultation Q21]
+This is a working assumption, stated here once. [02 §15.1](/specs/02-vc-data-model/) sets the conditions a schema must meet, and [07 §3.5](/specs/07-state-assembly/) how its claims are composed.
+:::
+
+The v4 entity schemas are PDTF's **proposal** for the shape of each entity's `credentialSubject`. They are not the only shape a verifier may accept. A claim built to another property-data schema is accepted and processed, provided that schema is grounded in shared ontologies in the way the PDTF schemas are ([02 §10](/specs/02-vc-data-model/)) and meets the conditions in [02 §15.1](/specs/02-vc-data-model/).
+
+Property data already moves in many schemes: the property information forms, portal listing feeds, case management systems, HM Land Registry data, lenders' systems, and RESO-based data internationally. Each is one organisation's view, and the same word ("house", "freehold", "flooded") means slightly different things in each. Mapping every scheme to every other grows with the square of the number of schemes and breaks whenever one changes, and choosing one schema for everyone has not achieved consensus. Grounding each scheme once, in the same ontologies, replaces a mapping to every other scheme: a receiver resolves any incoming field to the same anchored parts.
+
+What every scheme shares is the graph, not the field vocabulary:
+
+- **Shared:** the entities and their identifiers (§5), the relationship credentials and the rule that role lives only on them (D32), and the evidence and terms-of-use model ([02 §6, §7](/specs/02-vc-data-model/)).
+- **Open:** the fields within an entity, which may come from any grounded schema.
+
+A claim about `urn:pdtf:uprn:100023456789` built to another schema is still a claim about the same Property, and composes with PDTF-schema claims about it through the grounding ([07 §3.5](/specs/07-state-assembly/)). The PDTF schemas remain the reference shape, the one state assembly emits and the one the round trip to v3 is defined against (§2.3, §7).
+
 ---
 
 ## 3. Core Entities
@@ -91,6 +110,28 @@ Five entities carry data. Six are **relationship credentials**, which are thin, 
 | **Representation** | credential | `urn:pdtf:representation:{id}` | `v4/Representation.json` | One party instructed by another: one credential per (representative, represented party) pair. Carries the kind of representation as its `role`. Revocable. |
 | **TransactionRole** | credential | `urn:pdtf:role:{id}` | `v4/TransactionRole.json` | A party's role where no more specific relationship credential applies (Lender, Landlord, Tenant, Surveyor, Platform Support), or where the specific relationship is not yet established. |
 | **PropertyTitleLink** | credential (standing) | `urn:pdtf:propertyTitleLink:{id}` | `v4/PropertyTitleLink.json` | A UPRN is related to a title, as at a date, on a stated basis. Many-to-many. Issued by HM Land Registry for a registered title, and by the seller's conveyancer, on the epitome of title, for unregistered land. **References no Transaction** and implies no role. |
+
+#### 3.1.1 Semantic grounding of the entity schemas
+
+:::note[Work in progress]
+Every v4 entity schema is being grounded field by field in existing ontologies, with terms proposed where none exists ([02 §10](/specs/02-vc-data-model/)). Nothing is published yet ([02 §10.6](/specs/02-vc-data-model/)). The anchors below are the candidates for each entity as a whole, for orientation. They are not decided, and the grounding of each field is a separate exercise.
+:::
+
+| Entity | Candidate anchors for the entity (provisional) | Status |
+|---|---|---|
+| Transaction | Open | In progress |
+| Property | `schema:Accommodation`; W3C BOT (`bot:Building`, `bot:Storey`, `bot:Space`, `bot:Element`) for its parts; the UPRN as identifier | In progress |
+| Title | ISO 19152 LADM basic administrative unit (`LA_BAUnit`) with its rights, restrictions and responsibilities; the HM Land Registry register structure | In progress |
+| Person | `schema:Person`; identity attributes mapped to the data elements of identity credentials such as the ISO/IEC 18013-5 mobile driving licence ([02 §15.2](/specs/02-vc-data-model/)) | In progress |
+| Organisation | `schema:Organization`, W3C ORG; statutory register identifiers where they exist | In progress |
+| SellerCapacity | LADM party and share in a right; statutory definitions of each capacity (e.g. personal representative) | In progress |
+| Offer | `schema:Offer` | In progress |
+| Gift | Open | In progress |
+| Representation | PROV-O delegation (`prov:actedOnBehalfOf`) | In progress |
+| TransactionRole | `schema:Role` | In progress |
+| PropertyTitleLink | LADM association between a spatial unit and a basic administrative unit | In progress |
+
+Each schema's fields will carry their grounding as `x-semantic` annotations, published with the PDTF context and the SSSOM mapping set ([02 §10.4](/specs/02-vc-data-model/)).
 
 ### 3.2 Relationship Model
 
@@ -832,6 +873,13 @@ The following are *value lists*, not entity collections. They remain as arrays:
 12. Map v3 overlay paths to v4 entity paths
 13. Generate entity-specific overlays
 14. Validate: overlays apply correctly to entity schemas
+
+### Phase 5: Semantic grounding *(in progress)*
+15. Decompose and anchor every v4 entity field ([02 §10.3](/specs/02-vc-data-model/)), consolidating provisional terms before any are proposed
+16. Emit `x-semantic` annotations, the PDTF JSON-LD context and the SSSOM mapping set from the same generation run as the entity schemas, so all three move together
+17. Add a check that fails the build on a field with no grounding, as `verifyCoverage()` does for a v3 key with no home in v4, and on a form-shaped term
+18. Propose provisional terms for harmonisation ([02 §10.5](/specs/02-vc-data-model/))
+19. Ground a second property-data scheme as a worked example of schema neutrality (§2.4)
 
 ---
 

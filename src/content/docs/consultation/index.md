@@ -381,19 +381,73 @@ An explicit routing hint embedded in the credential makes integrations substanti
 ### Q20. Credential Format & Securing Mechanism
 
 **The Problem:**
-A verifiable credential can be serialised and secured in several ways, and the choice affects which wallets, verifiers, and government infrastructure PDTF can interoperate with. The current draft ([Sub-spec 02 §2.4](/specs/02-vc-data-model/)) **provisionally adopts SD-JWT-VC** (with `mdoc` at the GOV.UK identity boundary), reversing an earlier Data Integrity / JSON-LD choice; this consultation seeks industry confirmation. The wallet ecosystem motivates the change: the **GOV.UK Wallet mandates `mdoc`** (ISO/IEC 18013-5) for new credentials and does not surface JSON-LD Data Integrity or SD-JWT-VC; **eIDAS 2.0** mandates **SD-JWT-VC and mdoc**, with W3C VCDM optional (EAAs only). This leaves plain JSON-LD Data Integrity as the least ecosystem-aligned option — and PDTF must in any case be able to verify `mdoc` to consume GOV.UK-verified identity (relates to Q9/Q10).
+A verifiable credential can be serialised and secured in several ways, and the choice decides which wallets and verifiers PDTF can work with and whether a credential carries the meaning of its fields with it. An earlier draft provisionally adopted SD-JWT VC, for its alignment with the EU Digital Identity Wallet and the OpenID4VC High Assurance Interoperability Profile (HAIP), and its native selective disclosure. Since then, PDTF's interoperability model has come to rest on semantic grounding: every field anchored in shared ontologies, so that claims built to different property-data schemas can be understood together (Q21). That needs the JSON-LD `@context` inside the signed credential, which SD-JWT VC does not carry. This question is therefore narrower than before: the data model is the working assumption, and the open choices are how it is secured and whether a second form is also needed.
+
+**The costs, stated first:**
+- **Selective disclosure is not native.** PDTF meets data minimisation by issuing fine-grained credentials, each covering a few paths on one entity. The cryptographic options for JSON-LD are either linkable (`ecdsa-sd-2023`) or not yet a W3C Recommendation (`bbs-2023`).
+- **Wallet reach.** HAIP requires SD-JWT VC or mdoc, and the EU wallet's qualified tier is limited to those two. A W3C-format PDTF credential will not be held by every HAIP-only wallet.
+- **Protocol profiling.** OpenID4VP 1.0 does not yet define a format identifier for a JSON-LD VCDM 2.0 credential secured as a JWT, so PDTF needs a profile note.
 
 **The Options:**
-- **Option A (JSON-LD Data Integrity — previous draft):** Embedded proofs, JSON-LD-native, one verification path. *Drawback:* not the format any target wallet issues or verifies; selective disclosure needs BBS (immature); increasingly the odd one out.
-- **Option B (SD-JWT-VC primary + mdoc at the identity boundary — provisional current draft, recommended):** PDTF issues its property credentials as **SD-JWT-VC** (JSON, native selective disclosure for data minimisation, EU-aligned, HAIP-profiled) and verifies **`mdoc` via OpenID4VP** where it ingests GOV.UK-verified identity. A dual-format posture mirroring OpenID4VC HAIP and eIDAS.
-- **Option C (mdoc-primary):** Align fully with the GOV.UK Wallet by making `mdoc` the primary format for property credentials too. *Drawback:* binary CBOR is the least developer- and agent-legible; heavier for a document-rich, evolving property schema; no ecosystem yet issues third-party property credentials as mdoc.
+- **Option A (W3C VCDM 2.0 in JSON-LD, secured as `vc+jwt` — working assumption, recommended):** Credentials are VCDM 2.0 documents with a required `@context` and `credentialSchema`, secured by an enveloping JOSE signature. The same JOSE stack already serves OpenID Federation and OpenID4VP. Data Integrity is a permitted alternative. Revocation uses the W3C Bitstring Status List.
+- **Option B (W3C VCDM 2.0 in JSON-LD, secured with embedded Data Integrity proofs):** The previous-but-one draft. `ecdsa-rdfc-2019` signs the RDF graph, so it protects meaning directly, at the cost of JSON-LD processing and RDF canonicalisation on every verification.
+- **Option C (Option A, plus an SD-JWT VC form of person-centric credentials):** Adds a second issuance form, for example of SellerCapacity or Representation, for wallets that hold only HAIP formats. Two forms of one credential to keep in step.
+- **Option D (SD-JWT VC primary — earlier draft):** Native selective disclosure and the widest wallet reach, but no `@context`, so fields are grounded only by an out-of-band mapping that the signature does not cover.
 
-**Our Recommendation (Option B):**
-SD-JWT-VC gives the best fit across interoperability (aligned with eIDAS/HAIP), privacy (native selective disclosure), and developer/agent legibility (clean JSON), while `mdoc` is confined to the GOV.UK identity boundary it is actually required for. AI-agent legibility, notably, is *not* a strong discriminator — agents read PDTF's composed entity graph and provenance over the API, not raw credentials — so it does not argue for JSON-LD. PDTF may retain an optional JSON-LD `@context` as a semantic overlay without making it the securing mechanism.
+**Our Recommendation (Option A, with Option C kept open):**
+Grounding is what makes schema neutrality and cross-schema interoperability work, and it is the decisive requirement. Option A keeps grounding inside the signed credential while sharing one JOSE toolchain with the rest of the architecture. Identity credentials in mdoc and SD-JWT VC are not lost: they are accepted as first-class in their own formats (Q22), rather than PDTF re-issuing them.
 
-**Working assumption in the spec:** [Sub-spec 02 §2.4](/specs/02-vc-data-model/#24-securing-mechanism) for the securing mechanism, and [Sub-spec 14 §1](/specs/14-credential-revocation/#1-purpose) for the status mechanism that follows from it (Token Status List). The current reference libraries still implement the earlier Data Integrity representation.
+**Working assumption in the spec:** [Sub-spec 02 §2.4](/specs/02-vc-data-model/#24-credential-format--securing-mechanism) for the data model and securing mechanism, with the decision record and open items in [§13.4](/specs/02-vc-data-model/#134-credential-format--securing-mechanism), and [Sub-spec 14 §1](/specs/14-credential-revocation/#1-purpose) for the status mechanism. The current reference libraries implement the Data Integrity alternative; a `vc+jwt` path is still to be added.
 
 **Consultation Questions:**
-> *Should PDTF adopt SD-JWT-VC as the primary format for property credentials (with mdoc supported at the GOV.UK identity boundary), in preference to the JSON-LD Data Integrity approach of the previous draft?*
+> *Do you agree that PDTF's own credentials should use the W3C VC Data Model 2.0 in JSON-LD, so that each field's meaning travels inside the signed credential?*
 
-> *Is a dual-format (SD-JWT-VC + mdoc) posture the right long-term bet, or should PDTF align fully to mdoc to maximise GOV.UK Wallet compatibility?*
+> *Should the primary securing form be an enveloping JOSE signature (`vc+jwt`) or an embedded Data Integrity proof?*
+
+> *Should PDTF also define an SD-JWT VC form of its person-centric credentials, for wallets that hold only HAIP formats?*
+
+---
+
+### Q21. Semantic Grounding & Schema Neutrality
+
+**The Problem:**
+PDTF's JSON Schemas are one vocabulary among several that property data is, or will be, expressed in. If a verifier can only process claims built to the PDTF schemas, every other schema needs a bespoke bilateral mapping, and PDTF becomes a gatekeeper. Interoperability depends on schemas agreeing on what their fields *mean*, not on everyone adopting one schema.
+
+**The Options:**
+- **Option A (One schema):** Accept only claims built to the PDTF schemas. Simple to verify; excludes everyone else.
+- **Option B (Bilateral mappings):** Accept other schemas through mappings agreed pair by pair. Familiar; grows quadratically and puts meaning outside the credential.
+- **Option C (Shared grounding — recommended):** Map every field of every participating schema to existing ontologies and standards, in a fixed order of preference: a standards-body term, then a UK statute or register, then a provisional term in a namespace that names its publisher. Publish the result as a JSON-LD context, a SKOS/OWL term set and an SSSOM mapping set. Claims built to any schema grounded this way can be accepted, translated and assembled alongside PDTF claims, with their provenance kept.
+
+**Our Recommendation (Option C):**
+The PDTF schemas are proposed for PDTF's entities, not required. Mapping them to existing and proposed ontologies is under way, entity by entity. A form is recorded as the provenance of a fact, never as the fact itself, and an absent field means unknown.
+
+**Working assumption in the spec:** [Sub-spec 02 §10](/specs/02-vc-data-model/#10-json-ld-context--semantic-grounding) for grounding and [§15.1](/specs/02-vc-data-model/#151-claims-built-to-other-grounded-schemas) for other schemas, with [Sub-spec 01 §2.4](/specs/01-entity-graph/#24-proposed-not-exclusive-schema-neutrality) for the entity schemas and [Sub-spec 07 §3.5](/specs/07-state-assembly/#35-credentials-built-to-other-grounded-schemas) for state assembly.
+
+**Consultation Questions:**
+> *Do you agree that PDTF should accept claims built to other property-data schemas, provided they are grounded in the same ontologies?*
+
+> *Is the order of preference for anchors (standards body, then UK statute or register, then provisional term) the right one, and who should be able to publish provisional terms?*
+
+---
+
+### Q22. Other Credential Formats & Multi-Format Wallets
+
+**The Problem:**
+A property transaction needs identity as well as property facts. The strongest identity credentials will not be PDTF credentials: GOV.UK Wallet's mobile driving licence is an ISO/IEC 18013-5 mdoc, due from 2027 and verifiable only by certified digital verification services, and EU wallets carry person identification data as mdoc and SD-JWT VC. Wallets increasingly hold credentials of several formats side by side. No standard yet proves that credentials of different formats belong to the same holder.
+
+**The Options:**
+- **Option A (PDTF formats only):** Re-issue identity as a PDTF credential after checking the original. Simple for verifiers; loses the original issuer's signature and adds a trusted intermediary.
+- **Option B (Other formats first-class — recommended):** Accept mdoc, SD-JWT VC and W3C credentials from other ecosystems in their own formats. Each is verified natively and completely, trusted through its own framework, accepted for stated purposes, and its data elements are grounded through the same mappings as PDTF fields. Credentials of different formats are requested together with OpenID4VP's DCQL and bound to one holder by presentation (one response, the same nonce and audience) and by matching attributes, recorded as evidence.
+- **Option C (Wait for a cross-format standard):** Defer until a standard mechanism for cross-format holder binding exists.
+
+**Our Recommendation (Option B):**
+It uses the strongest available identity evidence without re-issuing it. A custodial cloud wallet can hold PDTF credentials but not a UK mobile driving licence, which is bound to the person's device, so a combined presentation may come from two wallets.
+
+**Working assumption in the spec:** [Sub-spec 02 §15.2](/specs/02-vc-data-model/#152-credentials-in-other-formats) for accepting other formats and [§15.3](/specs/02-vc-data-model/#153-several-formats-in-one-wallet) for multi-format presentation and holder binding. External trust frameworks in the federation are [Sub-spec 04](/specs/04-openid-federation/) open question Q7.
+
+**Consultation Questions:**
+> *Should PDTF verifiers accept identity and other credentials in mdoc and SD-JWT VC as first-class evidence, in their own formats and under their own trust frameworks?*
+
+> *Is presentation-based plus attribute-based binding sufficient until a cross-format holder-binding standard exists?*
+
+> *Which external trust frameworks should the PDTF Trust Anchor recognise, and for which purposes?*

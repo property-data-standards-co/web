@@ -37,7 +37,7 @@ The proxy model works because:
 - Entity graph and Verifiable Credential data model
 - OpenID Federation (Trust Anchor, Entity Statements, and [Property Trust Marks](/trust-marks/) such as `pdtf-verified-issuer` and `regulated-conveyancer`) schema and initial entries
 - Reference implementations for credential issuance and verification
-- Credential revocation via Bitstring Status List in the reference libraries. The spec's provisional mechanism is the Token Status List ([Sub-spec 14 §1](/specs/14-credential-revocation/#1-purpose))
+- Credential revocation via Bitstring Status List in the reference libraries, the spec's provisional mechanism ([Sub-spec 14 §1](/specs/14-credential-revocation/#1-purpose))
 
 **What's being built:**
 - npm packages for credential verification, DID resolution, and OpenID Federation checking

@@ -123,15 +123,18 @@ Present when the entity issues credentials via [OID4VCI](/docs/concepts/oid4vc/)
   "credential_endpoint": "https://adapters.propdata.org.uk/hmlr/credentials",
   "credential_configurations_supported": {
     "TitleCredential": {
-      "format": "dc+sd-jwt",
-      "vct": "urn:pdtf:vct:TitleCredential",
+      "format": "jwt_vc_json-ld",
+      "credential_definition": {
+        "@context": ["https://www.w3.org/ns/credentials/v2", "https://trust.propdata.org.uk/ns/pdtf/v2"],
+        "type": ["VerifiableCredential", "TitleCredential"]
+      },
       "cryptographic_binding_methods_supported": ["did:key", "did:web"]
     }
   }
 }
 ```
 
-`dc+sd-jwt` is the OID4VCI format for SD-JWT-VC, the spec's provisional securing mechanism ([02 §2.4](/specs/02-vc-data-model/#24-securing-mechanism), consultation [Q20](/consultation/#q20-credential-format--securing-mechanism)). The superseded Data Integrity representation, which the current libraries implement, uses `ldp_vc` with a `credential_definition`.
+`jwt_vc_json-ld` is the OID4VCI format for a JSON-LD credential secured as a JWT, the spec's provisional securing mechanism ([02 §2.4](/specs/02-vc-data-model/#24-credential-format--securing-mechanism), consultation [Q20](/consultation/#q20-credential-format--securing-mechanism)). The Data Integrity alternative, which the current libraries implement, uses `ldp_vc` with the same `credential_definition`.
 
 ### `openid_relying_party`
 
@@ -141,13 +144,16 @@ Present when the entity is a verifier requesting credentials via OID4VP:
 {
   "redirect_uris": ["https://platform.example.com/callback"],
   "vp_formats": {
-    "dc+sd-jwt": {
-      "sd-jwt_alg_values": ["EdDSA", "ES256"],
-      "kb-jwt_alg_values": ["EdDSA", "ES256"]
+    "jwt_vc_json": { "alg_values": ["EdDSA", "ES256"] },
+    "mso_mdoc": {
+      "issuerauth_alg_values": [-7],
+      "deviceauth_alg_values": [-7]
     }
   }
 }
 ```
+
+OpenID4VP 1.0 does not yet define a format identifier for a JSON-LD VCDM 2.0 credential secured as a JWT, so a PDTF profile note is needed, and the example uses `jwt_vc_json` as the closest existing identifier ([02 §13.4](/specs/02-vc-data-model/#134-credential-format--securing-mechanism)). The `mso_mdoc` entry shows a verifier that also accepts identity credentials in other formats, such as a mobile driving licence ([02 §15.2](/specs/02-vc-data-model/#152-credentials-in-other-formats)).
 
 ## Property Trust Mark JWT
 

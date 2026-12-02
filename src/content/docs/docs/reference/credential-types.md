@@ -7,17 +7,19 @@ description: "Complete list of PDTF credential types and their subjects"
 
 PDTF 2.0 uses the W3C Verifiable Credentials v2.0 data model. Every credential MUST include:
 
-- `id` (`urn:pdtf:vc:{uuid}`, carried as `jti` under SD-JWT-VC; it may not be omitted)
+- `@context` (the W3C VCDM 2.0 context, then the PDTF context)
+- `id` (`urn:pdtf:vc:{uuid}`; it may not be omitted)
 - `type`
 - `issuer`
 - `validFrom`
 - `credentialSubject`
-- a revocation reference: the Token Status List `status` claim, or `credentialStatus` in the Data Integrity representation
+- `credentialSchema` (the JSON Schema the subject conforms to)
+- `credentialStatus` (a Bitstring Status List entry)
 
-`@context` is an optional semantic overlay, and `proof` appears only in the Data Integrity representation.
+`@context` is required because it carries each field's meaning ([02 §10](/specs/02-vc-data-model/#10-json-ld-context--semantic-grounding)). `proof` appears only under the Data Integrity alternative.
 
 :::note[Provisional]
-The spec's provisional securing mechanism is SD-JWT-VC; Data Integrity (`DataIntegrityProof`, `eddsa-jcs-2022`) is the superseded representation, and it is what the current libraries implement. See [02 §2.4](/specs/02-vc-data-model/#24-securing-mechanism) (consultation [Q20](/consultation/#q20-credential-format--securing-mechanism)).
+The spec's provisional securing mechanism is `vc+jwt`; Data Integrity (`DataIntegrityProof`, `eddsa-jcs-2022`) is a permitted alternative, and it is what the current libraries implement. See [02 §2.4](/specs/02-vc-data-model/#24-credential-format--securing-mechanism) (consultation [Q20](/consultation/#q20-credential-format--securing-mechanism)).
 :::
 
 PDTF credentials use a single `credentialSubject`, never an array.
@@ -41,7 +43,7 @@ When a person asserts something through a platform (a BASPI answer, an offer, an
 
 ## Common envelope
 
-The envelope below is in the Data Integrity representation that the current libraries implement. Under SD-JWT-VC the same claims travel in a JWS, with `jti` for `id` and a `status` claim for `credentialStatus` ([02 §9](/specs/02-vc-data-model/#9-securing-mechanism)).
+The envelope below carries an embedded Data Integrity `proof`, the permitted alternative that the current libraries implement. Under `vc+jwt`, the provisional securing mechanism, the same document without `proof` is the payload of a JWS ([02 §9](/specs/02-vc-data-model/#9-securing-mechanism)).
 
 ```json
 {
@@ -55,6 +57,10 @@ The envelope below is in the Data Integrity representation that the current libr
   "validFrom": "2026-03-24T10:00:00Z",
   "credentialSubject": {
     "id": "urn:pdtf:uprn:100023456789"
+  },
+  "credentialSchema": {
+    "id": "https://trust.propdata.org.uk/schemas/v4/Property.json",
+    "type": "JsonSchema"
   },
   "credentialStatus": {
     "id": "https://adapters.propdata.org.uk/status/epc/list-042#18293",
@@ -385,9 +391,7 @@ The classification vocabulary and role identifiers are stated in [02 §7.2–7.4
 
 ## Revocation
 
-Every credential MUST carry a revocation reference. Under SD-JWT-VC this is the IETF Token Status List `status` claim, `{ "status_list": { "idx": N, "uri": "..." } }`, pointing to a Status List Token (a JWT signed by the issuer). Status values are `0` = VALID, `1` = INVALID (revoked) and `2` = SUSPENDED.
-
-In the superseded Data Integrity representation, which the current libraries implement, the reference is a `credentialStatus` Bitstring Status List entry:
+Every credential MUST carry a revocation reference: a `credentialStatus` Bitstring Status List entry.
 
 | Field | Meaning |
 |---|---|
@@ -399,18 +403,18 @@ In the superseded Data Integrity representation, which the current libraries imp
 Every credential carries a revocation entry. Relationship credentials (SellerCapacity, Offer, Gift, Representation, TransactionRole) SHOULD also support suspension, and property data credentials MAY.
 
 :::note[Provisional]
-The status mechanism follows the securing mechanism and is stated in [14 §1.1](/specs/14-credential-revocation/#11-revocation-mechanism-under-sd-jwt-vc-token-status-list); the suspension position is in [14 §8](/specs/14-credential-revocation/#8-suspension-vs-revocation).
+The status mechanism is stated in [14 §1–2](/specs/14-credential-revocation/#2-w3c-bitstring-status-list) (consultation [Q20](/consultation/#q20-credential-format--securing-mechanism)); the suspension position is in [14 §8](/specs/14-credential-revocation/#8-suspension-vs-revocation).
 :::
 
 ## Proof format
 
-Under SD-JWT-VC the credential is JWS-signed (`EdDSA` or `ES256`) and has no embedded `proof`. The Data Integrity representation, which the current libraries implement, uses:
+Under `vc+jwt`, the provisional securing mechanism, the credential is the payload of a JWS (`typ: vc+jwt`, `alg` `EdDSA` or `ES256`, `kid` a DID URL under the issuer's `assertionMethod`) and has no embedded `proof`. The Data Integrity alternative, which the current libraries implement, uses:
 
 - `type`: `DataIntegrityProof`
 - `cryptosuite`: `eddsa-jcs-2022`
 - `proofPurpose`: `assertionMethod`
 
-See [02 §2.4](/specs/02-vc-data-model/#24-securing-mechanism) (provisional, consultation [Q20](/consultation/#q20-credential-format--securing-mechanism)).
+See [02 §2.4](/specs/02-vc-data-model/#24-credential-format--securing-mechanism) (provisional, consultation [Q20](/consultation/#q20-credential-format--securing-mechanism)).
 
 ## Mapping from credential type to entity graph
 
