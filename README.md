@@ -19,7 +19,8 @@ npm run preview  # Preview production build
   - `about/` — what PDTF is and why it matters
   - `architecture/` — technical architecture for decision-makers
   - `docs/` — developer documentation (quickstart, concepts, guides, reference, packages)
-  - `specs/` — the formal PDTF 2.0 specification suite (9 sub-specifications)
+  - `specs/` — the formal PDTF 2.0 specification suite (10 sub-specifications), copied from the spec repository
+  - `consultation/` — the open architectural questions
   - `blog/` — technical blog posts
   - `community/` — contribution and governance information
 - `public/` — static assets
