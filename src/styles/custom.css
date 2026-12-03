@@ -325,27 +325,45 @@ header.header {
 	color: var(--sl-color-text);
 }
 
-/* ──────────── Splash page texture ──────────── */
-/* Subtle entity-graph SVG behind the splash content. Uses background-image
-   (not mask-image) so circles can have a white/dark fill that matches the
-   page background, making lines appear to terminate at circle edges.
-   Two SVGs so light/dark modes can use fills that blend with their own bg. */
-html[data-has-hero] body::before {
-	content: '';
-	position: fixed;
-	inset: 0;
-	pointer-events: none;
-	z-index: 0;
-	background-image: url('/entity-graph-light.svg');
-	background-size: cover;
-	background-position: center top;
-	background-repeat: no-repeat;
-	opacity: 0.45;
+/* ──────────── Splash page backdrop ──────────── */
+/* Angled light streaks behind the hero, drawn by src/scripts/hero-streaks.ts
+   into a canvas from src/components/Hero.astro. The canvas spans the full
+   viewport width and reaches up to the top of the document, behind the
+   translucent header, then fades out below the hero. A soft veil in the page
+   colour sits between the streaks and the copy so the text keeps its contrast. */
+html[data-has-hero] .main-frame {
+	overflow-x: clip;
 }
 
-:root[data-theme='dark'] html[data-has-hero] body::before {
-	background-image: url('/entity-graph-dark.svg');
-	opacity: 0.25;
+.hero-backdrop {
+	position: relative;
+	isolation: isolate;
+}
+
+.hero-streaks {
+	position: absolute;
+	z-index: -2;
+	top: calc(-1 * var(--hero-streaks-top, 8rem));
+	left: 50%;
+	width: 100vw;
+	height: calc(100% + var(--hero-streaks-top, 8rem) + 10rem);
+	transform: translateX(-50%);
+	pointer-events: none;
+	-webkit-mask-image: linear-gradient(to bottom, #000 0, #000 45%, transparent 96%);
+	mask-image: linear-gradient(to bottom, #000 0, #000 45%, transparent 96%);
+}
+
+.hero-streaks-veil {
+	position: absolute;
+	z-index: -1;
+	inset: 0 -6rem;
+	pointer-events: none;
+	background: radial-gradient(
+		ellipse 46% 42% at 50% 46%,
+		color-mix(in srgb, var(--sl-color-bg) 88%, transparent) 0,
+		color-mix(in srgb, var(--sl-color-bg) 70%, transparent) 45%,
+		transparent 100%
+	);
 }
 
 /* ──────────── Hero (splash) page ──────────── */
