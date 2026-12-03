@@ -4,11 +4,13 @@ description: "PDTF 2.0 specification document."
 ---
 
 
-**Version:** 0.3 (Draft)
-**Date:** 2 December 2026
+**Version:** 0.4 (Draft)
+**Date:** 3 December 2026
 **Author:** Ed Molyneux
 **Status:** Draft
 **Parent:** [00 — Architecture Overview](/specs/00-architecture-overview/)
+
+**Changes in v0.4:** Settles how the grounding is published (§10). A grounded field and the context point only at PDTF term IRIs, under the status-free namespace `https://trust.propdata.org.uk/ns/terms/`, never straight at a standard's IRI, so adopting a standard term changes the mapping set alone (§10.4). A term's decomposition moves from the mapping set into the terms release, and the mapping set holds term-to-term mappings only. §10.1 now states what the context cannot carry: values mapped to booleans need the `x-semantic` annotation. §10.3 adds identified sub-records (building, lease, document) as subjects of facts. §10.6 records the first, pilot release.
 
 **Changes in v0.3:** Adds the `IdentityBindingCredential` (§3.9) and the `IdentityCheck` evidence type (§6.4): an account provider's signed assertion that a PDTF Person's DID and an identity credential in another format belong to the same person. It becomes the third binding mechanism in §15.3 (provisional, consultation Q9 and Q22).
 
@@ -1856,7 +1858,7 @@ The DID document is the single source of truth for which keys are valid. Key rot
 ## 10. JSON-LD Context & Semantic Grounding
 
 :::caution[Provisional: consultation Q20 and Q21]
-The `@context` is the carrier of meaning for every PDTF credential, not an optional overlay. It is how a credential's fields are grounded in shared ontologies, and grounding is what lets a verifier interpret a claim built to a schema it has never seen (§15.1). The grounding of the PDTF entity schemas is in progress (§10.6); nothing below is published yet.
+The `@context` is the carrier of meaning for every PDTF credential, not an optional overlay. It is how a credential's fields are grounded in shared ontologies, and grounding is what lets a verifier interpret a claim built to a schema it has never seen (§15.1). The grounding of the PDTF entity schemas is in progress: a first, pilot release exists, but nothing is yet published at the identifiers below (§10.6).
 :::
 
 ### 10.1 Role of the Context
@@ -1877,7 +1879,14 @@ Every PDTF credential MUST carry an `@context` whose first two entries are:
 
 A credential built to another grounded schema (§15.1) carries that schema's context in place of, or after, the PDTF context.
 
-A verifier is not required to run a JSON-LD processor. It MAY treat a credential as plain JSON in compacted form, provided it checks that the `@context` values are ones it recognises, as the W3C data model requires of JSON-only processing. A verifier that needs to interpret fields it does not recognise, or to reason across schemas, expands the credential to RDF and uses the grounding. Both readings give the same facts.
+A verifier is not required to run a JSON-LD processor. It MAY treat a credential as plain JSON in compacted form, provided it checks that the `@context` values are ones it recognises, as the W3C data model requires of JSON-only processing. A verifier that needs to interpret fields it does not recognise, or to reason across schemas, uses the grounding.
+
+The context alone cannot carry every field's meaning. It maps a key to an IRI and can map a value to an IRI. It cannot say that the answer "Yes" to a yes/no question means the boolean `true` of a term. The context maps a field straight to its term only where JSON-LD expansion gives exactly the term's fact:
+
+- the field value is the term's value, as with a storey count or a date; or
+- every value the field can take maps to a code of the term.
+
+Every other grounded field keeps a `pdtf:` identifier in the context, and its meaning is in its `x-semantic` annotation (§10.4). A verifier that wants meaning uses both artefacts. Both give the same facts for the fields the context maps to terms.
 
 The PDTF context is generated from the v4 entity schemas, as the entity schemas themselves are generated from `v3/combined.json` ([01 §2.3](/specs/01-entity-graph/)), so the two cannot drift.
 
@@ -1921,6 +1930,8 @@ Mapping a field to the nearest ontology class is categorisation, not grounding. 
 
 For example, a fittings and contents form marks the kitchen cooker as excluded from the sale. The subject is the sale (`schema:Offer`); the relation is inclusion, negated (`schema:includesObject`); the thing is a cooker, from a product classification; the place is the kitchen (`bot:Space`); the attribution is the seller (`prov:wasAttributedTo`) and the source is the form (`prov:wasDerivedFrom`). Whether the cooker is fitted or freestanding is a separate fact about the same item.
 
+The subject of a term is a PDTF entity ([01 §3.1](/specs/01-entity-graph/)) or an identified sub-record held inside one: the **building** that contains a property, a **lease** held under a title, a **document** in the property pack. A sub-record can be the subject of a fact without being the subject of a credential of its own. A fact held in one entity can be about another: a property's marketed tenure is a fact about the title being sold. Until the entity graph defines stable keys for sub-records, a sub-record is addressed by its entity and a JSON Pointer.
+
 Four rules govern how a part is anchored.
 
 1. **Standards first, in a fixed order.** For each part, take the first that fits: (1) an exact or close term from a standards body, such as W3C (schema.org, PROV-O, OWL-Time, BOT, ODRL, ORG, Dublin Core), ISO 19152 LADM, OGC GeoSPARQL, EU INSPIRE, OASIS LegalRuleML, EDM Council FIBO or QUDT; (2) a UK statutory definition or authority-register identifier, such as a legislation.gov.uk section, the HM Land Registry register structure, planning.data.gov.uk, the EPC register or the National Heritage List for England; (3) only then a provisional term (§10.5), carrying broader, narrower or related mappings to the nearest standard terms. A statutory definition is often the strongest grounding available: "a relevant building under the Building Safety Act 2022" means exactly what the Act says.
@@ -1938,12 +1949,14 @@ The grounding is published in versioned releases at stable, resolvable identifie
 
 | Artefact | Format | Purpose |
 |---|---|---|
-| Context | JSON-LD 1.1 | Maps each PDTF term to an IRI. Where a PDTF term is an exact match for a standard term, the context MAY map it straight to the standard IRI. |
-| Mapping set | [SSSOM](https://mapping-commons.github.io/sssom/) | One row per anchored part, with the predicate (`skos:exactMatch`, `skos:closeMatch`, `skos:broadMatch`, `skos:relatedMatch`), the justification and the author. Retired terms stay in the set with what replaced them. |
-| Terms | SKOS / OWL | PDTF and provisional terms: label, definition, decomposition, world assumption, authority level and status (§10.5). |
-| Schema annotations | `x-semantic` keyword in each v4 entity schema | Each field's grounding, including value mappings ("No" to boolean false, "England" to the ONS GSS country code), so a JSON instance expands to grounded statements. |
+| Context | JSON-LD 1.1 | Maps each grounded field to its PDTF term IRI, and every other key to a `pdtf:` identifier (§10.1). The context MUST NOT map a field straight to a standard's IRI, even on an exact match: equivalence belongs in the mapping set, so the meaning of an issued credential never changes when a mapping does. |
+| Mapping set | [SSSOM](https://mapping-commons.github.io/sssom/) | One row per mapping between a PDTF term and a standard term, with the predicate (`skos:exactMatch`, `skos:closeMatch`, `skos:broadMatch`, `skos:narrowMatch`, `skos:relatedMatch`), the justification and the author. An `exactMatch` row is also published as `owl:equivalentProperty` in the terms release. Retired terms stay in the set with what replaced them. |
+| Terms | SKOS / OWL | PDTF terms: label, definition, subject type, datatype or code list, unit, world assumption, authority level and status (§10.5), and the term's decomposition, with each part's anchor. |
+| Schema annotations | `x-semantic` keyword in each v4 entity schema | Each field's grounding as PDTF term IRIs, never anchors: the terms it asserts and their subject type, value mappings ("No" to boolean false, "England" to the code for England), and the terms it must not be mistaken for. A value that is not mapped asserts nothing. |
 
 Consumers that reason over facts key on term identifiers, not on schema paths, and the anchors live in the mapping set. When a standards body adopts a term, or shows that an existing standard already covers one, the mapping changes and nothing keyed on the term does.
+
+PDTF terms are published under `https://trust.propdata.org.uk/ns/terms/`. That namespace carries no status, so a term keeps its IRI from candidate to deprecated. The decomposition is part of the term, not of the mapping set: a mapping says how one term relates to another, while a decomposition says what a term is made of.
 
 **The guarantee for extensions.** A field added to a PDTF entity schema ships with its grounding in the same release. A verifier that has never seen the extension can still interpret it, by resolving its term through the published context and mapping set.
 
@@ -1974,14 +1987,15 @@ A relying party SHOULD know the authority level of the terms a decision rests on
 
 Every step is a mapping change. No credential is reissued and no schema path changes when a term moves level.
 
-**Harmonisation route.** Candidate routes include an industry data-model harmonisation process with published levels of authority and outcomes like those above (OSCRE's is one), with general terms taken to the standards bodies that own their domains. The route is an open question (§13.4).
+**Harmonisation route.** Candidate routes include an industry data-model harmonisation process with published levels of authority and outcomes like those above (OSCRE's is one), with general terms taken to the standards bodies that own their domains. The route is an open question (§13.4). Because fields map only to PDTF term IRIs, adopting a term from another data model, or from a later version of one, is a change to the mapping set alone.
 
 ### 10.6 Status of the Grounding Work
 
-Work is under way to ground the v4 entity schemas ([01 §3.1](/specs/01-entity-graph/)) field by field in existing ontologies, and to propose terms where none exists. Until the first release is published:
+Work is under way to ground the v4 entity schemas ([01 §3.1](/specs/01-entity-graph/)) field by field in existing ontologies, and to propose terms where none exists. The first release, a pilot covering 50 terms and 57 fields, ships in the `@pdtf/schemas` package on its `dev` channel from `3.6.0-dev.49`. Until it is published at `trust.propdata.org.uk`:
 
-- the PDTF context maps every term to a `pdtf:` IRI, as in the excerpt in §10.8, and those IRIs are identifiers only, carrying no grounding of their own;
-- no `x-semantic` annotations are present in the published schemas;
+- the published PDTF context maps every term to a `pdtf:` IRI, as in the excerpt in §10.8, and those IRIs are identifiers only, carrying no grounding of their own;
+- the `x-semantic` annotations, the context, the terms and the mapping set are available only in the package;
+- every term is a candidate at organisation level, and every anchor and mapping is unreviewed;
 - figures about coverage, where quoted, describe the share of anchored parts that point at a published standard, not the correctness of the anchors.
 
 Every choice of standard is provisional until it has been reviewed by ontology and property-data specialists.
@@ -2077,7 +2091,7 @@ The mapping set and term releases follow the same rules.
 }
 ```
 
-**Note:** This is an excerpt. The full context will include all Property, Title, and other entity fields. It is generated from the v4 entity schemas. Every term here maps to a `pdtf:` IRI pending the first grounding release (§10.6), after which exact matches map straight to standard IRIs and the rest carry SSSOM mappings.
+**Note:** This is an excerpt. The full context will include all Property, Title, and other entity fields. It is generated from the v4 entity schemas. Every term here maps to a `pdtf:` IRI pending the first grounding release (§10.6). After it, a grounded field maps to its PDTF term IRI (`https://trust.propdata.org.uk/ns/terms/…`), and relations to standard terms are carried in the mapping set.
 
 ---
 
