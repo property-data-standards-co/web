@@ -1,0 +1,22 @@
+---
+// Hero override: Starlight's default hero with a backdrop of angled light
+// streaks behind it. Streaks run along a floor that curves up into a wall,
+// seen from a low angle to one side. Drawn with plain WebGL (no library); if
+// WebGL is unavailable the canvas stays empty and the page reads as before.
+// Motion is slow, pauses off-screen, and is a single still frame when the
+// reader prefers reduced motion.
+import Default from '@astrojs/starlight/components/Hero.astro';
+---
+
+<div class="hero-backdrop">
+	<canvas class="hero-streaks" aria-hidden="true"></canvas>
+	<div class="hero-streaks-veil" aria-hidden="true"></div>
+	<Default />
+</div>
+
+<script>
+	import { mountStreaks } from '../scripts/hero-streaks';
+
+	const canvas = document.querySelector<HTMLCanvasElement>('.hero-streaks');
+	if (canvas) mountStreaks(canvas);
+</script>
