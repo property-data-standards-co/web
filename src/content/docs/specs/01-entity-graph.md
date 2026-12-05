@@ -4,11 +4,13 @@ description: "PDTF 2.0 specification document."
 ---
 
 
-**Version:** 0.5 (Draft)
-**Date:** 2 December 2026
+**Version:** 0.6 (Draft)
+**Date:** 5 December 2026
 **Author:** Ed Molyneux
 **Status:** Draft for review (LMS collaboration)
 **Parent:** [00 — Architecture Overview](/specs/00-architecture-overview/)
+
+**Changes in v0.6:** §3.1.1 gives the Transaction a candidate anchor and withdraws `schema:Offer` as the candidate for the Offer, since schema.org's offer is the selling side's and [02 §10.3](/specs/02-vc-data-model/) already uses it for the sale. §3.2 and Appendix A no longer say a participant receives "exactly one" role-bearing credential, which contradicted D33: a representative holds one `Representation` per party represented. Proposed definitions of each entity, with identity and lifecycle, are in the new [16 Framework Ontology](/specs/16-framework-ontology/), which also proposes that joint buyers share one Offer entity (16 §5.4); §4.7 is unchanged until the schema is.
 
 **Changes in v0.5:** The v4 entity schemas are PDTF's proposal for each entity's shape, not the only admissible one. A claim built to another property-data schema is accepted if that schema is grounded in shared ontologies in the same way (new §2.4, provisional, consultation Q21). Grounding the entity schemas field by field is in progress, and §3.1.1 records the candidate anchors and status for each entity. Implementation plan gains a grounding phase (Phase 5).
 
@@ -119,17 +121,19 @@ Every v4 entity schema is being grounded field by field in existing ontologies, 
 
 | Entity | Candidate anchors for the entity (provisional) | Status |
 |---|---|---|
-| Transaction | Open | In progress |
+| Transaction | `schema:Offer` (close match: the seller's standing offer of the property for sale), with the transfer that fulfils it as a `schema:SellAction`. Reasoning in [16 §5.3](/specs/16-framework-ontology/) | In progress |
 | Property | `schema:Accommodation`; W3C BOT (`bot:Building`, `bot:Storey`, `bot:Space`, `bot:Element`) for its parts; the UPRN as identifier | In progress |
 | Title | ISO 19152 LADM basic administrative unit (`LA_BAUnit`) with its rights, restrictions and responsibilities; the HM Land Registry register structure | In progress |
 | Person | `schema:Person`; identity attributes mapped to the data elements of identity credentials such as the ISO/IEC 18013-5 mobile driving licence ([02 §15.2](/specs/02-vc-data-model/)) | In progress |
 | Organisation | `schema:Organization`, W3C ORG; statutory register identifiers where they exist | In progress |
 | SellerCapacity | LADM party and share in a right; statutory definitions of each capacity (e.g. personal representative) | In progress |
-| Offer | `schema:Offer` | In progress |
+| Offer | Open. Not `schema:Offer`, which is the selling side's offer and so the Transaction's anchor; a PDTF Offer is a buyer's bid ([16 §5.4](/specs/16-framework-ontology/)). A provisional term is likely | In progress |
 | Gift | Open | In progress |
 | Representation | PROV-O delegation (`prov:actedOnBehalfOf`) | In progress |
 | TransactionRole | `schema:Role` | In progress |
 | PropertyTitleLink | LADM association between a spatial unit and a basic administrative unit | In progress |
+
+The anchors are for orientation. What each entity *is* (its definition, identity and lifecycle) is proposed in [16 §5](/specs/16-framework-ontology/).
 
 Each schema's fields will carry their grounding as `x-semantic` annotations, published with the PDTF context and the SSSOM mapping set ([02 §10.4](/specs/02-vc-data-model/)).
 
@@ -202,7 +206,7 @@ Transaction (did:web:platform.example.com:transactions:{id})
 
 For the first three, role follows 1:1 from the credential's existence: v3 puts `sellersCapacity` only on the Seller branch and `giftDetails` only on the Giftor branch. `offerId` is on both the Buyer and Giftor branches, so a giftor's offer link lives on `Gift` rather than `Offer`, which keeps `Offer ⇒ Buyer` exact. `Representation` and `TransactionRole` each span several roles, so they carry role as their own discriminator: acting for a seller tells you the side, not whether the party is the conveyancer, the agent or the surveyor.
 
-Every participant carrying a role receives exactly one role-bearing credential: the specific one where the relationship exists, `TransactionRole` otherwise. A participant with no role receives none.
+Every role a participant carries is embodied by a role-bearing credential, and by only one kind: the specific one where the relationship exists, `TransactionRole` otherwise. A representative holds one `Representation` per party represented (D33), so a conveyancer acting for two sellers holds two, whether the sellers instruct separately or jointly. A participant with no role receives none.
 
 **The two intents.** The Transaction is the seller's intent to sell, embodied by `SellerCapacity`. An Offer is a buyer's intent to buy. Buyers participate only through Offers, and a transaction can carry several. Everyone else is linked to the party they act for: a buyer's conveyancer holds a `Representation` whose `representedParty` is the buyer, and the buyer's link to their offer is the `Offer` credential itself.
 
@@ -533,7 +537,7 @@ A party's role where no more specific relationship credential applies — Lender
 | `role` | `participants[].role` | The v3 role enum |
 | `transaction` | `Transaction.id` | Transaction DID |
 
-Asserts participation in a role, not a relationship to another named party. It is the guarantee that every participant carrying a role has exactly one credential embodying it.
+Asserts participation in a role, not a relationship to another named party. It is the guarantee that every role a participant carries has a credential embodying it.
 
 ### 4.11 Transaction roster
 
@@ -599,7 +603,7 @@ Composed v4 state keeps the Transaction's own fields at the top level, with ID-k
   "$schema": "https://trust.propdata.org.uk/schemas/v4/combined.json",
   "id": "did:web:platform.example.com:transactions:abc123",
   "transactionId": "abc123",
-  "status": "Active",
+  "status": "active",
   "externalIds": { ... },
 
   "saleContext": {
@@ -885,7 +889,7 @@ The following are *value lists*, not entity collections. They remain as arrays:
 
 ## Appendix A: v3 Participant Role → v4 Credential Mapping
 
-Every participant carrying a role receives exactly one role-bearing credential. The roster entry (DID, local id, firm) is emitted for every participant regardless.
+Every role a participant carries is embodied by one kind of role-bearing credential, with one `Representation` per party represented (D33). The roster entry (DID, local id, firm) is emitted for every participant regardless.
 
 | v3 Role | Role-bearing credential | How role is carried | Notes |
 |---------|------------------------|---------------------|-------|

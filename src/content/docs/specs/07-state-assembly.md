@@ -4,11 +4,13 @@ description: "PDTF 2.0 specification document."
 ---
 
 
-**Version:** 0.2 (Draft)
-**Date:** 2 December 2026
+**Version:** 0.3 (Draft)
+**Date:** 5 December 2026
 **Author:** Ed Molyneux
 **Status:** Draft
 **Parent:** [00 — Architecture Overview](/specs/00-architecture-overview/)
+
+**Changes in v0.3:** Examples corrected to validate against the v4 entity schemas: the Transaction `status` value is `active`, and `titleExtents` is a string, as the Title schema defines it. No normative change.
 
 ---
 
@@ -496,7 +498,7 @@ The composed v4 state follows the structure defined in [Sub-spec 01 §6](/specs/
 ```json
 {
   "transactionId": "did:web:platform.example.com:transactions:abc123",
-  "status": "Active",
+  "status": "active",
   "saleContext": {
     "numberOfSellers": 2,
     "outstandingMortgage": "Yes",
@@ -1983,7 +1985,7 @@ A complete worked example showing composition of a realistic transaction from VC
   "validFrom": "2026-03-15T10:00:00Z",
   "credentialSubject": {
     "id": "did:web:platform.example.com:transactions:tx-42",
-    "status": "Active",
+    "status": "active",
     "saleContext": {
       "numberOfSellers": 1,
       "outstandingMortgage": "Yes",
@@ -2061,10 +2063,7 @@ A complete worked example showing composition of a realistic transaction from VC
         { "date": "2018-05-14", "price": 320000 }
       ]
     },
-    "titleExtents": {
-      "type": "Feature",
-      "geometry": { "type": "Polygon", "coordinates": ["..."] }
-    },
+    "titleExtents": "{\"type\":\"Feature\",\"geometry\":{\"type\":\"Polygon\",\"coordinates\":[]}}",
     "ownership": {
       "ownershipType": "Freehold"
     }

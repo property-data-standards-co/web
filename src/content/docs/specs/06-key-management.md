@@ -4,11 +4,13 @@ description: "PDTF 2.0 specification document."
 ---
 
 
-**Version:** 0.2 (Draft)
-**Date:** 2 December 2026
+**Version:** 0.3 (Draft)
+**Date:** 5 December 2026
 **Author:** Ed Molyneux
 **Status:** Draft
 **Parent:** [00 — Architecture Overview](/specs/00-architecture-overview/)
+
+**Changes in v0.3:** The TitleCredential example in §8.3 used `issuanceDate`, from version 1.1 of the W3C data model; it now uses `validFrom` and carries `id` and `credentialSchema`. No normative change.
 
 ---
 
@@ -828,8 +830,9 @@ async function signCredential(
     "https://trust.propdata.org.uk/ns/pdtf/v2"
   ],
   "type": ["VerifiableCredential", "TitleCredential"],
+  "id": "urn:pdtf:vc:223df20b-16fb-5bc3-bb16-f15d6307f694",
   "issuer": "did:web:adapters.propdata.org.uk:hmlr",
-  "issuanceDate": "2026-03-24T10:00:00Z",
+  "validFrom": "2026-03-24T10:00:00Z",
   "credentialSubject": {
     "id": "urn:pdtf:titleNumber:ABC123456",
     "titleNumber": "ABC123456",
@@ -839,6 +842,10 @@ async function signCredential(
         "owners": ["did:key:z6MkhR7dwAfmApGgfkMbZGaQmR5MoDxjTQR3TVRii5YDE4We"]
       }
     }
+  },
+  "credentialSchema": {
+    "id": "https://trust.propdata.org.uk/schemas/v4/Title.json",
+    "type": "JsonSchema"
   },
   "credentialStatus": {
     "id": "https://status.platform.example.com/credentials/status/1#42",

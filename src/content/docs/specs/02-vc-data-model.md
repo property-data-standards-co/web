@@ -4,11 +4,13 @@ description: "PDTF 2.0 specification document."
 ---
 
 
-**Version:** 0.4 (Draft)
-**Date:** 3 December 2026
+**Version:** 0.5 (Draft)
+**Date:** 5 December 2026
 **Author:** Ed Molyneux
 **Status:** Draft
 **Parent:** [00 — Architecture Overview](/specs/00-architecture-overview/)
+
+**Changes in v0.5:** Every whole-credential example now carries the `id` and `credentialSchema` that §2.1 and §2.2 require; the note saying some omitted them is removed. The OfferCredential and TransactionCredential examples (§3.7a, §3.8) are corrected to validate against their v4 schemas: `buyerCircumstances` uses the schema's field names, and the Transaction's `status` and `milestones` use its values and shape. No normative change.
 
 **Changes in v0.4:** Settles how the grounding is published (§10). A grounded field and the context point only at PDTF term IRIs, under the status-free namespace `https://trust.propdata.org.uk/ns/terms/`, never straight at a standard's IRI, so adopting a standard term changes the mapping set alone (§10.4). A term's decomposition moves from the mapping set into the terms release, and the mapping set holds term-to-term mappings only. §10.1 now states what the context cannot carry: values mapped to booleans need the `x-semantic` annotation. §10.3 adds identified sub-records (building, lease, document) as subjects of facts. §10.6 records the first, pilot release.
 
@@ -110,7 +112,7 @@ PDTF issues its own credentials in the **W3C VC Data Model 2.0, in compacted JSO
 **Superseded working assumption.** The previous draft made **SD-JWT VC** primary, for its alignment with the EU wallet and HAIP, native selective disclosure and holder key binding. That reasoning still holds for identity credentials, and is why §15.2 accepts SD-JWT VC and mdoc as first-class. It does not hold for property credentials, whose interoperability depends on shared meaning, whose subject is usually a property rather than a person, and which go chiefly to regulated professionals with a legal basis to see them. Earlier drafts before that used Data Integrity (`eddsa-jcs-2022`) as primary, which the current reference libraries implement and which remains permitted (§9.1).
 
 :::note[Reading the examples in this spec]
-The examples in §3 and §11 show the **credential document**: the JSON-LD that is the payload of a `vc+jwt`, or that carries an embedded `proof` under Data Integrity. Under `vc+jwt` the `proof` block shown in some examples is absent and the JWS encloses the document (§9). The claims are the same either way. Some examples predate the `credentialSchema` requirement and omit it.
+The examples in §3 and §11 show the **credential document**: the JSON-LD that is the payload of a `vc+jwt`, or that carries an embedded `proof` under Data Integrity. Under `vc+jwt` the `proof` block shown in some examples is absent and the JWS encloses the document (§9). The claims are the same either way.
 :::
 
 ### 2.5 Credential Subject Constraints
@@ -333,6 +335,7 @@ When people hold wallet keys (consultation Q4, D14), a person MAY issue directly
     "https://trust.propdata.org.uk/ns/pdtf/v2"
   ],
   "type": ["VerifiableCredential", "TitleCredential"],
+  "id": "urn:pdtf:vc:b0eabbd8-6281-5731-8005-8af230025448",
   "issuer": "did:web:adapters.propdata.org.uk:hmlr",
   "validFrom": "2026-03-24T08:15:00Z",
   "credentialSubject": {
@@ -371,6 +374,10 @@ When people hold wallet keys (consultation Q4, D14), a person MAY issue directly
     "confidentiality": "transactionParticipants",
     "pii": true
   }],
+  "credentialSchema": {
+    "id": "https://trust.propdata.org.uk/schemas/v4/Title.json",
+    "type": "JsonSchema"
+  },
   "credentialStatus": {
     "id": "https://adapters.propdata.org.uk/status/hmlr/list-015#7742",
     "type": "BitstringStatusListEntry",
@@ -435,6 +442,7 @@ When people hold wallet keys (consultation Q4, D14), a person MAY issue directly
     "https://trust.propdata.org.uk/ns/pdtf/v2"
   ],
   "type": ["VerifiableCredential", "SellerCapacityCredential"],
+  "id": "urn:pdtf:vc:b5230643-4020-5694-a390-396f809ebe88",
   "issuer": "did:web:platform.example.com",
   "validFrom": "2026-03-18T09:00:00Z",
   "credentialSubject": {
@@ -456,6 +464,10 @@ When people hold wallet keys (consultation Q4, D14), a person MAY issue directly
     "pii": true,
     "roleRestrictions": ["Seller's Conveyancer", "Buyer's Conveyancer", "Estate Agent"]
   }],
+  "credentialSchema": {
+    "id": "https://trust.propdata.org.uk/schemas/v4/SellerCapacity.json",
+    "type": "JsonSchema"
+  },
   "credentialStatus": {
     "id": "https://api.platform.example.com/status/capacity/list-001#892",
     "type": "BitstringStatusListEntry",
@@ -511,6 +523,7 @@ This separation means the capacity can be revoked (sale completes, a personal re
     "https://trust.propdata.org.uk/ns/pdtf/v2"
   ],
   "type": ["VerifiableCredential", "RepresentationCredential"],
+  "id": "urn:pdtf:vc:80291630-5bfb-5c62-8273-32ea1924dd5c",
   "issuer": "did:web:platform.example.com",
   "validFrom": "2026-03-15T11:00:00Z",
   "credentialSubject": {
@@ -532,6 +545,10 @@ This separation means the capacity can be revoked (sale completes, a personal re
     "pii": true,
     "roleRestrictions": ["Seller's Conveyancer", "Buyer's Conveyancer"]
   }],
+  "credentialSchema": {
+    "id": "https://trust.propdata.org.uk/schemas/v4/Representation.json",
+    "type": "JsonSchema"
+  },
   "credentialStatus": {
     "id": "https://api.platform.example.com/status/representation/list-001#334",
     "type": "BitstringStatusListEntry",
@@ -578,6 +595,7 @@ The giftor's link to the offer lives here (`offerId`) rather than on the Offer, 
     "https://trust.propdata.org.uk/ns/pdtf/v2"
   ],
   "type": ["VerifiableCredential", "GiftCredential"],
+  "id": "urn:pdtf:vc:0bbdea5e-1ee4-59de-8973-f9171c355cfd",
   "issuer": "did:web:platform.example.com",
   "validFrom": "2026-03-22T16:00:00Z",
   "credentialSubject": {
@@ -607,6 +625,10 @@ The giftor's link to the offer lives here (`offerId`) rather than on the Offer, 
     "pii": true,
     "roleRestrictions": ["Buyer's Conveyancer", "Lender"]
   }],
+  "credentialSchema": {
+    "id": "https://trust.propdata.org.uk/schemas/v4/Gift.json",
+    "type": "JsonSchema"
+  },
   "credentialStatus": {
     "id": "https://api.platform.example.com/status/gift/list-001#156",
     "type": "BitstringStatusListEntry",
@@ -651,6 +673,7 @@ This is how a lender becomes a party to the transaction (Q4.2 in 00). It asserts
     "https://trust.propdata.org.uk/ns/pdtf/v2"
   ],
   "type": ["VerifiableCredential", "TransactionRoleCredential"],
+  "id": "urn:pdtf:vc:7d897ba4-c1af-5c40-b396-34e1a1fd05d9",
   "issuer": "did:web:platform.example.com",
   "validFrom": "2026-03-22T16:00:00Z",
   "credentialSubject": {
@@ -665,6 +688,10 @@ This is how a lender becomes a party to the transaction (Q4.2 in 00). It asserts
     "pii": false,
     "roleRestrictions": ["Buyer's Conveyancer", "Seller's Conveyancer", "Estate Agent"]
   }],
+  "credentialSchema": {
+    "id": "https://trust.propdata.org.uk/schemas/v4/TransactionRole.json",
+    "type": "JsonSchema"
+  },
   "credentialStatus": {
     "id": "https://api.platform.example.com/status/role/list-001#41",
     "type": "BitstringStatusListEntry",
@@ -706,6 +733,7 @@ This is how a lender becomes a party to the transaction (Q4.2 in 00). It asserts
     "https://trust.propdata.org.uk/ns/pdtf/v2"
   ],
   "type": ["VerifiableCredential", "OfferCredential"],
+  "id": "urn:pdtf:vc:96b4604c-26f1-51f6-92e3-2dec2c11bedc",
   "issuer": "did:web:platform.example.com",
   "validFrom": "2026-03-20T09:30:00Z",
   "credentialSubject": {
@@ -721,10 +749,9 @@ This is how a lender becomes a party to the transaction (Q4.2 in 00). It asserts
       "Subject to mortgage"
     ],
     "buyerCircumstances": {
-      "isFirstTimeBuyer": true,
-      "chainStatus": "No chain",
-      "mortgageRequired": true,
-      "mortgageAgreedInPrinciple": true
+      "firstTimeBuyer": true,
+      "requiresMortgage": "Yes",
+      "dependentOnSale": false
     }
   },
   "evidence": [{
@@ -739,6 +766,10 @@ This is how a lender becomes a party to the transaction (Q4.2 in 00). It asserts
     "pii": true,
     "roleRestrictions": ["Seller's Conveyancer", "Buyer's Conveyancer", "Estate Agent"]
   }],
+  "credentialSchema": {
+    "id": "https://trust.propdata.org.uk/schemas/v4/Offer.json",
+    "type": "JsonSchema"
+  },
   "credentialStatus": {
     "id": "https://api.platform.example.com/status/offers/list-001#2041",
     "type": "BitstringStatusListEntry",
@@ -789,14 +820,14 @@ This is how a lender becomes a party to the transaction (Q4.2 in 00). It asserts
     "https://trust.propdata.org.uk/ns/pdtf/v2"
   ],
   "type": ["VerifiableCredential", "TransactionCredential"],
+  "id": "urn:pdtf:vc:515011e5-be0d-5161-8b77-875f88416afb",
   "issuer": "did:web:platform.example.com",
   "validFrom": "2026-03-10T12:00:00Z",
   "credentialSubject": {
     "id": "did:web:platform.example.com:transactions:tx-789",
-    "status": "Active",
+    "status": "For sale",
     "milestones": {
-      "listed": "2026-03-01T00:00:00Z",
-      "saleAgreed": "2026-03-20T00:00:00Z"
+      "listed": { "completed": "2026-03-01T00:00:00Z" }
     },
     "saleContext": {
       "numberOfSellers": 1,
@@ -820,6 +851,10 @@ This is how a lender becomes a party to the transaction (Q4.2 in 00). It asserts
     "pii": false,
     "roleRestrictions": ["Seller's Conveyancer", "Buyer's Conveyancer", "Estate Agent"]
   }],
+  "credentialSchema": {
+    "id": "https://trust.propdata.org.uk/schemas/v4/Transaction.json",
+    "type": "JsonSchema"
+  },
   "credentialStatus": {
     "id": "https://api.platform.example.com/status/transactions/list-001#5567",
     "type": "BitstringStatusListEntry",
@@ -2157,6 +2192,10 @@ A complete EPC credential issued by the PDTF EPC adapter (trusted proxy for MHCL
     "confidentiality": "public",
     "pii": false
   }],
+  "credentialSchema": {
+    "id": "https://trust.propdata.org.uk/schemas/v4/Property.json",
+    "type": "JsonSchema"
+  },
   "credentialStatus": {
     "id": "https://adapters.propdata.org.uk/status/epc/list-042#18293",
     "type": "BitstringStatusListEntry",
@@ -2216,6 +2255,10 @@ A complete ownership credential — thin assertion only, no duplicated title dat
     "pii": true,
     "roleRestrictions": ["Seller's Conveyancer", "Buyer's Conveyancer", "Estate Agent"]
   }],
+  "credentialSchema": {
+    "id": "https://trust.propdata.org.uk/schemas/v4/SellerCapacity.json",
+    "type": "JsonSchema"
+  },
   "credentialStatus": {
     "id": "https://api.platform.example.com/status/ownership/list-001#892",
     "type": "BitstringStatusListEntry",
@@ -2267,6 +2310,10 @@ A complete representation credential — seller instructs a conveyancer, whose f
     "pii": true,
     "roleRestrictions": ["Seller's Conveyancer", "Buyer's Conveyancer"]
   }],
+  "credentialSchema": {
+    "id": "https://trust.propdata.org.uk/schemas/v4/Representation.json",
+    "type": "JsonSchema"
+  },
   "credentialStatus": {
     "id": "https://api.platform.example.com/status/representation/list-001#334",
     "type": "BitstringStatusListEntry",

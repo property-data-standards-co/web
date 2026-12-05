@@ -4,9 +4,11 @@ description: "PDTF 2.0 specification document."
 ---
 
 
-**Version:** 0.3 (Draft)
-**Date:** 2 December 2026
+**Version:** 0.4 (Draft)
+**Date:** 5 December 2026
 **Author:** Ed Molyneux
+
+**Changes in v0.4:** Adds sub-spec [16 Framework Ontology](/specs/16-framework-ontology/) to the index (§13): a draft proposal to state the framework's own model (entities, relationships, roles, constraints, access policy and issuing authority) in machine-readable form. §3 had two each of §3.3, §3.4 and §3.5; the second set is renumbered §3.7 to §3.9, with no change of content.
 
 **Changes in v0.3:** §4.7 and Q8.3 add the `IdentityBindingCredential`, an account provider's assertion binding a Person's DID to an identity credential in another format ([02 §3.9](/specs/02-vc-data-model/)).
 
@@ -144,7 +146,7 @@ Transaction (did:web:platform.example.com:transactions:*)
 
 **Person vs Organisation:** Both can sell, buy, gift, represent, and hold a role. The difference is structural, not role-based: an Organisation has a Companies House identity, SRA registration, and PI insurance — attributes that don't belong on a Person entity. Both get relationship credentials; both can be on either side of a transaction.
 
-### 3.3 Key Design Decisions
+### 3.7 Key Design Decisions
 
 - **Buyers participate only through Offers** — no Participation entity for buyers. This models the real-world relationship: a buyer doesn't "participate" in the seller's transaction until they make an offer, and multiple offers can exist simultaneously. Buyers can be Persons or Organisations (companies buy property too).
 - **SellerCapacity establishes the right to sell** — the legal owner self-asserts by issuing a SellerCapacity credential linking their DID to the Transaction. This is what puts a title "for sale". The platform then verifies the claim against the proprietorship register. No separate "listing" entity is needed.
@@ -152,7 +154,7 @@ Transaction (did:web:platform.example.com:transactions:*)
 - **ID-keyed collections** — v4 moves from arrays (participants[], searches[]) to ID-keyed maps (like current offers). Where order carried meaning it lives on the Transaction's reference lists. Breaking change to schema structure but not to the underlying data — path handling code updates required.
 - **Property-level VCs** — EPC, flood risk, searches etc. are Property VCs with paths like `/energyEfficiency/certificate`, not first-class entity VCs. Primary issuers will use the same paths when they adopt the standard.
 
-### 3.4 Entity Separation Principle — The Logbook Test
+### 3.8 Entity Separation Principle — The Logbook Test
 
 The governing question for field assignment: **"Does this fact travel with the property to a new owner?"**
 
@@ -161,7 +163,7 @@ The governing question for field assignment: **"Does this fact travel with the p
 - **Transaction** = this-sale facts: numberOfSellers, numberOfNonUkResidentSellers, outstandingMortgage, existingLender, hasHelpToBuyEquityLoan, isLimitedCompanySale. None of these pass the logbook test — they describe this specific transaction, not the property itself.
 - **SellerCapacity** = the capacity in which a Person or Organisation sells (`sellersCapacity.capacity`, `dateBecameOwnerOrAuthority`). The owner starts by asserting this themselves — their claim is what establishes the right to sell. The evidence (proprietorship register) lives on the Title entity — SellerCapacity is the claim, Title holds the evidence.
 
-### 3.5 Existing Work
+### 3.9 Existing Work
 
 The entity decomposition is already in progress on the schemas repo:
 - **Branch:** `263-extract-separate-entity-schemas-from-combinedjson-in-preparation-for-pdtf-20`
@@ -1068,12 +1070,13 @@ For local development and unit testing, `did:key` eliminates all infrastructure 
 | 13 | `13-reference-implementations.md` | DRAFTED | VC validator, federation client, graph composer, DID resolver specs |
 | 14 | `14-credential-revocation.md` | DRAFTED | Status mechanism (Bitstring Status List, provisional), status list hosting, revocation flows, cache strategy |
 | 15 | `15-conformance-testing.md` | DRAFTED | Conformance levels, test vectors, interop protocols |
+| 16 | [`16-framework-ontology.md`](/specs/16-framework-ontology/) | Draft proposal | The framework's own model as an ontology: entity definitions, role vocabulary, constraints, access policy as an ODRL profile, issuing authority, competency questions |
 
 ---
 
 ## 14. Decisions Log
 
-All architectural decisions made through v0.3 of this document are baked into the spec text above. The decision log below tracks the consensus questions identified for industry review.
+All architectural decisions made through v0.4 of this document are baked into the spec text above. The decision log below tracks the consensus questions identified for industry review.
 
 ### 14.1 Resolved consensus decisions
 
