@@ -27,6 +27,8 @@
 - [State Assembly](https://pdtf2.propdata.org.uk/specs/07-state-assembly/)
 - [Reference Implementations](https://pdtf2.propdata.org.uk/specs/13-reference-implementations/)
 - [Credential Revocation](https://pdtf2.propdata.org.uk/specs/14-credential-revocation/)
+- [Conformance Testing](https://pdtf2.propdata.org.uk/specs/15-conformance-testing/)
+- [Framework Ontology](https://pdtf2.propdata.org.uk/specs/16-framework-ontology/) — draft proposal: entity definitions, role vocabulary, constraints, access policy as an ODRL profile
 
 ## Implementation
 - [@pdtf/core](https://github.com/property-data-standards-co/core) — signing, verification, DIDs, status lists, TIR client
@@ -44,9 +46,11 @@
 
 # 00 Architecture Overview
 
-**Version:** 0.3 (Draft)
-**Date:** 2 December 2026
+**Version:** 0.4 (Draft)
+**Date:** 5 December 2026
 **Author:** Ed Molyneux
+
+**Changes in v0.4:** Adds sub-spec [16 Framework Ontology](./16-framework-ontology.md) to the index (§13): a draft proposal to state the framework's own model (entities, relationships, roles, constraints, access policy and issuing authority) in machine-readable form. §3 had two each of §3.3, §3.4 and §3.5; the second set is renumbered §3.7 to §3.9, with no change of content.
 
 **Changes in v0.3:** §4.7 and Q8.3 add the `IdentityBindingCredential`, an account provider's assertion binding a Person's DID to an identity credential in another format ([02 §3.9](./02-vc-data-model.md)).
 
@@ -184,7 +188,7 @@ Transaction (did:web:platform.example.com:transactions:*)
 
 **Person vs Organisation:** Both can sell, buy, gift, represent, and hold a role. The difference is structural, not role-based: an Organisation has a Companies House identity, SRA registration, and PI insurance — attributes that don't belong on a Person entity. Both get relationship credentials; both can be on either side of a transaction.
 
-### 3.3 Key Design Decisions
+### 3.7 Key Design Decisions
 
 - **Buyers participate only through Offers** — no Participation entity for buyers. This models the real-world relationship: a buyer doesn't "participate" in the seller's transaction until they make an offer, and multiple offers can exist simultaneously. Buyers can be Persons or Organisations (companies buy property too).
 - **SellerCapacity establishes the right to sell** — the legal owner self-asserts by issuing a SellerCapacity credential linking their DID to the Transaction. This is what puts a title "for sale". The platform then verifies the claim against the proprietorship register. No separate "listing" entity is needed.
@@ -192,7 +196,7 @@ Transaction (did:web:platform.example.com:transactions:*)
 - **ID-keyed collections** — v4 moves from arrays (participants[], searches[]) to ID-keyed maps (like current offers). Where order carried meaning it lives on the Transaction's reference lists. Breaking change to schema structure but not to the underlying data — path handling code updates required.
 - **Property-level VCs** — EPC, flood risk, searches etc. are Property VCs with paths like `/energyEfficiency/certificate`, not first-class entity VCs. Primary issuers will use the same paths when they adopt the standard.
 
-### 3.4 Entity Separation Principle — The Logbook Test
+### 3.8 Entity Separation Principle — The Logbook Test
 
 The governing question for field assignment: **"Does this fact travel with the property to a new owner?"**
 
@@ -201,7 +205,7 @@ The governing question for field assignment: **"Does this fact travel with the p
 - **Transaction** = this-sale facts: numberOfSellers, numberOfNonUkResidentSellers, outstandingMortgage, existingLender, hasHelpToBuyEquityLoan, isLimitedCompanySale. None of these pass the logbook test — they describe this specific transaction, not the property itself.
 - **SellerCapacity** = the capacity in which a Person or Organisation sells (`sellersCapacity.capacity`, `dateBecameOwnerOrAuthority`). The owner starts by asserting this themselves — their claim is what establishes the right to sell. The evidence (proprietorship register) lives on the Title entity — SellerCapacity is the claim, Title holds the evidence.
 
-### 3.5 Existing Work
+### 3.9 Existing Work
 
 The entity decomposition is already in progress on the schemas repo:
 - **Branch:** `263-extract-separate-entity-schemas-from-combinedjson-in-preparation-for-pdtf-20`
@@ -1108,12 +1112,13 @@ For local development and unit testing, `did:key` eliminates all infrastructure 
 | 13 | `13-reference-implementations.md` | DRAFTED | VC validator, federation client, graph composer, DID resolver specs |
 | 14 | `14-credential-revocation.md` | DRAFTED | Status mechanism (Bitstring Status List, provisional), status list hosting, revocation flows, cache strategy |
 | 15 | `15-conformance-testing.md` | DRAFTED | Conformance levels, test vectors, interop protocols |
+| 16 | [`16-framework-ontology.md`](./16-framework-ontology.md) | Draft proposal | The framework's own model as an ontology: entity definitions, role vocabulary, constraints, access policy as an ODRL profile, issuing authority, competency questions |
 
 ---
 
 ## 14. Decisions Log
 
-All architectural decisions made through v0.3 of this document are baked into the spec text above. The decision log below tracks the consensus questions identified for industry review.
+All architectural decisions made through v0.4 of this document are baked into the spec text above. The decision log below tracks the consensus questions identified for industry review.
 
 ### 14.1 Resolved consensus decisions
 
@@ -1177,11 +1182,13 @@ Reordered to reflect the OpenID ecosystem alignment:
 
 # 01 Entity Graph & Schema
 
-**Version:** 0.5 (Draft)
-**Date:** 2 December 2026
+**Version:** 0.6 (Draft)
+**Date:** 5 December 2026
 **Author:** Ed Molyneux
 **Status:** Draft for review (LMS collaboration)
 **Parent:** [00 — Architecture Overview](./00-architecture-overview.md)
+
+**Changes in v0.6:** §3.1.1 gives the Transaction a candidate anchor and withdraws `schema:Offer` as the candidate for the Offer, since schema.org's offer is the selling side's and [02 §10.3](./02-vc-data-model.md) already uses it for the sale. §3.2 and Appendix A no longer say a participant receives "exactly one" role-bearing credential, which contradicted D33: a representative holds one `Representation` per party represented. Proposed definitions of each entity, with identity and lifecycle, are in the new [16 Framework Ontology](./16-framework-ontology.md), which also proposes that joint buyers share one Offer entity (16 §5.4); §4.7 is unchanged until the schema is.
 
 **Changes in v0.5:** The v4 entity schemas are PDTF's proposal for each entity's shape, not the only admissible one. A claim built to another property-data schema is accepted if that schema is grounded in shared ontologies in the same way (new §2.4, provisional, consultation Q21). Grounding the entity schemas field by field is in progress, and §3.1.1 records the candidate anchors and status for each entity. Implementation plan gains a grounding phase (Phase 5).
 
@@ -1292,17 +1299,19 @@ Every v4 entity schema is being grounded field by field in existing ontologies, 
 
 | Entity | Candidate anchors for the entity (provisional) | Status |
 |---|---|---|
-| Transaction | Open | In progress |
+| Transaction | `schema:Offer` (close match: the seller's standing offer of the property for sale), with the transfer that fulfils it as a `schema:SellAction`. Reasoning in [16 §5.3](./16-framework-ontology.md) | In progress |
 | Property | `schema:Accommodation`; W3C BOT (`bot:Building`, `bot:Storey`, `bot:Space`, `bot:Element`) for its parts; the UPRN as identifier | In progress |
 | Title | ISO 19152 LADM basic administrative unit (`LA_BAUnit`) with its rights, restrictions and responsibilities; the HM Land Registry register structure | In progress |
 | Person | `schema:Person`; identity attributes mapped to the data elements of identity credentials such as the ISO/IEC 18013-5 mobile driving licence ([02 §15.2](./02-vc-data-model.md)) | In progress |
 | Organisation | `schema:Organization`, W3C ORG; statutory register identifiers where they exist | In progress |
 | SellerCapacity | LADM party and share in a right; statutory definitions of each capacity (e.g. personal representative) | In progress |
-| Offer | `schema:Offer` | In progress |
+| Offer | Open. Not `schema:Offer`, which is the selling side's offer and so the Transaction's anchor; a PDTF Offer is a buyer's bid ([16 §5.4](./16-framework-ontology.md)). A provisional term is likely | In progress |
 | Gift | Open | In progress |
 | Representation | PROV-O delegation (`prov:actedOnBehalfOf`) | In progress |
 | TransactionRole | `schema:Role` | In progress |
 | PropertyTitleLink | LADM association between a spatial unit and a basic administrative unit | In progress |
+
+The anchors are for orientation. What each entity *is* (its definition, identity and lifecycle) is proposed in [16 §5](./16-framework-ontology.md).
 
 Each schema's fields will carry their grounding as `x-semantic` annotations, published with the PDTF context and the SSSOM mapping set ([02 §10.4](./02-vc-data-model.md)).
 
@@ -1375,7 +1384,7 @@ Transaction (did:web:platform.example.com:transactions:{id})
 
 For the first three, role follows 1:1 from the credential's existence: v3 puts `sellersCapacity` only on the Seller branch and `giftDetails` only on the Giftor branch. `offerId` is on both the Buyer and Giftor branches, so a giftor's offer link lives on `Gift` rather than `Offer`, which keeps `Offer ⇒ Buyer` exact. `Representation` and `TransactionRole` each span several roles, so they carry role as their own discriminator: acting for a seller tells you the side, not whether the party is the conveyancer, the agent or the surveyor.
 
-Every participant carrying a role receives exactly one role-bearing credential: the specific one where the relationship exists, `TransactionRole` otherwise. A participant with no role receives none.
+Every role a participant carries is embodied by a role-bearing credential, and by only one kind: the specific one where the relationship exists, `TransactionRole` otherwise. A representative holds one `Representation` per party represented (D33), so a conveyancer acting for two sellers holds two, whether the sellers instruct separately or jointly. A participant with no role receives none.
 
 **The two intents.** The Transaction is the seller's intent to sell, embodied by `SellerCapacity`. An Offer is a buyer's intent to buy. Buyers participate only through Offers, and a transaction can carry several. Everyone else is linked to the party they act for: a buyer's conveyancer holds a `Representation` whose `representedParty` is the buyer, and the buyer's link to their offer is the `Offer` credential itself.
 
@@ -1706,7 +1715,7 @@ A party's role where no more specific relationship credential applies — Lender
 | `role` | `participants[].role` | The v3 role enum |
 | `transaction` | `Transaction.id` | Transaction DID |
 
-Asserts participation in a role, not a relationship to another named party. It is the guarantee that every participant carrying a role has exactly one credential embodying it.
+Asserts participation in a role, not a relationship to another named party. It is the guarantee that every role a participant carries has a credential embodying it.
 
 ### 4.11 Transaction roster
 
@@ -1772,7 +1781,7 @@ Composed v4 state keeps the Transaction's own fields at the top level, with ID-k
   "$schema": "https://trust.propdata.org.uk/schemas/v4/combined.json",
   "id": "did:web:platform.example.com:transactions:abc123",
   "transactionId": "abc123",
-  "status": "Active",
+  "status": "active",
   "externalIds": { ... },
 
   "saleContext": {
@@ -2058,7 +2067,7 @@ The following are *value lists*, not entity collections. They remain as arrays:
 
 ## Appendix A: v3 Participant Role → v4 Credential Mapping
 
-Every participant carrying a role receives exactly one role-bearing credential. The roster entry (DID, local id, firm) is emitted for every participant regardless.
+Every role a participant carries is embodied by one kind of role-bearing credential, with one `Representation` per party represented (D33). The roster entry (DID, local id, firm) is emitted for every participant regardless.
 
 | v3 Role | Role-bearing credential | How role is carried | Notes |
 |---------|------------------------|---------------------|-------|
@@ -2087,11 +2096,13 @@ Any role with a non-empty `actingFor` yields Representation(s); any role with no
 
 # 02 Verifiable Credentials Data Model
 
-**Version:** 0.4 (Draft)
-**Date:** 3 December 2026
+**Version:** 0.5 (Draft)
+**Date:** 5 December 2026
 **Author:** Ed Molyneux
 **Status:** Draft
 **Parent:** [00 — Architecture Overview](./00-architecture-overview.md)
+
+**Changes in v0.5:** Every whole-credential example now carries the `id` and `credentialSchema` that §2.1 and §2.2 require; the note saying some omitted them is removed. The OfferCredential and TransactionCredential examples (§3.7a, §3.8) are corrected to validate against their v4 schemas: `buyerCircumstances` uses the schema's field names, and the Transaction's `status` and `milestones` use its values and shape. No normative change.
 
 **Changes in v0.4:** Settles how the grounding is published (§10). A grounded field and the context point only at PDTF term IRIs, under the status-free namespace `https://trust.propdata.org.uk/ns/terms/`, never straight at a standard's IRI, so adopting a standard term changes the mapping set alone (§10.4). A term's decomposition moves from the mapping set into the terms release, and the mapping set holds term-to-term mappings only. §10.1 now states what the context cannot carry: values mapped to booleans need the `x-semantic` annotation. §10.3 adds identified sub-records (building, lease, document) as subjects of facts. §10.6 records the first, pilot release.
 
@@ -2193,7 +2204,7 @@ PDTF issues its own credentials in the **W3C VC Data Model 2.0, in compacted JSO
 **Superseded working assumption.** The previous draft made **SD-JWT VC** primary, for its alignment with the EU wallet and HAIP, native selective disclosure and holder key binding. That reasoning still holds for identity credentials, and is why §15.2 accepts SD-JWT VC and mdoc as first-class. It does not hold for property credentials, whose interoperability depends on shared meaning, whose subject is usually a property rather than a person, and which go chiefly to regulated professionals with a legal basis to see them. Earlier drafts before that used Data Integrity (`eddsa-jcs-2022`) as primary, which the current reference libraries implement and which remains permitted (§9.1).
 
 :::note[Reading the examples in this spec]
-The examples in §3 and §11 show the **credential document**: the JSON-LD that is the payload of a `vc+jwt`, or that carries an embedded `proof` under Data Integrity. Under `vc+jwt` the `proof` block shown in some examples is absent and the JWS encloses the document (§9). The claims are the same either way. Some examples predate the `credentialSchema` requirement and omit it.
+The examples in §3 and §11 show the **credential document**: the JSON-LD that is the payload of a `vc+jwt`, or that carries an embedded `proof` under Data Integrity. Under `vc+jwt` the `proof` block shown in some examples is absent and the JWS encloses the document (§9). The claims are the same either way.
 :::
 
 ### 2.5 Credential Subject Constraints
@@ -2416,6 +2427,7 @@ When people hold wallet keys (consultation Q4, D14), a person MAY issue directly
     "https://trust.propdata.org.uk/ns/pdtf/v2"
   ],
   "type": ["VerifiableCredential", "TitleCredential"],
+  "id": "urn:pdtf:vc:b0eabbd8-6281-5731-8005-8af230025448",
   "issuer": "did:web:adapters.propdata.org.uk:hmlr",
   "validFrom": "2026-03-24T08:15:00Z",
   "credentialSubject": {
@@ -2454,6 +2466,10 @@ When people hold wallet keys (consultation Q4, D14), a person MAY issue directly
     "confidentiality": "transactionParticipants",
     "pii": true
   }],
+  "credentialSchema": {
+    "id": "https://trust.propdata.org.uk/schemas/v4/Title.json",
+    "type": "JsonSchema"
+  },
   "credentialStatus": {
     "id": "https://adapters.propdata.org.uk/status/hmlr/list-015#7742",
     "type": "BitstringStatusListEntry",
@@ -2518,6 +2534,7 @@ When people hold wallet keys (consultation Q4, D14), a person MAY issue directly
     "https://trust.propdata.org.uk/ns/pdtf/v2"
   ],
   "type": ["VerifiableCredential", "SellerCapacityCredential"],
+  "id": "urn:pdtf:vc:b5230643-4020-5694-a390-396f809ebe88",
   "issuer": "did:web:platform.example.com",
   "validFrom": "2026-03-18T09:00:00Z",
   "credentialSubject": {
@@ -2539,6 +2556,10 @@ When people hold wallet keys (consultation Q4, D14), a person MAY issue directly
     "pii": true,
     "roleRestrictions": ["Seller's Conveyancer", "Buyer's Conveyancer", "Estate Agent"]
   }],
+  "credentialSchema": {
+    "id": "https://trust.propdata.org.uk/schemas/v4/SellerCapacity.json",
+    "type": "JsonSchema"
+  },
   "credentialStatus": {
     "id": "https://api.platform.example.com/status/capacity/list-001#892",
     "type": "BitstringStatusListEntry",
@@ -2594,6 +2615,7 @@ This separation means the capacity can be revoked (sale completes, a personal re
     "https://trust.propdata.org.uk/ns/pdtf/v2"
   ],
   "type": ["VerifiableCredential", "RepresentationCredential"],
+  "id": "urn:pdtf:vc:80291630-5bfb-5c62-8273-32ea1924dd5c",
   "issuer": "did:web:platform.example.com",
   "validFrom": "2026-03-15T11:00:00Z",
   "credentialSubject": {
@@ -2615,6 +2637,10 @@ This separation means the capacity can be revoked (sale completes, a personal re
     "pii": true,
     "roleRestrictions": ["Seller's Conveyancer", "Buyer's Conveyancer"]
   }],
+  "credentialSchema": {
+    "id": "https://trust.propdata.org.uk/schemas/v4/Representation.json",
+    "type": "JsonSchema"
+  },
   "credentialStatus": {
     "id": "https://api.platform.example.com/status/representation/list-001#334",
     "type": "BitstringStatusListEntry",
@@ -2661,6 +2687,7 @@ The giftor's link to the offer lives here (`offerId`) rather than on the Offer, 
     "https://trust.propdata.org.uk/ns/pdtf/v2"
   ],
   "type": ["VerifiableCredential", "GiftCredential"],
+  "id": "urn:pdtf:vc:0bbdea5e-1ee4-59de-8973-f9171c355cfd",
   "issuer": "did:web:platform.example.com",
   "validFrom": "2026-03-22T16:00:00Z",
   "credentialSubject": {
@@ -2690,6 +2717,10 @@ The giftor's link to the offer lives here (`offerId`) rather than on the Offer, 
     "pii": true,
     "roleRestrictions": ["Buyer's Conveyancer", "Lender"]
   }],
+  "credentialSchema": {
+    "id": "https://trust.propdata.org.uk/schemas/v4/Gift.json",
+    "type": "JsonSchema"
+  },
   "credentialStatus": {
     "id": "https://api.platform.example.com/status/gift/list-001#156",
     "type": "BitstringStatusListEntry",
@@ -2734,6 +2765,7 @@ This is how a lender becomes a party to the transaction (Q4.2 in 00). It asserts
     "https://trust.propdata.org.uk/ns/pdtf/v2"
   ],
   "type": ["VerifiableCredential", "TransactionRoleCredential"],
+  "id": "urn:pdtf:vc:7d897ba4-c1af-5c40-b396-34e1a1fd05d9",
   "issuer": "did:web:platform.example.com",
   "validFrom": "2026-03-22T16:00:00Z",
   "credentialSubject": {
@@ -2748,6 +2780,10 @@ This is how a lender becomes a party to the transaction (Q4.2 in 00). It asserts
     "pii": false,
     "roleRestrictions": ["Buyer's Conveyancer", "Seller's Conveyancer", "Estate Agent"]
   }],
+  "credentialSchema": {
+    "id": "https://trust.propdata.org.uk/schemas/v4/TransactionRole.json",
+    "type": "JsonSchema"
+  },
   "credentialStatus": {
     "id": "https://api.platform.example.com/status/role/list-001#41",
     "type": "BitstringStatusListEntry",
@@ -2789,6 +2825,7 @@ This is how a lender becomes a party to the transaction (Q4.2 in 00). It asserts
     "https://trust.propdata.org.uk/ns/pdtf/v2"
   ],
   "type": ["VerifiableCredential", "OfferCredential"],
+  "id": "urn:pdtf:vc:96b4604c-26f1-51f6-92e3-2dec2c11bedc",
   "issuer": "did:web:platform.example.com",
   "validFrom": "2026-03-20T09:30:00Z",
   "credentialSubject": {
@@ -2804,10 +2841,9 @@ This is how a lender becomes a party to the transaction (Q4.2 in 00). It asserts
       "Subject to mortgage"
     ],
     "buyerCircumstances": {
-      "isFirstTimeBuyer": true,
-      "chainStatus": "No chain",
-      "mortgageRequired": true,
-      "mortgageAgreedInPrinciple": true
+      "firstTimeBuyer": true,
+      "requiresMortgage": "Yes",
+      "dependentOnSale": false
     }
   },
   "evidence": [{
@@ -2822,6 +2858,10 @@ This is how a lender becomes a party to the transaction (Q4.2 in 00). It asserts
     "pii": true,
     "roleRestrictions": ["Seller's Conveyancer", "Buyer's Conveyancer", "Estate Agent"]
   }],
+  "credentialSchema": {
+    "id": "https://trust.propdata.org.uk/schemas/v4/Offer.json",
+    "type": "JsonSchema"
+  },
   "credentialStatus": {
     "id": "https://api.platform.example.com/status/offers/list-001#2041",
     "type": "BitstringStatusListEntry",
@@ -2872,14 +2912,14 @@ This is how a lender becomes a party to the transaction (Q4.2 in 00). It asserts
     "https://trust.propdata.org.uk/ns/pdtf/v2"
   ],
   "type": ["VerifiableCredential", "TransactionCredential"],
+  "id": "urn:pdtf:vc:515011e5-be0d-5161-8b77-875f88416afb",
   "issuer": "did:web:platform.example.com",
   "validFrom": "2026-03-10T12:00:00Z",
   "credentialSubject": {
     "id": "did:web:platform.example.com:transactions:tx-789",
-    "status": "Active",
+    "status": "For sale",
     "milestones": {
-      "listed": "2026-03-01T00:00:00Z",
-      "saleAgreed": "2026-03-20T00:00:00Z"
+      "listed": { "completed": "2026-03-01T00:00:00Z" }
     },
     "saleContext": {
       "numberOfSellers": 1,
@@ -2903,6 +2943,10 @@ This is how a lender becomes a party to the transaction (Q4.2 in 00). It asserts
     "pii": false,
     "roleRestrictions": ["Seller's Conveyancer", "Buyer's Conveyancer", "Estate Agent"]
   }],
+  "credentialSchema": {
+    "id": "https://trust.propdata.org.uk/schemas/v4/Transaction.json",
+    "type": "JsonSchema"
+  },
   "credentialStatus": {
     "id": "https://api.platform.example.com/status/transactions/list-001#5567",
     "type": "BitstringStatusListEntry",
@@ -4240,6 +4284,10 @@ A complete EPC credential issued by the PDTF EPC adapter (trusted proxy for MHCL
     "confidentiality": "public",
     "pii": false
   }],
+  "credentialSchema": {
+    "id": "https://trust.propdata.org.uk/schemas/v4/Property.json",
+    "type": "JsonSchema"
+  },
   "credentialStatus": {
     "id": "https://adapters.propdata.org.uk/status/epc/list-042#18293",
     "type": "BitstringStatusListEntry",
@@ -4299,6 +4347,10 @@ A complete ownership credential — thin assertion only, no duplicated title dat
     "pii": true,
     "roleRestrictions": ["Seller's Conveyancer", "Buyer's Conveyancer", "Estate Agent"]
   }],
+  "credentialSchema": {
+    "id": "https://trust.propdata.org.uk/schemas/v4/SellerCapacity.json",
+    "type": "JsonSchema"
+  },
   "credentialStatus": {
     "id": "https://api.platform.example.com/status/ownership/list-001#892",
     "type": "BitstringStatusListEntry",
@@ -4350,6 +4402,10 @@ A complete representation credential — seller instructs a conveyancer, whose f
     "pii": true,
     "roleRestrictions": ["Seller's Conveyancer", "Buyer's Conveyancer"]
   }],
+  "credentialSchema": {
+    "id": "https://trust.propdata.org.uk/schemas/v4/Representation.json",
+    "type": "JsonSchema"
+  },
   "credentialStatus": {
     "id": "https://api.platform.example.com/status/representation/list-001#334",
     "type": "BitstringStatusListEntry",
@@ -4813,11 +4869,13 @@ TransactionCredential
 
 # 03 DID Methods & Identifiers
 
-**Version:** 0.3 (Draft)
-**Date:** 2 December 2026
+**Version:** 0.4 (Draft)
+**Date:** 5 December 2026
 **Author:** Ed Molyneux
 **Status:** Draft
 **Parent:** [00 — Architecture Overview](./00-architecture-overview.md)
+
+**Changes in v0.4:** Two links to a sub-spec 12 file that does not exist are replaced with a plain reference to the planned sub-spec. No normative change.
 
 ---
 
@@ -4847,7 +4905,7 @@ It does **not** cover:
 
 - Verifiable Credential data model (see [Sub-spec 02: VC Data Model](./02-vc-data-model.md))
 - OpenID Federation trust architecture (see [Sub-spec 04: OpenID Federation](./04-openid-federation.md))
-- Access control and credential presentation protocols (see [Sub-spec 12: Adapter Access Control](./12-adapter-access-control.md))
+- Access control and credential presentation protocols (see sub-spec 12, Access Control & Encryption, which is planned and not yet written)
 
 ### 1.2 Normative References
 
@@ -6079,7 +6137,7 @@ This generates the key pair, constructs the DID document with regulatory metadat
 | [01 — Entity Graph & Schema](./01-entity-graph.md) | Entity types that these identifiers address |
 | [02 — VC Data Model](./02-vc-data-model.md) | How DIDs appear in `issuer` and `credentialSubject.id` fields |
 | [04 — OpenID Federation](./04-openid-federation.md) | Federation accreditation of `did:web` entities via Entity Statements and Trust Marks |
-| [12 — Adapter Access Control](./12-adapter-access-control.md) | DID Auth and credential presentation protocols |
+| 12 — Access Control & Encryption (planned, not yet written) | DID Auth and credential presentation protocols |
 | [07 — State Assembly](./07-state-assembly.md) | How identifiers are used in graph composition |
 
 ---
@@ -6820,11 +6878,13 @@ const result = await verifyCredential(credential, {
 
 # 06 Key Management
 
-**Version:** 0.2 (Draft)
-**Date:** 2 December 2026
+**Version:** 0.3 (Draft)
+**Date:** 5 December 2026
 **Author:** Ed Molyneux
 **Status:** Draft
 **Parent:** [00 — Architecture Overview](./00-architecture-overview.md)
+
+**Changes in v0.3:** The TitleCredential example in §8.3 used `issuanceDate`, from version 1.1 of the W3C data model; it now uses `validFrom` and carries `id` and `credentialSchema`. No normative change.
 
 ---
 
@@ -7644,8 +7704,9 @@ async function signCredential(
     "https://trust.propdata.org.uk/ns/pdtf/v2"
   ],
   "type": ["VerifiableCredential", "TitleCredential"],
+  "id": "urn:pdtf:vc:223df20b-16fb-5bc3-bb16-f15d6307f694",
   "issuer": "did:web:adapters.propdata.org.uk:hmlr",
-  "issuanceDate": "2026-03-24T10:00:00Z",
+  "validFrom": "2026-03-24T10:00:00Z",
   "credentialSubject": {
     "id": "urn:pdtf:titleNumber:ABC123456",
     "titleNumber": "ABC123456",
@@ -7655,6 +7716,10 @@ async function signCredential(
         "owners": ["did:key:z6MkhR7dwAfmApGgfkMbZGaQmR5MoDxjTQR3TVRii5YDE4We"]
       }
     }
+  },
+  "credentialSchema": {
+    "id": "https://trust.propdata.org.uk/schemas/v4/Title.json",
+    "type": "JsonSchema"
   },
   "credentialStatus": {
     "id": "https://status.platform.example.com/credentials/status/1#42",
@@ -8380,11 +8445,13 @@ At scale (10,000 users): ~$600/month for user keys + operations. Still modest co
 
 # 07 State Assembly
 
-**Version:** 0.2 (Draft)
-**Date:** 2 December 2026
+**Version:** 0.3 (Draft)
+**Date:** 5 December 2026
 **Author:** Ed Molyneux
 **Status:** Draft
 **Parent:** [00 — Architecture Overview](./00-architecture-overview.md)
+
+**Changes in v0.3:** Examples corrected to validate against the v4 entity schemas: the Transaction `status` value is `active`, and `titleExtents` is a string, as the Title schema defines it. No normative change.
 
 ---
 
@@ -8872,7 +8939,7 @@ The composed v4 state follows the structure defined in [Sub-spec 01 §6](./01-en
 ```json
 {
   "transactionId": "did:web:platform.example.com:transactions:abc123",
-  "status": "Active",
+  "status": "active",
   "saleContext": {
     "numberOfSellers": 2,
     "outstandingMortgage": "Yes",
@@ -10359,7 +10426,7 @@ A complete worked example showing composition of a realistic transaction from VC
   "validFrom": "2026-03-15T10:00:00Z",
   "credentialSubject": {
     "id": "did:web:platform.example.com:transactions:tx-42",
-    "status": "Active",
+    "status": "active",
     "saleContext": {
       "numberOfSellers": 1,
       "outstandingMortgage": "Yes",
@@ -10437,10 +10504,7 @@ A complete worked example showing composition of a realistic transaction from VC
         { "date": "2018-05-14", "price": 320000 }
       ]
     },
-    "titleExtents": {
-      "type": "Feature",
-      "geometry": { "type": "Polygon", "coordinates": ["..."] }
-    },
+    "titleExtents": "{\"type\":\"Feature\",\"geometry\":{\"type\":\"Polygon\",\"coordinates\":[]}}",
     "ownership": {
       "ownershipType": "Freehold"
     }
@@ -10653,7 +10717,7 @@ The validator executes a sequential pipeline. Each stage can short-circuit on fa
 The pipeline below describes what `@pdtf/vc-validator` implements today: Data Integrity (`eddsa-jcs-2022`) and Bitstring Status List. The securing mechanism is stated once, in [02 §2.4](./02-vc-data-model.md): an enveloping JOSE signature (`vc+jwt`), provisional pending consultation [Q20](/consultation/#q20-credential-format--securing-mechanism). Data Integrity remains a permitted alternative ([02 §9.1](./02-vc-data-model.md)), so the current pipeline stays valid; `vc+jwt` verification is still to be added. The revocation mechanism is stated in [14 §1](./14-credential-revocation.md).
 :::
 
-**Stage 1 — Structure Validation.** Validates the VC JSON against W3C VC Data Model 2.0 structure and PDTF-specific requirements: `@context` includes the PDTF context URL, `type` includes a recognised PDTF credential type, `credentialSubject` conforms to the entity schema, and `proof` is present with a supported cryptosuite.
+**Stage 1 — Structure Validation.** Validates the VC JSON against W3C VC Data Model 2.0 structure and PDTF-specific requirements: `@context` includes the PDTF context URL, `type` includes a recognised PDTF credential type, `credentialSubject` conforms to the entity schema, and, for a credential secured by Data Integrity, `proof` is present with a supported cryptosuite. A credential secured as `vc+jwt` carries no `proof` ([02 §9](./02-vc-data-model.md)).
 
 **Stage 2 — Issuer DID Resolution.** Resolves the `issuer` field using the configured `@pdtf/did-resolver` instance. Extracts the verification method matching the proof's `verificationMethod` reference.
 
@@ -11452,11 +11516,13 @@ Anticipated but out of scope for initial release:
 
 # 14 Credential Revocation
 
-**Version:** 0.2 (Draft)
-**Date:** 2 December 2026
+**Version:** 0.3 (Draft)
+**Date:** 5 December 2026
 **Author:** Ed Molyneux
 **Status:** Draft
 **Parent:** [00 — Architecture Overview](./00-architecture-overview.md)
+
+**Changes in v0.3:** The full credential example in §3 used a credential type, subject identifier and path that the framework does not define. It is now a `PropertyCredential` about a UPRN, with `id` and `credentialSchema`. No normative change.
 
 **Changes in v0.2:** The status mechanism follows the credential format back to the W3C VC Data Model 2.0 ([02 §2.4](./02-vc-data-model.md)), so PDTF credentials carry a `credentialStatus` entry pointing to a W3C **Bitstring Status List**, whose list credential is secured as `vc+jwt`. The IETF Token Status List is no longer PDTF's own mechanism. Verifiers still check it for credentials in other formats that use it, such as SD-JWT VC (§1.1).
 
@@ -11655,17 +11721,23 @@ An EPC credential with revocation status:
     "https://www.w3.org/ns/credentials/v2",
     "https://trust.propdata.org.uk/ns/pdtf/v2"
   ],
-  "type": ["VerifiableCredential", "EpcCredential"],
+  "type": ["VerifiableCredential", "PropertyCredential"],
+  "id": "urn:pdtf:vc:893705da-8d9c-5ac4-b163-f579ac6d8153",
   "issuer": "did:web:adapters.propdata.org.uk:epc",
   "validFrom": "2026-03-15T10:30:00Z",
   "credentialSubject": {
-    "id": "did:web:propdata.org.uk:property:pd-00000001",
-    "epc": {
-      "rating": "C",
-      "score": 72,
-      "certificateNumber": "0123-4567-8901-2345-6789",
-      "validUntil": "2036-03-15"
+    "id": "urn:pdtf:uprn:100023456789",
+    "energyEfficiency": {
+      "certificate": {
+        "certificateNumber": "0123-4567-8901-2345-6789",
+        "currentEnergyRating": "C",
+        "currentEnergyEfficiency": 72
+      }
     }
+  },
+  "credentialSchema": {
+    "id": "https://trust.propdata.org.uk/schemas/v4/Property.json",
+    "type": "JsonSchema"
   },
   "credentialStatus": {
     "id": "https://adapters.propdata.org.uk/status/epc/12345#67890",
@@ -12794,11 +12866,13 @@ description: "PDTF 2.0 conformance levels, test vectors, and interop protocols."
 
 # 15 Conformance Testing
 
-**Version:** 0.2 (Draft)
-**Date:** 2 December 2026
+**Version:** 0.3 (Draft)
+**Date:** 5 December 2026
 **Author:** Ed Molyneux
 
-**Parent:** [00 — Architecture Overview](../00-architecture-overview/)
+**Parent:** [00 — Architecture Overview](./00-architecture-overview.md)
+
+**Changes in v0.3:** Test vectors name the requirements they exercise, by identifier (new §2.2; test categories move to §2.3). Links are written repository-relative.
 
 This specification defines how a software package proves it correctly implements PDTF 2.0. Conformance is established by verifying output against the official test vectors and participating in interop testing.
 
@@ -12812,13 +12886,13 @@ The minimum implementation needed by a consumer (e.g. a lender portal or conveya
 To claim Level 1, an implementation MUST correctly process all Level 1 test vectors, which cover:
 - Credential format validation
 - DID resolution (`did:key` and `did:web`)
-- Signature verification for the securing mechanism stated in [02 §2.4](../02-vc-data-model/): `vc+jwt` (issuer JWS, `typ` and `cty` checks, `kid` resolution against `assertionMethod`), and holder binding through a `vp+jwt` presentation with `cnf`, nonce and audience
-- Context and schema integrity: `@context` and `credentialSchema` checked against the approved, digest-pinned set ([02 §10](../02-vc-data-model/))
-- Status list resolution and entry checking for the mechanism stated in [14 §1](../14-credential-revocation/): Bitstring Status List
+- Signature verification for the securing mechanism stated in [02 §2.4](./02-vc-data-model.md): `vc+jwt` (issuer JWS, `typ` and `cty` checks, `kid` resolution against `assertionMethod`), and holder binding through a `vp+jwt` presentation with `cnf`, nonce and audience
+- Context and schema integrity: `@context` and `credentialSchema` checked against the approved, digest-pinned set ([02 §10](./02-vc-data-model.md))
+- Status list resolution and entry checking for the mechanism stated in [14 §1](./14-credential-revocation.md): Bitstring Status List
 - OpenID Federation trust resolution and Trust Mark `delegation` authorisation checks
 
 :::caution[Provisional: consultation Q20]
-The securing and status mechanisms are provisional ([02 §2.4](../02-vc-data-model/), consultation Q20), so the Level 1 vectors follow them. The current reference libraries implement Data Integrity (`eddsa-jcs-2022`), a permitted alternative ([02 §9.1](../02-vc-data-model/)), and Bitstring Status List. The suite carries vectors for both securing forms, tagged `representation: "vc+jwt"` or `representation: "data-integrity"`. Until `vc+jwt` vectors are published, an implementation MAY claim Level 1 against the Data Integrity vectors, provided it states which representation it was tested with.
+The securing and status mechanisms are provisional ([02 §2.4](./02-vc-data-model.md), consultation Q20), so the Level 1 vectors follow them. The current reference libraries implement Data Integrity (`eddsa-jcs-2022`), a permitted alternative ([02 §9.1](./02-vc-data-model.md)), and Bitstring Status List. The suite carries vectors for both securing forms, tagged `representation: "vc+jwt"` or `representation: "data-integrity"`. Until `vc+jwt` vectors are published, an implementation MAY claim Level 1 against the Data Integrity vectors, provided it states which representation it was tested with.
 :::
 
 ### Level 2: Entity State Assembly
@@ -12871,7 +12945,29 @@ Each test category contains a `manifest.json` describing the test cases:
 }
 ```
 
-### 2.2 Test Categories
+A test names the requirements it exercises in an optional `requirements` array:
+
+```json
+{
+  "id": "vc-missing-status",
+  "description": "A credential with no credentialStatus",
+  "input": "fixtures/invalid/no-status-epc-1.vc-jwt",
+  "representation": "vc+jwt",
+  "expect": "fail",
+  "failReason": "missing_credential_status",
+  "requirements": ["REQ-02-1a2b3c4d"]
+}
+```
+
+### 2.2 Requirement Identifiers
+
+Every sentence of the specification that carries a requirement keyword (MUST, SHOULD, MAY and their negatives) has an identifier of the form `REQ-{sub-spec}-{eight hex digits}`. The identifiers are listed, with the sub-spec, section and text of each requirement, in the specification's registry, which is generated from the specification text. The constraints on the entity graph have identifiers of their own, `C1` onwards ([16 §7](./16-framework-ontology.md)), and are listed in the same registry.
+
+The eight digits are derived from the wording of the requirement. An identifier therefore survives a requirement being moved or renumbered, and changes when the requirement is reworded. That is deliberate: a test that cites an identifier no longer in the registry is a test whose requirement has changed, and it is reviewed. The identifier in the example above is illustrative.
+
+A requirement that no test cites is untested, and the suite reports coverage as the share of MUST and MUST NOT requirements cited by at least one test.
+
+### 2.3 Test Categories
 
 1. **VC Verification:** Valid VCs, tampered subjects, wrong `typ` or `cty`, unapproved or digest-mismatched contexts, invalid or replayed holder presentations, invalid dates, missing required fields.
 2. **DID Resolution:** Valid `did:key` derivations, valid `did:web` documents, incorrect `assertionMethod` arrays, key format errors.
@@ -12893,5 +12989,474 @@ The interop protocol requires:
 
 ---
 
-*This document is part of the PDTF 2.0 specification suite. For the complete list of sub-specs, see [00 — Architecture Overview](../00-architecture-overview/).*
+*This document is part of the PDTF 2.0 specification suite. For the complete list of sub-specs, see [00 — Architecture Overview](./00-architecture-overview.md).*
+
+---
+
+# 16 Framework Ontology
+
+**Version:** 0.1 (Draft)
+**Date:** 5 December 2026
+**Author:** Ed Molyneux
+**Status:** Draft proposal. Nothing in it is published or implemented
+**Parent:** [00 — Architecture Overview](./00-architecture-overview.md)
+
+---
+
+## 1. Purpose
+
+PDTF grounds the meaning of each **fact** it carries, field by field, in shared ontologies ([02 §10](./02-vc-data-model.md)). It does not yet do the same for **itself**. What a transaction is, what an offer is, which party holds which role, who may read a credential and who may issue one are stated in prose across several sub-specs and in the shape of the JSON Schemas. A reader, human or machine, has to assemble the model from those, and two careful readers can assemble different ones.
+
+This sub-spec proposes that the framework's own model be stated as an ontology: a set of defined terms, the relations between them, the rules that constrain them, and the policies that govern access and issuance, each published in a standard machine-readable form. The aims are:
+
+- **No ambiguity about the terms.** "Transaction", "Offer", "Seller" and the rest each have one definition, with a stated test for when two of them are the same one and for when one begins and ends.
+- **Rules that can be checked.** A rule such as "role lives only on the relationship credential" (D32) is published as a constraint a program can run, not only as a paragraph.
+- **Simpler implementations.** An implementer, or a software agent acting for one, can load the model, the constraints and the policies and derive behaviour from them, instead of re-deriving it from prose.
+
+It specifies:
+
+- how a framework term is defined (§4);
+- the entities, and proposed definitions of the two that carry the most weight, Transaction and Offer (§5);
+- the relations between entities and the role vocabulary (§6);
+- the constraints, as a numbered list with their source (§7);
+- a formal expression of the access policy as an ODRL profile (§8);
+- how issuing authority is expressed (§9);
+- the competency questions the ontology is tested against (§10);
+- the artefacts to be published (§11);
+- the changes it calls for in the schemas and the other sub-specs (§13).
+
+## 2. Scope and Status
+
+:::caution[Proposal: nothing here is settled]
+This is a first draft, written to be argued with. Every definition, identity rule and candidate term in it is provisional. It enters the coalition's governance process as evidence, on the same footing as the rest of this specification, and nothing in it has been adopted by anyone.
+:::
+
+**It formalises; it does not decide.** Each rule this document expresses is owned by the sub-spec that states it: the entity graph by [01](./01-entity-graph.md), the access policy vocabulary and role identifiers by [02 §7](./02-vc-data-model.md), the grounding method and term lifecycle by [02 §10](./02-vc-data-model.md), and issuer authorisation by [04](./04-openid-federation.md). Where this document and an owning sub-spec disagree, the owning sub-spec is right and this document has a defect. Working assumptions on consultation questions are referenced here, never restated as settled.
+
+**Where it adds something new, it says so.** Writing the model down formally exposes questions the prose leaves open: when a transaction ends, whether an offer is one thing or one per buyer, what a "Note of Interest" entitles its maker to read. Those are marked **Proposed** where this document suggests an answer and collected in §12.
+
+**It does not change the wire format.** Credentials, schemas and the `termsOfUse` object are as the other sub-specs define them. A verifier is still not required to run a JSON-LD, RDF, SHACL or ODRL processor ([02 §10.1](./02-vc-data-model.md)). The artefacts in §11 are a precise statement of what a conformant implementation does, in whatever language it does it.
+
+**It covers England and Wales.** The model follows conveyancing practice and land registration in England and Wales. Practice elsewhere, such as the Scottish note of interest, is not modelled.
+
+**It is not the fact vocabulary.** Terms for facts about a property or a title (built form, tenure, flood history) are grounded under [02 §10](./02-vc-data-model.md). This document covers the terms the framework is built from.
+
+## 3. Layers
+
+The framework's meaning is stated in five layers. The first exists as a pilot. The other four are proposed here.
+
+| Layer | States | Form | Owner of the rules | Status |
+|---|---|---|---|---|
+| Fact vocabulary | What each field of an entity means | SKOS/OWL terms, JSON-LD context, SSSOM mapping set, `x-semantic` annotations | [02 §10](./02-vc-data-model.md) | Pilot release ([02 §10.6](./02-vc-data-model.md)) |
+| Core model | What each entity, relationship and role is | SKOS/OWL terms, in the same release and namespace | [01](./01-entity-graph.md); definitions proposed in §5 and §6 | Proposed |
+| Constraints | What must hold of a valid entity graph | [SHACL](https://www.w3.org/TR/shacl/) shapes | [01](./01-entity-graph.md), [02](./02-vc-data-model.md); indexed in §7 | Proposed |
+| Access policy | Who may read a credential | An [ODRL](https://www.w3.org/TR/odrl-model/) profile | [02 §7](./02-vc-data-model.md); formalised in §8 | Proposed |
+| Issuing authority | Who may assert what | Trust Mark `delegation` claims, plus issuer rules per credential type | [04](./04-openid-federation.md), [02 §3](./02-vc-data-model.md); indexed in §9 | Proposed |
+
+Each form is a W3C Recommendation already on the list of standards the grounding draws on ([02 §10.3](./02-vc-data-model.md)). The framework reuses their patterns as well as their terms: PROV-O for agents and acting on behalf of another, SKOS for the role and confidentiality vocabularies, SHACL for cardinality and consistency, ODRL for permissions.
+
+## 4. How a Framework Term Is Defined
+
+A label and a nearest-match anchor are not a definition. A framework term carries the same record as a fact term ([02 §10.4, §10.5](./02-vc-data-model.md)): label, definition, anchors and mappings, authority level and status. A term for an **entity** carries four things more.
+
+| Part | Question it answers | Example (Property) |
+|---|---|---|
+| Identity | When are two of these the same one? | Same UPRN |
+| Lifecycle | What brings one into being, and what ends it? | Begins when the UPRN is allocated; outlives every sale |
+| Dependence | What else must exist for this to exist? | None |
+| Distinctness | What must it not be confused with? | The Title (the legal estate), the Building (which may contain many properties) |
+
+Every framework term is a **candidate at organisation level** ([02 §10.5](./02-vc-data-model.md)) until it has been through review, and is never presented as more.
+
+Framework terms are published with the fact terms, under `https://trust.propdata.org.uk/ns/terms/`. The pilot release already defines `Property`, `Title` and `SellerCapacity` there as subject classes. The context continues to map every key to a `pdtf:` identifier until a term's release is published ([02 §10.6](./02-vc-data-model.md)). In this document `pdtf-t:` abbreviates the terms namespace, and any term IRI shown is illustrative.
+
+## 5. Entities
+
+### 5.1 Three Levels
+
+Three things share each entity's name, and the ontology keeps them apart.
+
+1. **The thing.** A sale, a person, a registered title, a retainer between a seller and a conveyancer. It exists whether or not anyone has issued a credential about it.
+2. **The entity record.** The assembled state about that thing, shaped by an entity schema and identified by the thing's identifier ([01 §3.1](./01-entity-graph.md), [07](./07-state-assembly.md)).
+3. **The credentials.** Signed claims by an issuer about the thing. `OfferCredential` is a class of credential; `Offer` is the class of thing its `credentialSubject` describes.
+
+The definitions in this section are of the thing. For a relationship credential the thing is the relationship, and the credential is the framework's only evidence of it: revoking the credential is how the framework records that the relationship has ended ([14](./14-credential-revocation.md)).
+
+### 5.2 Kinds of Entity
+
+| Kind | Entities | What makes it this kind |
+|---|---|---|
+| Asset | Property, Title | Exists outside any sale. Identified by a public register's identifier |
+| Party | Person, Organisation | Can hold a role. Identified by a DID that is stable across sales |
+| Intent | Transaction, Offer, Letting | A party's commitment to a course of action, with a beginning and an end. Exists only within a sale or letting |
+| Relationship | SellerCapacity, Gift, Representation, TransactionRole | Links a party to a Transaction, and to another party where it has one. Embodies a role (D32) |
+| Standing link | PropertyTitleLink | Links two assets. True outside any sale, and embodies no role (D34) |
+
+Two entities sit in two kinds. `SellerCapacity` is the relationship that embodies the seller's intent, and `Offer` is both the buyer's intent and the relationship that embodies the buyer's role ([01 §3.2](./01-entity-graph.md)).
+
+The kinds are disjoint except as just stated: an asset is never a party, and a Person is never an Organisation.
+
+### 5.3 Transaction
+
+[00 §3.1](./00-architecture-overview.md) and [01 §3.2](./01-entity-graph.md) define the Transaction as the seller's intent to sell. The rest of this section is **proposed**: it draws out what that definition commits to.
+
+> **Transaction.** One sale of one property, as proposed and pursued by its seller or sellers: the standing intent to transfer the titles named in it, from the moment a seller first asserts a capacity to sell until the buyer is registered as proprietor or the intent is given up.
+
+"Intent" fixes the Transaction's **identity**, not its content. A Transaction is not only a state of mind: it accumulates offers, enquiries, contracts and milestones, and if it succeeds it ends with the transfer registered. What makes it *this* Transaction throughout is whose intent it is and what they intend to sell. No buyer is part of its identity.
+
+| Part | Proposed rule | Follows from |
+|---|---|---|
+| Identity | One Transaction per continuous intent of the same seller side to sell the same Property. Its identifier is its `did:web` DID | [01 §3.1](./01-entity-graph.md); one Property per Transaction is itself provisional ([01 §9.1 Q2](./01-entity-graph.md), consultation [Q11](/consultation/#q11-single-property-multiple-titles)) |
+| Begins | When a party asserts a `SellerCapacity` in respect of it | "This is what puts a title for sale" ([00 §3.7](./00-architecture-overview.md)) |
+| Survives | A buyer withdrawing, an offer being rejected, a conveyancer or agent being replaced. Each ends a relationship, and the intent to sell stands | A Transaction carries several Offers ([01 §3.2](./01-entity-graph.md)); role-ended revocation ([14](./14-credential-revocation.md)) |
+| Ends | When the transfer of every title sold has been registered at HM Land Registry (the intent is fulfilled), or when the seller side gives it up before completion (abandoned). Completion does not end it. An ended Transaction is never reopened, and a later sale of the same Property is a new Transaction | Legal title to registered land passes on registration, not on completion (Land Registration Act 2002, s.27). The rest is proposed here; see §12 Q1 |
+| Depends on | One Property, and at least one party asserting a `SellerCapacity` | [01 §3.2](./01-entity-graph.md) |
+| Not to be confused with | An Offer (the buyer's intent). A contract for sale (a document a Transaction may come to hold). The completion (one day in its life, not its end). The transfer (the event that fulfils it). A listing (an advertisement of it) | |
+
+A Transaction has two phases, and ends in one of two ways:
+
+| Phase | `status` values | Meaning |
+|---|---|---|
+| Pre-completion | `active`, `For sale`, `Under offer`, `Sold subject to contract`, `Contracts exchanged` | The intent stands and the sale is being agreed and prepared |
+| Post-completion | `Completed` | Money and possession have passed and the transfer is executed. The Transaction is still in being: the tax return, the discharge of the seller's charges and the application to register are part of it |
+| Ended: fulfilled | none | The transfer is registered and the buyer is the registered proprietor |
+| Ended: abandoned | `Cancelled` | Given up without a transfer |
+
+**The end is not recorded today.** The schema's `status` stops at `Completed` and its `milestones` stop at `completion`, so nothing in a Transaction says that registration has happened, and a Transaction that has ended cannot be told from one waiting on the registry. The end is observable elsewhere in the graph: HM Land Registry's Title credential for each title sold, naming the buyer as proprietor, and for unregistered land the first-registration Title that supersedes the unregistered identifier ([01 §4.2.2](./01-entity-graph.md)). **Proposed:** that credential is the evidence that a Transaction has ended, and the Transaction gains a milestone and a status for it (§12 Q1).
+
+Relationships last as long as the Transaction does. A buyer's conveyancer still acts, and still needs to read, between completion and registration, so a `Representation` is not ended by completion.
+
+**Sale and letting.** A letting is not a sale, but an application that handles sales will want to handle lettings with the same machinery, and the schema already carries the `status` values `To let` and `Let agreed`. **Proposed:** the ontology has a general class and two disjoint kinds of it.
+
+| Class | Definition | Specified |
+|---|---|---|
+| Transaction (general) | A party's standing intent to dispose of an interest in one property | Only as the parent of the two below |
+| Sale | The intent to transfer title | In full. Everything in this section, and every use of "Transaction" without qualification in this document and the other sub-specs, means a sale |
+| Letting | The intent to grant a tenancy of the property | By name only |
+
+Letting is subordinate and is expected to stay so. The framework names it, places the two lettings `status` values under it, and says nothing more: no roles, constraints, lifecycle or credentials are defined for a letting. The `Landlord` and `Tenant` roles of [02 §7.4](./02-vc-data-model.md) are roles in a sale (the landlord of a leasehold title, a tenant in occupation), not the parties to a Letting.
+
+**Anchoring.** The candidate anchors for each entity are recorded once, in [01 §3.1.1](./01-entity-graph.md). The reasoning for the Transaction's is given here because it bears on the next section. The nearest published term to a seller's standing offer of something for sale is `schema:Offer`: "an offer to transfer some rights to an item". That is the Transaction, not the PDTF Offer, and it is the anchor [02 §10.3](./02-vc-data-model.md) already uses for "the sale". It is a close match, not an exact one, because a Transaction goes on to hold the progress of the sale as well as the offering.
+
+### 5.4 Offer
+
+> **Offer.** A buyer's intent to buy the property of one Transaction, on stated terms: an amount, conditions, and what is included and excluded.
+
+| Part | Rule | Source |
+|---|---|---|
+| Identity | See below | |
+| Begins | When the buyer makes it | D29 ([01 §3.3](./01-entity-graph.md)) |
+| Ends | When it is withdrawn or rejected, or when the Transaction ends. The credential is then revoked | [14](./14-credential-revocation.md) |
+| Depends on | Exactly one Transaction and at least one buyer. An Offer cannot exist without the Transaction it is made on | D32 |
+| Not to be confused with | `schema:Offer` and the ODRL policy type `Offer`, both of which are the offering side. A mortgage offer (a lender's offer to a buyer). A contract | |
+
+**The name collides with the standards.** In schema.org, and in commerce vocabularies generally, an *offer* is made by the party with something to sell. A PDTF Offer runs the other way: it is a bid. This document does not propose renaming it, because "offer" is the word the property industry uses. It does propose that the term's definition says so in its first sentence, that its record lists `schema:Offer` as a term it must not be mistaken for, and that it is not anchored there (§12 Q3).
+
+**One offer, shared by joint buyers.** An offer is identified by its Transaction and `offerId`, and its terms are held once, in `Transaction.offers[offerId]`. **Proposed:** the Offer entity is that offer. Joint buyers share one Offer entity, which names each of them, and each buyer it names has the Buyer role.
+
+This differs from what the entity graph and the generated schema say today. There, an Offer entity names exactly one buyer, and joint purchasers each hold one with the same `offerId` ([01 §4.7](./01-entity-graph.md), [02 §3.7a](./02-vc-data-model.md)), so two joint buyers make one offer and hold two entities that repeat its terms. Adopting the proposal means:
+
+- the Offer schema's `buyer` becomes a list of one or more buyers;
+- one `OfferCredential` is issued per offer, not per buyer, and the statements in [00 §3.6](./00-architecture-overview.md), [01 §4.7 and Appendix A](./01-entity-graph.md) and [02 §3.7a](./02-vc-data-model.md) change with the schema;
+- a change in who the buyers are is a new offer. An offer by two people is not the same offer when one of them leaves it: the funding, and usually the lender's position, change. The old Offer is withdrawn and a new one made.
+
+Until the schema changes, those sub-specs describe what is implemented, and this section describes where it is proposed to go (§12 Q4).
+
+**Why an Offer is shared and a Representation is not.** A conveyancer acting for two sellers holds two Representations, one per client, even when the sellers instruct jointly (D33, §12 Q6). The difference is in what can end separately. A retainer is with each client, and one client can end theirs, on a separation for example, while the other's continues. An offer has no such parts: it stands or falls as a whole.
+
+### 5.5 The Other Entities
+
+Proposed definitions, to be read with the entity descriptions in [01 §3.1](./01-entity-graph.md), which they must not contradict.
+
+| Entity | Definition | Identity | Ends when |
+|---|---|---|---|
+| Property | A unit of land and buildings identified by a UPRN | Same UPRN | The UPRN is retired |
+| Title | A registered or unregistered title to an estate in land | Same title number, or same unregistered-title identifier (minting is open: [01 §9.1 Q7](./01-entity-graph.md)) | The title is closed or merged |
+| Person | A natural person | Same DID. One person should have one DID across sales ([01 §4.4](./01-entity-graph.md)); the framework cannot detect one person holding two | Never, for the framework's purposes |
+| Organisation | A legal entity other than a natural person | Same DID | The entity is dissolved |
+| SellerCapacity | A party's claim to sell, in a stated capacity, in one Transaction | Same seller, Transaction and, where given, Title | The capacity is withdrawn or disproved, or the Transaction ends |
+| Gift | A party's contribution of funds towards one Offer | Same donor, Transaction and `offerId` | The gift is cancelled, or the offer ends |
+| Representation | One party's instruction of another to act for it in one Transaction, in a stated role | Same representative, represented party, role and Transaction (D33) | The instruction ends, or the Transaction ends |
+| TransactionRole | A party's holding of a role in one Transaction where no more specific relationship applies | Same participant, role and Transaction | The role ends, or the Transaction ends |
+| PropertyTitleLink | The fact that a Property is related to a Title, as at a date, on a stated basis | Same Property, Title and basis | Superseded or withdrawn by its issuer |
+
+The definitions of Property and Title follow the pilot terms release.
+
+## 6. Relations and Roles
+
+### 6.1 Relations
+
+The core model has few relations. Each is a reference field in an entity schema, and each becomes a property term with a domain and a range.
+
+| Relation | From | To | Field | Cardinality |
+|---|---|---|---|---|
+| is a sale of | Transaction | Property | `property` | Exactly one (provisional, consultation Q11) |
+| conveys | Transaction | Title | `titlesToBeSold[]` | Ordered; the titles being sold |
+| lists | Transaction | Person or Organisation | `participants[].participant` | Ordered roster; carries no role |
+| is within | every role-bearing relationship | Transaction | `transaction` | Exactly one |
+| sells | SellerCapacity | Person or Organisation | `seller` | Exactly one |
+| is limited to | SellerCapacity | Title | `title` | At most one |
+| is made by | Offer | Person or Organisation | `buyer` | One or more (proposed, §5.4). Exactly one in the schema today |
+| is given by | Gift | Person or Organisation | `donor` | Exactly one |
+| contributes to | Gift | Offer | `offerId` | At most one |
+| is acted for by | Representation | Person or Organisation | `representative` | Exactly one |
+| acts for | Representation | Person or Organisation | `representedParty` | Exactly one |
+| is held by | TransactionRole | Person or Organisation | `participant` | Exactly one |
+| relates | PropertyTitleLink | Property, Title | `property`, `title` | Exactly one of each |
+
+Representation follows the PROV-O delegation pattern: the representative `prov:actedOnBehalfOf` the represented party, within the Transaction.
+
+### 6.2 Roles
+
+The role identifiers are stated once, in [02 §7.4](./02-vc-data-model.md), and are today strings such as `"Seller's Conveyancer"`. **Proposed:** each becomes a concept in a published SKOS scheme, with a stable IRI, and the string becomes that concept's label and its value mapping in the schemas. Nothing on the wire changes.
+
+Most role identifiers pack two facts into one string: what the party does, and for whom. The scheme records them separately, so that a program can ask "who acts for the buyer?" without a list of strings.
+
+| Role ([02 §7.4](./02-vc-data-model.md)) | Proposed code | Function | Acts for | Embodied by |
+|---|---|---|---|---|
+| Seller | `seller` | Principal | — | SellerCapacity |
+| Buyer | `buyer` | Principal | — | Offer (accepted) |
+| Prospective Buyer | `prospectiveBuyer` | Principal | — | Offer (not yet accepted) |
+| Giftor | `giftor` | Funder | — | Gift |
+| Seller's Conveyancer | `sellersConveyancer` | Conveyancer | Seller | Representation |
+| Buyer's Conveyancer | `buyersConveyancer` | Conveyancer | Buyer | Representation |
+| Estate Agent | `estateAgent` | Agent | Seller | Representation |
+| Buyer's Agent | `buyersAgent` | Agent | Buyer | Representation |
+| Mortgage Broker | `mortgageBroker` | Broker | Buyer | Representation |
+| Surveyor | `surveyor` | Surveyor | Whoever instructs, if anyone | Representation or TransactionRole |
+| Lender | `lender` | Funder | — | TransactionRole |
+| Landlord | `landlord` | Interested party | — | TransactionRole |
+| Tenant | `tenant` | Interested party | — | TransactionRole |
+| Platform Support | `platformSupport` | Operator | — | TransactionRole |
+
+"Buyer" in the *Acts for* column covers a Prospective Buyer, since a prospective buyer can be represented before making an offer (D29).
+
+### 6.3 Derivation Rules
+
+A role is never stored; it is derived from a credential that is valid, unrevoked and within the Transaction in question. The rules below formalise step 1 of [02 §7.5](./02-vc-data-model.md) and Appendix A of [01](./01-entity-graph.md).
+
+| # | If a party holds | Then it has the role | Source |
+|---|---|---|---|
+| R1 | a `SellerCapacity` as `seller` | Seller | [01 §3.2](./01-entity-graph.md) |
+| R2 | a place as a buyer on an Offer whose `status` is `Accepted` | Buyer | [02 §7.4](./02-vc-data-model.md) |
+| R3 | a place as a buyer on an Offer whose `status` is `Pending` | Prospective Buyer | [01 Appendix A](./01-entity-graph.md) |
+| R4 | a `Gift` as `donor` | Giftor | [01 §3.2](./01-entity-graph.md) |
+| R5 | a `Representation` as `representative` | the `role` it names | [01 §3.2](./01-entity-graph.md) |
+| R6 | a `TransactionRole` as `participant` | the `role` it names | [01 §3.2](./01-entity-graph.md) |
+| R7 | a role derived by R5 | the same **side** as the party it acts for | Proposed |
+
+An Offer whose status is `Withdrawn` or `Rejected` gives no role, and its credential is revoked ([14](./14-credential-revocation.md)). Every Offer has a status (C16). The schema's fifth value, `Note of Interest`, belongs to Scottish practice and is outside this model (§2): no rule gives it a role.
+
+## 7. Constraints
+
+The rules below are what must hold of a valid entity graph. Each is stated in the sub-spec named, which remains its owner; this list gives each a stable identifier and a severity so that it can be published as a SHACL shape and cited by a conformance test ([15](./15-conformance-testing.md)). A constraint resting on a working assumption is marked provisional and changes when its owner does.
+
+| # | Constraint | Severity | Source |
+|---|---|---|---|
+| C1 | A Transaction is a sale of exactly one Property | Violation (provisional) | [01 §9.1 Q2](./01-entity-graph.md), consultation Q11 |
+| C2 | Every role-bearing relationship (SellerCapacity, Offer, Gift, Representation, TransactionRole) references exactly one Transaction | Violation | D32 |
+| C3 | A PropertyTitleLink references no Transaction | Violation | D34 |
+| C4 | A roster entry carries no role | Violation | D32 |
+| C5 | A party appears at most once in a Transaction's roster | Violation | [01 §4.4](./01-entity-graph.md) |
+| C6 | No party is both Seller and Buyer of the same Transaction | Violation | [01 §4.4](./01-entity-graph.md) |
+| C7 | A party's role is embodied by a specific relationship where one exists and by a TransactionRole only otherwise, never both for the same role. A representative holds one Representation per party represented | Violation | [01 §3.2](./01-entity-graph.md), D33 |
+| C8 | An Offer names at least one buyer | Violation | [01 §4.7](./01-entity-graph.md); more than one is proposed (§5.4) |
+| C9 | At most one Offer exists for a given Transaction and `offerId` | Violation (proposed) | §5.4. Does not hold of the schema today, under which joint buyers each hold one |
+| C10 | A Gift's `offerId` is that of an offer in the same Transaction | Violation | [01 §4.8](./01-entity-graph.md) |
+| C11 | A Representation's represented party is a Person or an Organisation, never an Offer | Violation | D33 |
+| C12 | At most one Representation exists for a given representative, represented party, role and Transaction. Sellers or buyers who instruct the same representative jointly are still represented by one Representation each | Violation | D33 |
+| C13 | A PropertyTitleLink's `basis.type` matches its title's identifier scheme: register data for a registered title, the epitome of title for unregistered land | Violation | [01 §3.2](./01-entity-graph.md) |
+| C14 | Each title in `titlesToBeSold` has a PropertyTitleLink to the Transaction's Property | Warning | D34: a missing link is reported to the registry, not a defect in the Transaction |
+| C15 | An access policy with `confidentiality` `roleRestricted` lists at least one role; with `public`, `pii` is false; with `partyOnly`, lists none | Violation | [02 §7.3](./02-vc-data-model.md) |
+| C16 | An Offer has a `status` | Violation (proposed) | §6.3. Optional in the schema today |
+
+Severity matters. C14 is a warning because the entity graph expects it to fail sometimes, and says what to do when it does.
+
+A shape is a direct transcription of its row. C1, for example:
+
+```turtle
+pdtf-s:TransactionShape a sh:NodeShape ;
+  sh:targetClass pdtf-t:Transaction ;
+  sh:property [
+    sh:path pdtf-t:transactionProperty ;
+    sh:class pdtf-t:Property ;
+    sh:minCount 1 ;
+    sh:maxCount 1 ;
+    sh:severity sh:Violation ;
+    sh:message "C1: a Transaction is a sale of exactly one Property (provisional, consultation Q11)." ;
+  ] .
+```
+
+The JSON Schemas continue to validate the shape of a single entity document. The shapes add what a JSON Schema cannot reach: rules that span two or more entities.
+
+## 8. Access Policy as an ODRL Profile
+
+:::caution[Follows 02 §7: provisional, consultation Q17 and Q19]
+The classification vocabulary, the role identifiers and the filtering algorithm are stated once, in [02 §7](./02-vc-data-model.md). This section gives them a formal expression and adds no rule. How access is enforced is open: consultation [Q17](/consultation/#q17-intent-based-access-control) and [Q19](/consultation/#q19-file-handling-and-evidence-access).
+:::
+
+### 8.1 Approach
+
+A credential carries its access policy as a compact `PdtfAccessPolicy` object: a confidentiality level, a PII flag and, for one level, a list of roles ([02 §7.1](./02-vc-data-model.md)). That stays as it is. **Proposed:** the framework publishes an ODRL profile under which every `PdtfAccessPolicy` has exactly one expansion into an ODRL policy. The compact form is what is signed and exchanged. The expansion is its meaning.
+
+This gives three things the compact form lacks: a definition of each confidentiality level that does not depend on a paragraph of prose; a single evaluation rule; and a path to richer policies (§8.4) that does not require a new mechanism.
+
+### 8.2 The Profile
+
+The profile defines one action and two left operands, and is closed: a request that no permission grants is refused, as in step 2 of [02 §7.5](./02-vc-data-model.md).
+
+| Profile term | Kind | Meaning |
+|---|---|---|
+| `odrl:read` | Action (from the ODRL vocabulary) | Receive the credential, or state assembled from it |
+| `requesterRole` | Left operand | The set of roles the requester holds on the Transaction the target belongs to, derived by §6.3 from the credentials the requester presents |
+| `requesterIsSubjectParty` | Left operand | Whether the requester is the party the target concerns, or who commissioned it |
+
+Each confidentiality level expands as follows, where *T* is the credential carrying the policy.
+
+| `confidentiality` | Expansion |
+|---|---|
+| `public` | A permission to read *T*, with no constraint |
+| `transactionParticipants` | A permission to read *T*, constrained to requesters whose `requesterRole` is not empty |
+| `roleRestricted` | A permission to read *T*, constrained to requesters whose `requesterRole` includes any of `roleRestrictions` |
+| `partyOnly` | A permission to read *T*, constrained to requesters for whom `requesterIsSubjectParty` is true |
+
+For example, the policy in [02 §7.1](./02-vc-data-model.md), restricted to the two conveyancers, expands to:
+
+```json
+{
+  "@context": [
+    "http://www.w3.org/ns/odrl.jsonld",
+    { "pdtf-p": "https://trust.propdata.org.uk/ns/policy/" }
+  ],
+  "@type": "Set",
+  "uid": "urn:pdtf:vc:3f0c…#policy",
+  "profile": "https://trust.propdata.org.uk/ns/policy/",
+  "permission": [{
+    "target": "urn:pdtf:vc:3f0c…",
+    "action": "read",
+    "constraint": [{
+      "leftOperand": "pdtf-p:requesterRole",
+      "operator": "isAnyOf",
+      "rightOperand": [
+        "https://trust.propdata.org.uk/ns/terms/role/sellersConveyancer",
+        "https://trust.propdata.org.uk/ns/terms/role/buyersConveyancer"
+      ]
+    }]
+  }]
+}
+```
+
+The namespace and IRIs are illustrative.
+
+### 8.3 What the Profile Does Not Do
+
+- **It does not enforce anything.** ODRL states what is permitted. Something still has to check a request against it, and which party does that, at which point, is consultation Q17.
+- **It does not cover source documents.** Access to the evidence behind a credential is consultation Q19.
+- **It does not yet cover what happens after access** (§8.4).
+
+### 8.4 Terms Beyond Access
+
+`PdtfAccessPolicy` answers one question: who may read this. A recipient who is permitted to read a credential is told nothing else about what they may do with it. The framework intends to say more. Six dimensions are in scope, and none has a vocabulary yet.
+
+| Dimension | Question it answers | State today | ODRL form |
+|---|---|---|---|
+| PII handling | How must personal data be handled once received? | A flag, and four rules in prose ([02 §7.6](./02-vc-data-model.md)) | Duties on the permission |
+| Purpose | What may the data be used for? | Not stated | Constraint on purpose |
+| Onward sharing | May the recipient pass it on, and to whom? | Not stated | A permission or prohibition to distribute |
+| Retention | How long may it be kept? | Not stated | Duty to delete, with a time constraint |
+| Refresh | How current must it be to be used, and when must it be fetched or issued again? | `validFrom` and `validUntil` on the credential, and revocation ([14](./14-credential-revocation.md)). Nothing says how old is too old for a given use | To be decided |
+| Reliance | Who may rely on it, for what, and with what recourse against the issuer? | Not stated. The trust level of the issuer ([04 §8](./04-openid-federation.md)) says how much weight a claim carries, not who may rely on it | To be decided |
+
+The first four fit ODRL without a new mechanism. Refresh and reliance are less settled: they are as much about the issuer's commitment as the recipient's permission, and need more thought before they are given a form (§12 Q7, Q8). Two further matters sit beside these: a permission that lapses, which is the open question of scoped, time-limited consent ([01 §9.2](./01-entity-graph.md)), and the licence terms on which register and address data are supplied by the bodies that hold them.
+
+## 9. Issuing Authority
+
+Who may assert what is stated in two places today, in two forms.
+
+**Data about assets** is authorised by Trust Mark. A `pdtf-verified-issuer` mark carries `delegation.authorised_paths`, the entity types and paths the issuer may populate, and a trust level ([04 §5, §6, §8](./04-openid-federation.md)). This is already machine-readable and signed, and needs no further formalising. The ontology gives its parts names: an authorisation relates an issuer, an entity type, a set of paths and a trust level.
+
+**Relationships** are authorised by rule, in prose. Each credential type's section states who issues it.
+
+| Credential | Issuer rule is stated in |
+|---|---|
+| SellerCapacity | [02 §3.4](./02-vc-data-model.md) |
+| Representation | [02 §3.5](./02-vc-data-model.md), [01 §4.9](./01-entity-graph.md) |
+| Gift | [02 §3.6](./02-vc-data-model.md) |
+| TransactionRole | [02 §3.7](./02-vc-data-model.md) |
+| Offer | [02 §3.7a](./02-vc-data-model.md) |
+| Transaction | [02 §3.8](./02-vc-data-model.md) |
+| IdentityBinding | [02 §3.9](./02-vc-data-model.md) |
+| PropertyTitleLink | [01 §3.2](./01-entity-graph.md): one issuer per fact, decided by registration status |
+
+**Proposed:** each of these rules is published as a statement of the same form as a Trust Mark authorisation, so that a verifier answers "may this issuer assert this?" in one way for every credential type. A rule has four parts: the credential type; the kind of issuer (an account provider, the platform hosting the Transaction, the registry, the party itself); on whose behalf it issues, if not its own; and the condition, such as a title's registration status.
+
+Whether authorisation should attach to terms as well as to paths, for credentials built to other schemas, is already open ([04 §13 Q6](./04-openid-federation.md)). A core model in which paths and terms are both named makes that question easier to state, and does not answer it.
+
+## 10. Competency Questions
+
+An ontology is tested by the questions it can answer. The ontology, the constraints and the policies, applied to an entity graph, must answer each question below without recourse to prose. The worked example in [01 §3.2](./01-entity-graph.md) (Figure 2) is the first test graph.
+
+| # | Question |
+|---|---|
+| CQ1 | Is this Transaction before completion, after completion and awaiting registration, fulfilled or abandoned? |
+| CQ2 | Who are the sellers of this Transaction, and in what capacity does each sell? |
+| CQ3 | Which titles are being sold, and which are related to the property but not sold? |
+| CQ4 | Which offers are live on this Transaction, and who are the buyers on each? |
+| CQ5 | What roles does this party hold on this Transaction, and which credential embodies each? |
+| CQ6 | Who acts for this party, and in what function? |
+| CQ7 | Which side of the sale is this party on? |
+| CQ8 | May this party read this credential, and by virtue of which credential of their own? |
+| CQ9 | If this credential is revoked, which roles end and which permissions are lost? |
+| CQ10 | May this issuer assert this path, or this relationship, about this entity? |
+| CQ11 | Is this party the same party as one in another Transaction? |
+| CQ12 | Is this entity graph valid, and if not, which constraints fail and how severely? |
+| CQ13 | What does this term mean, at what authority level, and is its definition settled? |
+| CQ14 | Does this rule rest on a working assumption, and which consultation question holds it open? |
+
+CQ13 and CQ14 are about the framework, not about a sale. They matter most to a software agent, which will otherwise read a provisional statement as a settled one. Every term carries its status and authority level ([02 §10.5](./02-vc-data-model.md)), and every provisional constraint names its question (§7).
+
+## 11. Artefacts and Publication
+
+**Proposed.** None of these exists yet.
+
+| Artefact | Format | Contents |
+|---|---|---|
+| Core terms | SKOS / OWL, in the terms release ([02 §10.4](./02-vc-data-model.md)) | A class per entity and kind, with definition, identity, lifecycle and dependence; a property per relation; the role scheme; the confidentiality levels |
+| Shapes | SHACL | One shape per constraint in §7, carrying its identifier, severity and source |
+| Policy profile | ODRL profile, JSON-LD | The action, the left operands and the expansion of each confidentiality level |
+| Test graphs | JSON-LD entity graphs with expected answers | The worked example, and one failing graph per constraint, each tied to the competency questions it exercises |
+
+They follow the rules that already govern the grounding artefacts ([02 §10.4, §10.7](./02-vc-data-model.md)): versioned releases at stable, resolvable identifiers, immutable once published, and generated from the same source as the entity schemas so that the model and the schemas cannot drift ([01 §2.3](./01-entity-graph.md)). Every identifier a reader meets in the specification — a term, a role, a constraint, a credential type — should resolve to its definition, in a form a person can read and a form a program can.
+
+The order of work proposed is: the core terms and role scheme; the test graphs; the shapes; the policy profile.
+
+## 12. Open Questions
+
+Each is raised by writing the model down. None is settled, and none yet has a consultation question of its own.
+
+| # | Question | Proposed here |
+|---|---|---|
+| Q1 | When does a Transaction end, and can it resume? The schema records nothing after completion. A seller takes a property off the market and relists it. The registry rejects or cancels the application | It ends when the transfer of every title sold is registered, evidenced by HM Land Registry's Title credential, or when it is abandoned before completion; the schema gains a registration milestone and status. A relisting is a new Transaction. No proposal for a failed application (§5.3) |
+| Q2 | Is a letting a Transaction? | It is a Letting: a second, subordinate kind of the general Transaction class, named and not otherwise specified (§5.3). The author's direction |
+| Q3 | Should the PDTF Offer keep `schema:Offer` as a candidate anchor? | No. It is the anchor for the sale. The Offer needs a provisional term, with a "must not be mistaken for" mapping (§5.4) |
+| Q4 | Is an Offer one thing per `offerId`, or one per buyer? | One per `offerId`, shared by joint buyers (§5.4). The author's direction, not yet in the schema or the owning sub-specs. Open: who holds a credential that names two buyers, and how it is bound to each ([02 §15.3](./02-vc-data-model.md)) |
+| Q5 | What does a `Note of Interest`, or an Offer with no `status`, confer? | Nothing. An Offer must have a status (C16), and `Note of Interest` is Scottish practice, outside this model (§6.3). The author's direction |
+| Q6 | Does a conveyancer acting for two sellers hold one Representation or two? | Two, one per client, whether the sellers instruct separately or jointly (D33): either may be revoked on its own, for example if joint sellers separate and one instructs someone else. [01 §3.2](./01-entity-graph.md) is reworded to match. No longer open |
+| Q7 | What vocabulary states PII handling, purpose, onward sharing and retention on a credential, and who decides it? | In scope; the vocabulary is to be decided (§8.4) |
+| Q8 | What are refresh and reliance, precisely, and are they terms on the credential, commitments by the issuer, or both? | In scope; needs more thought before it has a form (§8.4) |
+| Q9 | The sellers change because one dies, or one is added. A Transaction can only be said to be "of the same seller side" if seller identity is stable. What is the identity of a seller side when sellers are added or removed? | Open |
+| Q10 | Who governs the framework's own terms? Fact terms have a harmonisation route under discussion ([02 §10.5](./02-vc-data-model.md)); the core model is the framework's own and has no outside body to go to | Open |
+
+## 13. Follow-up Work
+
+Changes this draft calls for elsewhere. None has been made. Until each is, the owning sub-spec and the generated schema describe what is implemented.
+
+| # | Change | Where | Depends on |
+|---|---|---|---|
+| F1 | The Offer schema's `buyer` becomes a list of one or more buyers, with one Offer entity and one `OfferCredential` per `offerId` (§5.4) | Schemas repository: v3 `combined.json`, the v4 generator, `decompose` and `recompose` | §12 Q4, including how a credential naming two buyers is held |
+| F2 | The "exactly one buyer" statements change to match F1 | [00 §3.6](./00-architecture-overview.md), [01 §4.7 and Appendix A](./01-entity-graph.md), [02 §3.7a](./02-vc-data-model.md) | F1 |
+| F3 | The Transaction gains a milestone and a status for registration of the transfer (§5.3) | Schemas repository; then [01 §4.3](./01-entity-graph.md) | §12 Q1 |
+| F4 | The lettings values of the Transaction `status` stay, and are documented as belonging to a Letting (§5.3) | Schemas repository; [01 §4.3](./01-entity-graph.md) | — |
+| F5 | The Offer's `status` becomes required. `Note of Interest` is marked as outside the model, or removed (§6.3) | Schemas repository; [01 §4.7 and Appendix A](./01-entity-graph.md), [02 §3.7a](./02-vc-data-model.md) | — |
+| F6 | The jurisdiction, England and Wales, is stated once for the whole framework | [00](./00-architecture-overview.md) | — |
 

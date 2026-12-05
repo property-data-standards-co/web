@@ -5,11 +5,13 @@ description: "PDTF 2.0 conformance levels, test vectors, and interop protocols."
 
 # 15 Conformance Testing
 
-**Version:** 0.2 (Draft)
-**Date:** 2 December 2026
+**Version:** 0.3 (Draft)
+**Date:** 5 December 2026
 **Author:** Ed Molyneux
 
 **Parent:** [00 — Architecture Overview](/specs/00-architecture-overview/)
+
+**Changes in v0.3:** Test vectors name the requirements they exercise, by identifier (new §2.2; test categories move to §2.3). Links are written repository-relative.
 
 This specification defines how a software package proves it correctly implements PDTF 2.0. Conformance is established by verifying output against the official test vectors and participating in interop testing.
 
@@ -82,7 +84,29 @@ Each test category contains a `manifest.json` describing the test cases:
 }
 ```
 
-### 2.2 Test Categories
+A test names the requirements it exercises in an optional `requirements` array:
+
+```json
+{
+  "id": "vc-missing-status",
+  "description": "A credential with no credentialStatus",
+  "input": "fixtures/invalid/no-status-epc-1.vc-jwt",
+  "representation": "vc+jwt",
+  "expect": "fail",
+  "failReason": "missing_credential_status",
+  "requirements": ["REQ-02-1a2b3c4d"]
+}
+```
+
+### 2.2 Requirement Identifiers
+
+Every sentence of the specification that carries a requirement keyword (MUST, SHOULD, MAY and their negatives) has an identifier of the form `REQ-{sub-spec}-{eight hex digits}`. The identifiers are listed, with the sub-spec, section and text of each requirement, in the specification's registry, which is generated from the specification text. The constraints on the entity graph have identifiers of their own, `C1` onwards ([16 §7](/specs/16-framework-ontology/)), and are listed in the same registry.
+
+The eight digits are derived from the wording of the requirement. An identifier therefore survives a requirement being moved or renumbered, and changes when the requirement is reworded. That is deliberate: a test that cites an identifier no longer in the registry is a test whose requirement has changed, and it is reviewed. The identifier in the example above is illustrative.
+
+A requirement that no test cites is untested, and the suite reports coverage as the share of MUST and MUST NOT requirements cited by at least one test.
+
+### 2.3 Test Categories
 
 1. **VC Verification:** Valid VCs, tampered subjects, wrong `typ` or `cty`, unapproved or digest-mismatched contexts, invalid or replayed holder presentations, invalid dates, missing required fields.
 2. **DID Resolution:** Valid `did:key` derivations, valid `did:web` documents, incorrect `assertionMethod` arrays, key format errors.
