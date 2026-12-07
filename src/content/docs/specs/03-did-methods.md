@@ -4,11 +4,13 @@ description: "PDTF 2.0 specification document."
 ---
 
 
-**Version:** 0.3 (Draft)
-**Date:** 2 December 2026
+**Version:** 0.4 (Draft)
+**Date:** 5 December 2026
 **Author:** Ed Molyneux
 **Status:** Draft
 **Parent:** [00 — Architecture Overview](/specs/00-architecture-overview/)
+
+**Changes in v0.4:** Two links to a sub-spec 12 file that does not exist are replaced with a plain reference to the planned sub-spec. No normative change.
 
 ---
 
@@ -38,7 +40,7 @@ It does **not** cover:
 
 - Verifiable Credential data model (see [Sub-spec 02: VC Data Model](/specs/02-vc-data-model/))
 - OpenID Federation trust architecture (see [Sub-spec 04: OpenID Federation](/specs/04-openid-federation/))
-- Access control and credential presentation protocols (see Sub-spec 12: Adapter Access Control (Coming Soon))
+- Access control and credential presentation protocols (see sub-spec 12, Access Control & Encryption, which is planned and not yet written)
 
 ### 1.2 Normative References
 
@@ -1270,7 +1272,7 @@ This generates the key pair, constructs the DID document with regulatory metadat
 | [01 — Entity Graph & Schema](/specs/01-entity-graph/) | Entity types that these identifiers address |
 | [02 — VC Data Model](/specs/02-vc-data-model/) | How DIDs appear in `issuer` and `credentialSubject.id` fields |
 | [04 — OpenID Federation](/specs/04-openid-federation/) | Federation accreditation of `did:web` entities via Entity Statements and Trust Marks |
-| 12 — Adapter Access Control (Coming Soon) | DID Auth and credential presentation protocols |
+| 12 — Access Control & Encryption (planned, not yet written) | DID Auth and credential presentation protocols |
 | [07 — State Assembly](/specs/07-state-assembly/) | How identifiers are used in graph composition |
 
 ---

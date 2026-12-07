@@ -4,11 +4,13 @@ description: "PDTF 2.0 specification document."
 ---
 
 
-**Version:** 0.2 (Draft)
-**Date:** 2 December 2026
+**Version:** 0.3 (Draft)
+**Date:** 5 December 2026
 **Author:** Ed Molyneux
 **Status:** Draft
 **Parent:** [00 — Architecture Overview](/specs/00-architecture-overview/)
+
+**Changes in v0.3:** The full credential example in §3 used a credential type, subject identifier and path that the framework does not define. It is now a `PropertyCredential` about a UPRN, with `id` and `credentialSchema`. No normative change.
 
 **Changes in v0.2:** The status mechanism follows the credential format back to the W3C VC Data Model 2.0 ([02 §2.4](/specs/02-vc-data-model/)), so PDTF credentials carry a `credentialStatus` entry pointing to a W3C **Bitstring Status List**, whose list credential is secured as `vc+jwt`. The IETF Token Status List is no longer PDTF's own mechanism. Verifiers still check it for credentials in other formats that use it, such as SD-JWT VC (§1.1).
 
@@ -207,17 +209,23 @@ An EPC credential with revocation status:
     "https://www.w3.org/ns/credentials/v2",
     "https://trust.propdata.org.uk/ns/pdtf/v2"
   ],
-  "type": ["VerifiableCredential", "EpcCredential"],
+  "type": ["VerifiableCredential", "PropertyCredential"],
+  "id": "urn:pdtf:vc:893705da-8d9c-5ac4-b163-f579ac6d8153",
   "issuer": "did:web:adapters.propdata.org.uk:epc",
   "validFrom": "2026-03-15T10:30:00Z",
   "credentialSubject": {
-    "id": "did:web:propdata.org.uk:property:pd-00000001",
-    "epc": {
-      "rating": "C",
-      "score": 72,
-      "certificateNumber": "0123-4567-8901-2345-6789",
-      "validUntil": "2036-03-15"
+    "id": "urn:pdtf:uprn:100023456789",
+    "energyEfficiency": {
+      "certificate": {
+        "certificateNumber": "0123-4567-8901-2345-6789",
+        "currentEnergyRating": "C",
+        "currentEnergyEfficiency": 72
+      }
     }
+  },
+  "credentialSchema": {
+    "id": "https://trust.propdata.org.uk/schemas/v4/Property.json",
+    "type": "JsonSchema"
   },
   "credentialStatus": {
     "id": "https://adapters.propdata.org.uk/status/epc/12345#67890",
