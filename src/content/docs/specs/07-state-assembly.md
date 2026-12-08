@@ -4,11 +4,13 @@ description: "PDTF 2.0 specification document."
 ---
 
 
-**Version:** 0.3 (Draft)
-**Date:** 5 December 2026
+**Version:** 0.4 (Draft)
+**Date:** 8 December 2026
 **Author:** Ed Molyneux
 **Status:** Draft
 **Parent:** [00 — Architecture Overview](/specs/00-architecture-overview/)
+
+**Changes in v0.4:** §7 states the conflict default as the reference composer's, not a protocol rule. §3.3 excludes claims outside a credential's authorisation and authorises assertions by relationship (04 §6.5). Status unavailability has a bounded grace (14 §13). D5 is decided (§6.9, §6.10), and pruned paths are recorded in the provenance. §8.3 aligns legacy output with the migration decision in 00.
 
 **Changes in v0.3:** Examples corrected to validate against the v4 entity schemas: the Transaction `status` value is `active`, and `titleExtents` is a string, as the Title schema defines it. No normative change.
 
@@ -38,7 +40,7 @@ The three composition functions produce these three formats. During migration, t
 |----------|-----------|--------|
 | Dual state assembly (v3 + v4 composers) | D10 | ✅ Confirmed |
 | ID-keyed collections in v4 | D15 | ✅ Confirmed |
-| Sparse objects + dependency pruning | D5 | 🟡 Needs LMS consensus |
+| Sparse objects + dependency pruning | D5 | ✅ Decided ([02 §5.7](/specs/02-vc-data-model/)) |
 
 ---
 
@@ -80,7 +82,7 @@ function composeV4StateFromGraph(
 
 **Semantics:**
 - Credentials are grouped by `credentialSubject.id` (entity identifier)
-- Within each entity, credentials are sorted by `validFrom` (latest wins for conflicts)
+- Within each entity, credentials are sorted by `validFrom`; conflicting paths are resolved by trust level and then recency (§7)
 - `credentialSubject` sparse objects are deep-merged
 - A schema-aware dependency pruning pass removes stale dependent data
 - The output is the v4 shape: ID-keyed maps of entities (see §4)
@@ -177,10 +179,10 @@ The composer's input is a set of Verifiable Credentials associated with a transa
 | `credentialSubject.id` | Groups credential to entity — the entity identifier (DID or URN) |
 | `credentialSubject.*` | The sparse data to merge into entity state |
 | `issuer` | Determines trust level via OpenID Federation trust resolution (§7) |
-| `validFrom` | Temporal ordering — latest wins for conflicting paths |
+| `validFrom` | Temporal ordering — the later wins a conflict between credentials at the same trust level (§7.3) |
 | `type` | Entity type classification (PropertyCredential, TitleCredential, etc.) |
 | `credentialStatus` | Revocation check: revoked credentials are excluded from assembly. Mechanism per [14 §2–3](/specs/14-credential-revocation/) |
-| Securing mechanism (JWS envelope, or `proof` under Data Integrity) | Signature verification: invalid signatures are excluded ([02 §2.4](/specs/02-vc-data-model/)) |
+| Securing mechanism (JWS envelope; optionally also a Data Integrity `proof`) | Signature verification: invalid signatures are excluded ([02 §2.4](/specs/02-vc-data-model/)) |
 | `evidence` | A `UserAttestation` marks the credential as `assertion` trust level ([04 §8.4](/specs/04-openid-federation/)) |
 
 ### 3.3 Pre-Assembly Filtering
@@ -188,9 +190,9 @@ The composer's input is a set of Verifiable Credentials associated with a transa
 Before composition begins, credentials are filtered:
 
 1. **Signature verification** — invalid signatures are rejected
-2. **Revocation check** — revoked credentials are excluded (status list, [14 §9](/specs/14-credential-revocation/)). A credential whose status cannot be checked is handled as 14 §13 specifies: fail-closed for relationship credentials
+2. **Revocation check** — revoked credentials are excluded (status list, [14 §9](/specs/14-credential-revocation/)). A credential whose status cannot be checked is handled as 14 §13 specifies: fail-closed for relationship credentials, and a bounded grace period on a cached status list for property data
 3. **Expiry check** — credentials past `validUntil` are excluded
-4. **OpenID Federation trust resolution** — issuer must hold a Trust Mark whose `delegation.authorised_paths` covers the entity:path combinations they claim
+4. **OpenID Federation trust resolution** — the issuer must hold a Trust Mark whose `delegation.authorised_paths` covers the entity:path combinations it claims. Claims at paths outside them are excluded from composition (§7.4), and a credential with no authorised path is excluded entirely. An `assertion`-level credential is authorised instead by the attesting person's relationship to the subject ([04 §6.5](/specs/04-openid-federation/))
 
 Only credentials passing all four checks enter the composition pipeline.
 
@@ -250,7 +252,7 @@ Output: ComposedStateV4
 
 1. Group credentials by credentialSubject.id
 2. For each entity group:
-   a. Sort credentials by validFrom (ascending — latest applied last, so latest wins)
+   a. Sort credentials by validFrom (ascending — latest applied last)
    b. Resolve trust levels from Trust Mark delegation claims
    c. For conflicting paths: apply conflict resolution (§7)
    d. Deep-merge credentialSubject sparse objects (in sorted order)
@@ -1109,31 +1111,19 @@ The diligence engine currently handles stale data by checking discriminator valu
 - Rules that flag contradictory state (discriminator says X but details say Y) become unnecessary — pruning prevents contradictions
 - The DE migration path (Sub-spec 08) should document which rules simplify after pruning is enabled
 
-### 6.9 Consensus Requirement (D5)
+### 6.9 Decision (D5)
 
-Dependency pruning changes the semantics of state assembly. It must be agreed with LMS and other implementers before deployment:
+MERGE with dependency pruning is decided ([02 §5.7](/specs/02-vc-data-model/), 00 Q1.1, December 2026). That covers the principle ("discriminator changes prune dependent branches"), the implementation (schema-walking at startup, pruning at composition time), and the validation (pruned state passes schema validation; unpruned state may not). v3-from-graph output differs from v3-from-claims where pruning applies; the differences are improvements, and §5 tracks them.
 
-**What needs consensus:**
-- The principle: "discriminator changes prune dependent branches"
-- The implementation: schema-walking at startup, pruning at composition time
-- The validation: pruned state passes schema validation; unpruned state may not
-- The compatibility: v3-from-graph output will differ from v3-from-claims where pruning applies (these differences are *improvements*, but must be acknowledged)
+### 6.10 Assembler Pruning Obligation
 
-**What doesn't need consensus:**
-- The deep merge algorithm (standard practice)
-- The conflict resolution rules (internal to the platform initially)
-- The v4 state shape (new, no backward-compat constraint)
+A composer MUST apply the schema's dependency rules to prune stale paths after merging. Pruning rules are derived from the schema's `if/then/else` conditions and `oneOf` discriminators. Issuers are stateless and have no visibility of assembled state, so they cannot be expected to clear dependent paths. The assembler is the only component with full context to apply pruning correctly:
 
-### 6.10 Assembler Pruning Obligation (Pending Q1.1)
-
-If incremental MERGE semantics are adopted for any credential type, the assembler MUST apply schema dependency rules to prune stale paths. Pruning rules are derived from the schema's `if/then/else` conditions and `oneOf` discriminators. Issuers are stateless and have no visibility of assembled state — they cannot be expected to clear dependent paths. The assembler is the only component with full context to apply pruning correctly.
-
-This obligation exists because:
 - Issuers assert what they know at the time of issuance — an issuer changing `heatingType` to `None` does not know that a previous credential asserted `centralHeatingDetails`
 - Only the assembler sees all credentials for an entity and can evaluate which schema branches are active
 - The schema's existing conditional constructs (`if/then/else`, `oneOf` discriminators) already define the dependency rules — the assembler applies them during composition
 
-For adapter-issued credentials (EPC, title register, searches), section-level REPLACE may avoid the pruning question entirely — these issuers are authoritative for their whole subtree and re-issue complete data. For seller-attested credentials (TA6, TA7, fixtures), where data arrives incrementally, the assembler's pruning obligation is unavoidable under MERGE semantics.
+Pruning changes the composed view, not the credentials. A pruned credential remains valid, and the composer MUST record each pruned path in the provenance (§7.5), naming the credential that contributed it, with `reason: "pruned_by_discriminator"`.
 
 ---
 
@@ -1146,6 +1136,8 @@ A conflict occurs when two or more VCs claim the same path on the same entity. F
 - A seller VC also claims `energyEfficiency.certificate.currentEnergyRating = "D"`
 
 The composer must decide which value wins.
+
+**Normative status.** PDTF does not prescribe how a relying party resolves a conflict ([00 §14.1 Q1.3](/specs/00-architecture-overview/)). Every contributing credential stays available for inspection, and the losing credentials are recorded in the provenance (§7.5), so a verifier can apply its own policy instead. This section is the single statement of the **reference composer's default**: higher trust level first (§7.2), then the later `validFrom` (§7.3). Other sub-specs defer to it.
 
 ### 7.2 Trust Level Ordering
 
@@ -1162,7 +1154,7 @@ root_issuer > trusted_proxy > account_provider > assertion
 | `account_provider` | Identity and onboarding data issued by an accredited account provider | The platform (identity binding) |
 | `assertion` | A person's own statement, recorded against their verified identity (`UserAttestation` evidence) | The platform, issuing for sellers and buyers ([02 §3.2.1](/specs/02-vc-data-model/)) |
 
-**Rule:** A credential from a higher trust level always wins, regardless of timestamp.
+**Default rule:** In the reference composer, a credential from a higher trust level wins, regardless of timestamp.
 
 ### 7.3 Temporal Resolution (Same Trust Level)
 
@@ -1214,7 +1206,7 @@ VC from EPC adapter (trusted_proxy):
 
 VC from seller (assertion):
   energyEfficiency.certificate.currentEnergyRating = "D"    ← loses
-  address.postcode = "EH45 8AB"                             ← wins (authorised for address paths)
+  address.postcode = "EH45 8AB"                             ← wins (authorised by the seller's capacity, 04 §6.5; no higher-level claim)
 ```
 
 The Trust Mark's `delegation.authorised_paths` determines whether an issuer is even *permitted* to claim a given path. Claims outside an issuer's authorised paths are ignored during assembly (they can still be stored for audit, but don't contribute to composed state).
@@ -1245,7 +1237,7 @@ Every path in the composed state is annotated with its provenance — which VC c
 }
 ```
 
-The `superseded` array provides a full audit trail. For most paths, it will be empty (single source). For contested paths, it records every VC that attempted to claim that path and why it lost.
+The `superseded` array provides a full audit trail. For most paths, it will be empty (single source). For contested paths, it records every VC that attempted to claim that path and why it lost. A path removed by dependency pruning (§6.10) is recorded the same way, with `reason: "pruned_by_discriminator"`.
 
 ### 7.6 Conflict Alerting
 
@@ -1253,7 +1245,7 @@ Some conflicts should be flagged rather than silently resolved:
 
 - **Trust level conflicts** — a seller claims a different EPC rating than the EPC adapter. The adapter wins, but the discrepancy should be logged.
 - **Stale data** — a VC with `validFrom` more than N days old is superseded by a much newer VC. May indicate the old data was never updated.
-- **Multi-issuer conflicts** — two different trusted proxies claim the same path with different values. This shouldn't happen (Trust Mark `delegation.authorised_paths` should prevent overlap) but must be detected.
+- **Multi-issuer conflicts** — two different issuers at the same trust level claim the same path with different values. Overlapping authorised paths are permitted ([04 §6.4](/specs/04-openid-federation/)), for example competing search providers, so this is expected rather than an error; the discrepancy is surfaced, not silently resolved.
 
 These alerts feed into the diligence engine's quality assessment layer.
 
@@ -1308,7 +1300,7 @@ Entity VCs → composeV4StateFromGraph() → v4 state ──→ New internal han
 **Steps:**
 1. Identify internal consumers that can benefit from v4 state (entity-aware operations)
 2. Migrate handlers one by one, starting with lowest-risk
-3. External v3 API continues to use `composeV3StateFromGraph` indefinitely
+3. External v3 API continues to use `composeV3StateFromGraph` until v1 is retired ([00 §14.1 Q6.1–Q6.3](/specs/00-architecture-overview/))
 4. New API endpoints (v2 API, MCP) serve v4 state directly
 
 **Consumer migration order (suggested):**
@@ -1699,9 +1691,9 @@ For performance optimisation (future), the composer could support incremental up
 
 ## 12. Open Questions
 
-### 12.1 For LMS / Implementer Discussion
+### 12.1 For Implementer Discussion
 
-1. **Pruning semantics agreement** — Does LMS agree that discriminator changes should prune dependent branches? This changes composed state output. The alternative is to continue with REPLACE semantics and handle stale data in consumers. (Relates to D5.)
+1. **Pruning semantics agreement** — *Decided ([02 §5.7](/specs/02-vc-data-model/), D5):* discriminator changes prune dependent branches (§6.10).
 
 2. **Array ordering guarantee** — Should the v3-from-graph composer guarantee the same array ordering as the v3-from-claims composer? If so, what ordering convention? Insertion order is fragile.
 
@@ -1710,7 +1702,7 @@ For performance optimisation (future), the composer could support incremental up
    - Merge all properties (conflicts)
    - Array of property packs (v3 schema change)
 
-4. **Conflict visibility** — Should trust-level conflicts be visible to transaction participants? E.g., should a seller see "The EPC adapter says your energy rating is C, but you claimed D"? Or is this internal only?
+4. **Conflict visibility** — Should trust-level conflicts be visible to transaction participants? E.g., should a seller see "The EPC adapter says your energy rating is C, but you claimed D"? Or is this internal only? *Resolved by [00 Q2.2](/specs/00-architecture-overview/):* how a conflict is shown is a verifier and interface concern; a Level 2 composer records every losing credential in the provenance (§7.5).
 
 ### 12.2 Internal (Platform)
 
@@ -1792,7 +1784,7 @@ State assembly is a critical path. Every composition should log:
 
 | Decision | This Spec Depends On | Status |
 |----------|---------------------|--------|
-| D5 — Sparse objects + pruning | §6 (pruning algorithm), §8 (migration) | 🟡 Needs LMS consensus |
+| D5 — Sparse objects + pruning | §6 (pruning algorithm), §8 (migration) | ✅ Decided ([02 §5.7](/specs/02-vc-data-model/)) |
 | D10 — Dual state assembly | §2 (three composers), §8 (migration phases) | ✅ Confirmed |
 | D15 — ID-keyed collections | §10 (conversion rules), §4.4 (v4 output shape) | ✅ Confirmed |
 | D20 — Trust Mark entity:path combos | §7 (conflict resolution), §3.3 (pre-assembly filtering) | ✅ Confirmed |

@@ -4,11 +4,13 @@ description: "PDTF 2.0 specification document."
 ---
 
 
-**Version:** 0.6 (Draft)
-**Date:** 5 December 2026
+**Version:** 0.7 (Draft)
+**Date:** 8 December 2026
 **Author:** Ed Molyneux
-**Status:** Draft for review (LMS collaboration)
+**Status:** Draft for review
 **Parent:** [00 — Architecture Overview](/specs/00-architecture-overview/)
+
+**Changes in v0.7:** Vendor names removed from the status line and §9.1.
 
 **Changes in v0.6:** §3.1.1 gives the Transaction a candidate anchor and withdraws `schema:Offer` as the candidate for the Offer, since schema.org's offer is the selling side's and [02 §10.3](/specs/02-vc-data-model/) already uses it for the sale. §3.2 and Appendix A no longer say a participant receives "exactly one" role-bearing credential, which contradicted D33: a representative holds one `Representation` per party represented. Proposed definitions of each entity, with identity and lifecycle, are in the new [16 Framework Ontology](/specs/16-framework-ontology/), which also proposes that joint buyers share one Offer entity (16 §5.4); §4.7 is unchanged until the schema is.
 
@@ -809,7 +811,7 @@ The following are *value lists*, not entity collections. They remain as arrays:
 
 ## 9. Open Questions
 
-### 9.1 For LMS / Implementer Discussion
+### 9.1 For Implementer Discussion
 
 1. **Search ID strategy**
    *Question:* `providerReference` is available but may not be unique across providers. Should we generate synthetic IDs, or use a composite key (`providerName:providerReference`)?

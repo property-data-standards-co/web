@@ -4,11 +4,13 @@ description: "PDTF 2.0 specification document."
 ---
 
 
-**Version:** 0.1 (Draft)
-**Date:** 5 December 2026
+**Version:** 0.2 (Draft)
+**Date:** 8 December 2026
 **Author:** Ed Molyneux
 **Status:** Draft proposal. Nothing in it is published or implemented
 **Parent:** [00 — Architecture Overview](/specs/00-architecture-overview/)
+
+**Changes in v0.2:** §9 states that a person's own statements are authorised by their relationship credential (04 §6.5).
 
 ---
 
@@ -383,6 +385,8 @@ The first four fit ODRL without a new mechanism. Refresh and reliance are less s
 Who may assert what is stated in two places today, in two forms.
 
 **Data about assets** is authorised by Trust Mark. A `pdtf-verified-issuer` mark carries `delegation.authorised_paths`, the entity types and paths the issuer may populate, and a trust level ([04 §5, §6, §8](/specs/04-openid-federation/)). This is already machine-readable and signed, and needs no further formalising. The ontology gives its parts names: an authorisation relates an issuer, an entity type, a set of paths and a trust level.
+
+**A person's own statements** (the `assertion` level) are authorised by that person's relationship to the subject, as [04 §6.5](/specs/04-openid-federation/) states: a seller's SellerCapacity entitles statements about the property and titles being sold.
 
 **Relationships** are authorised by rule, in prose. Each credential type's section states who issues it.
 

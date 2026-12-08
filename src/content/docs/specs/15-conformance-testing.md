@@ -5,11 +5,13 @@ description: "PDTF 2.0 conformance levels, test vectors, and interop protocols."
 
 # 15 Conformance Testing
 
-**Version:** 0.3 (Draft)
-**Date:** 5 December 2026
+**Version:** 0.4 (Draft)
+**Date:** 8 December 2026
 **Author:** Ed Molyneux
 
 **Parent:** [00 — Architecture Overview](/specs/00-architecture-overview/)
+
+**Changes in v0.4:** Level 2 records every credential that loses a conflict in the provenance. Once `vc+jwt` vectors are published, a Level 1 claim requires them.
 
 **Changes in v0.3:** Test vectors name the requirements they exercise, by identifier (new §2.2; test categories move to §2.3). Links are written repository-relative.
 
@@ -31,7 +33,7 @@ To claim Level 1, an implementation MUST correctly process all Level 1 test vect
 - OpenID Federation trust resolution and Trust Mark `delegation` authorisation checks
 
 :::caution[Provisional: consultation Q20]
-The securing and status mechanisms are provisional ([02 §2.4](/specs/02-vc-data-model/), consultation Q20), so the Level 1 vectors follow them. The current reference libraries implement Data Integrity (`eddsa-jcs-2022`), a permitted alternative ([02 §9.1](/specs/02-vc-data-model/)), and Bitstring Status List. The suite carries vectors for both securing forms, tagged `representation: "vc+jwt"` or `representation: "data-integrity"`. Until `vc+jwt` vectors are published, an implementation MAY claim Level 1 against the Data Integrity vectors, provided it states which representation it was tested with.
+The securing and status mechanisms are provisional ([02 §2.4](/specs/02-vc-data-model/), consultation Q20), so the Level 1 vectors follow them. Issuers MUST issue `vc+jwt`; Data Integrity (`eddsa-jcs-2022`) MAY be added alongside ([02 §9.1](/specs/02-vc-data-model/)). The current reference libraries implement only Data Integrity, with Bitstring Status List. The suite carries vectors for both securing forms, tagged `representation: "vc+jwt"` or `representation: "data-integrity"`. Until `vc+jwt` vectors are published, an implementation MAY claim Level 1 against the Data Integrity vectors, provided it states which representation it was tested with. Once they are, a Level 1 claim requires the `vc+jwt` vectors.
 :::
 
 ### Level 2: Entity State Assembly
@@ -41,7 +43,7 @@ To claim Level 2, an implementation MUST pass Level 1, plus all Level 2 test vec
 - Deep merge semantics
 - Schema-driven dependency pruning (e.g. stripping stale branches when discriminators change)
 - Overlapping credentials across multiple issuers
-- Conflict surfacing
+- Conflict recording: every credential that loses a conflict is retained in the provenance ([07 §7.5](/specs/07-state-assembly/))
 
 ### Level 3: Dual-State Extraction
 Required for platforms that bridge PDTF 2.0 verifiable credentials to legacy PDTF v1/v3 JSON structures.

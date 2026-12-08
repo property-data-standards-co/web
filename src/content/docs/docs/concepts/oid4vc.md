@@ -41,7 +41,7 @@ In PDTF, the "issuers" are typically **adapters** — services that fetch data f
    { "credential": "eyJhbGci...", "format": "jwt_vc_json-ld" }
 ```
 
-`jwt_vc_json-ld` is the OID4VCI format for a JSON-LD credential secured as a JWT, the spec's provisional form. The current libraries implement the Data Integrity alternative, whose OID4VCI format is `ldp_vc`.
+`jwt_vc_json-ld` is the OID4VCI format for a JSON-LD credential secured as a JWT, the spec's provisional form. The current libraries implement the optional Data Integrity addition, whose OID4VCI format is `ldp_vc`.
 
 ### What makes this different from a plain API?
 
@@ -152,7 +152,7 @@ FAPI 2.0 is already the standard for UK Open Banking and is being adopted by the
 
 Not every property transaction participant will have a mobile wallet app. A seller completing their TA6 form doesn't want to install an app and manage cryptographic keys.
 
-PDTF supports **custodial cloud wallets** — server-side wallets operated by platforms (like LMS) on behalf of users:
+PDTF supports **custodial cloud wallets** — server-side wallets operated by platforms on behalf of users:
 
 - The platform holds the user's keys in a secure enclave
 - Credentials are stored server-side, not on a device

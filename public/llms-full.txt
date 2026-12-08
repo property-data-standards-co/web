@@ -8,14 +8,15 @@
 - Author: Ed Molyneux / Moverly
 
 ## Key Concepts
-- Entity Graph: Transaction, Property, Title, Person, Organisation, plus role-embodying relationship credentials SellerCapacity, Offer, Gift, Representation, TransactionRole
-- Credentials: W3C Verifiable Credentials v2.0 data model in JSON-LD (`@context` and `credentialSchema` required), secured as `vc+jwt`, with Data Integrity permitted as an alternative (provisional, 02 §2.4, consultation Q20); the reference libraries currently implement Data Integrity (eddsa-jcs-2022, Ed25519)
+- Entity Graph: Transaction, Property, Title, Person, Organisation, plus role-embodying relationship credentials SellerCapacity, Offer, Gift, Representation, TransactionRole, and the standing PropertyTitleLink
+- Credentials: W3C Verifiable Credentials v2.0 data model in JSON-LD (`@context` and `credentialSchema` required), secured as `vc+jwt`, which issuers MUST produce, with Data Integrity an optional addition (provisional, 02 §2.4, consultation Q20); the reference libraries currently implement Data Integrity (eddsa-jcs-2022, Ed25519)
 - Semantic grounding: every schema field mapped to existing or proposed ontologies (JSON-LD context, SKOS/OWL terms, SSSOM mappings); the PDTF schemas are proposed, not exclusive, and claims built to other similarly grounded schemas can be accepted (02 §10, §15.1; 01 §2.4; consultation Q21)
 - Other formats: mdoc (e.g. a mobile driving licence) and SD-JWT VC credentials are first-class evidence in their own formats, requested alongside PDTF credentials and bound to one holder by presentation and attribute matching, or by an account provider's IdentityBindingCredential recording an identity check it procured (02 §3.9, §15.2–15.3; consultation Q9, Q22)
 - Identity: did:key (persons; did:key or did:web for organisations), did:web (transactions, adapters), urn:pdtf:* (properties, titles, relationships, credential ids)
 - Trust: OpenID Federation 1.0, Trust Anchor https://propdata.org.uk (interim; governance consultation Q6), trust marks pdtf-verified-issuer / account-provider / regulated-conveyancer (provisional, Q7) with entity:path delegation; trust levels root_issuer, trusted_proxy, account_provider, assertion
-- Revocation: W3C Bitstring Status List (`credentialStatus`; provisional, 14 §1–2), implemented by the reference libraries
-- Three trust phases: Moverly trusted proxies → hosted adapters → primary source root issuers
+- Revocation: W3C Bitstring Status List (`credentialStatus`; provisional, 14 §1–2), implemented by the reference libraries; if a status list is unavailable, relationship credentials are rejected and property-data credentials may rely on a cached list for up to 24 hours (14 §13)
+- State assembly: sparse objects with MERGE semantics and schema-driven dependency pruning (decided, 02 §5.7, 07 §6); conflict resolution is not prescribed, and the reference composer's default is higher trust level first, then the later validFrom (07 §7); a person's own statements are authorised by their relationship credential (04 §6.5)
+- Three trust phases: platform-operated trusted proxies → hosted adapters → primary source root issuers
 
 ## Specifications
 - [Architecture Overview](https://pdtf2.propdata.org.uk/specs/00-architecture-overview/)
@@ -46,9 +47,11 @@
 
 # 00 Architecture Overview
 
-**Version:** 0.4 (Draft)
-**Date:** 5 December 2026
+**Version:** 0.5 (Draft)
+**Date:** 8 December 2026
 **Author:** Ed Molyneux
+
+**Changes in v0.5:** Q1.1 (claims merge strategy) is resolved: MERGE with schema-driven dependency pruning (§4.3, §14.1). Q1.2 adds a SHOULD to split data of different confidentiality classes into separate credentials. Q1.3 states that PDTF does not prescribe conflict resolution and points to the reference composer's default in 07 §7. Q8.1 records that issuers MUST issue `vc+jwt`, with Data Integrity optional alongside (§4.4). §11 describes existing data hubs by role rather than by name, and planned sub-specs 09 and 10 are renamed to match. Key management is described in vendor-neutral terms (§7), with the Trust Anchor key separate from the platform key. §3 lists PropertyTitleLink among the relationship credentials, and SellerCapacity is issued by the seller's account provider (§3.7). §12.4 no longer asserts the data-protection status of a platform that cannot decrypt.
 
 **Changes in v0.4:** Adds sub-spec [16 Framework Ontology](./16-framework-ontology.md) to the index (§13): a draft proposal to state the framework's own model (entities, relationships, roles, constraints, access policy and issuing authority) in machine-readable form. §3 had two each of §3.3, §3.4 and §3.5; the second set is renumbered §3.7 to §3.9, with no change of content.
 
@@ -64,7 +67,7 @@ PDTF 2.0 is the property-specific domain profile for the emerging UK digital ide
 
 Where PDTF v1 bound property data to a single platform's verified claims model, PDTF 2.0 makes property data portable, independently verifiable, and interoperable — by adopting the same standards that UK Smart Data, GOV.UK Wallet, and the EU Digital Identity Architecture are converging on: **OpenID Federation** for trust, **OID4VCI** for credential issuance, **OID4VP** for credential presentation, and **FAPI 2.0** for high-assurance API security.
 
-PDTF's unique contribution is the **domain layer**: an entity graph that decomposes a property transaction into its constituent parts (Transaction, Property, Title, Person, Organisation, and the relationship credentials SellerCapacity, Offer, Gift, Representation, TransactionRole), a schema system that defines what property credentials contain, and composition rules that assemble individual credentials into coherent transaction state.
+PDTF's unique contribution is the **domain layer**: an entity graph that decomposes a property transaction into its constituent parts (Transaction, Property, Title, Person, Organisation, and the relationship credentials SellerCapacity, Offer, Gift, Representation, TransactionRole and PropertyTitleLink), a schema system that defines what property credentials contain, and composition rules that assemble individual credentials into coherent transaction state.
 
 This document is the master reference for the PDTF 2.0 implementation. It links to sub-specs for each workstream and captures architectural decisions as they're made.
 
@@ -74,10 +77,10 @@ This document is the master reference for the PDTF 2.0 implementation. It links 
 
 | Aspect | PDTF v1 (Current) | PDTF 2.0 |
 |--------|-------------------|-----------|
-| **Data model** | Monolithic `pdtf-transaction.json` (~4,000 paths) | Entity graph: Transaction, Property, Title, Person, Organisation, plus role-embodying relationship credentials SellerCapacity, Offer, Gift, Representation, TransactionRole |
+| **Data model** | Monolithic `pdtf-transaction.json` (~4,000 paths) | Entity graph: Transaction, Property, Title, Person, Organisation, plus role-embodying relationship credentials SellerCapacity, Offer, Gift, Representation, TransactionRole, and the standing PropertyTitleLink |
 | **Claims** | OpenID Connect verified claims with pathKey:value REPLACE semantics | W3C Verifiable Credentials with sparse objects, issued via OID4VCI |
-| **Identity** | Firebase Auth UIDs, no universal identifiers | DIDs (`did:key` for persons, `did:web` for organisations) within a governed OpenID Federation |
-| **Entity identifiers** | Internal Firestore document IDs | URNs: `urn:pdtf:titleNumber:{value}`, `urn:pdtf:uprn:{value}` |
+| **Identity** | Platform account identifiers, no universal identifiers | DIDs (`did:key` for persons, `did:web` for organisations) within a governed OpenID Federation |
+| **Entity identifiers** | Internal database document IDs | URNs: `urn:pdtf:titleNumber:{value}`, `urn:pdtf:uprn:{value}` |
 | **Verification** | Trust the platform serving the data | Cryptographic proof — verify the credential signature, check issuer trust via federation chain |
 | **Credential exchange** | Platform-specific API calls | OID4VCI (issuance) + OID4VP (presentation) — standard protocols |
 | **Provenance** | OIDC-derived evidence schema (deeply nested) | Simpler evidence model reflecting actual usage patterns |
@@ -179,7 +182,7 @@ Transaction (did:web:platform.example.com:transactions:*)
           └── role: "Lender" / "Landlord" / "Tenant" / "Surveyor" / "Platform Support"
 ```
 
-**Participation decomposed:** The old "Participation" entity is replaced by five precise relationship credentials:
+**Participation decomposed:** The old "Participation" entity is replaced by five precise relationship credentials, each referencing the Transaction. (The sixth relationship credential, PropertyTitleLink, references no Transaction; see above.)
 - **SellerCapacity** — the capacity in which a party sells, linking a Person or Organisation DID to the Transaction (and optionally to a Title). The owner starts by asserting it; the platform then verifies against Title.registerExtract.proprietorship (claim-vs-evidence separation). This is what establishes the right to sell.
 - **Offer** — a buyer's offer. Always identifies exactly one buyer; joint purchasers each hold one with the same `offerId`.
 - **Gift** — a giftor's contribution towards an offer. Carries the giftor's `offerId` so that `Offer ⇒ Buyer` stays exact.
@@ -191,7 +194,7 @@ Transaction (did:web:platform.example.com:transactions:*)
 ### 3.7 Key Design Decisions
 
 - **Buyers participate only through Offers** — no Participation entity for buyers. This models the real-world relationship: a buyer doesn't "participate" in the seller's transaction until they make an offer, and multiple offers can exist simultaneously. Buyers can be Persons or Organisations (companies buy property too).
-- **SellerCapacity establishes the right to sell** — the legal owner self-asserts by issuing a SellerCapacity credential linking their DID to the Transaction. This is what puts a title "for sale". The platform then verifies the claim against the proprietorship register. No separate "listing" entity is needed.
+- **SellerCapacity establishes the right to sell** — the seller asserts the capacity in which they sell, and their account provider issues the SellerCapacity credential linking their DID to the Transaction, after cross-referencing the proprietorship register ([02 §3.2.1, §3.4](./02-vc-data-model.md)). This is what puts a title "for sale". No separate "listing" entity is needed.
 - **Role lives only on the relationship credential (D32)** — the roster has no `role` field. Revoking the credential removes the role with it.
 - **ID-keyed collections** — v4 moves from arrays (participants[], searches[]) to ID-keyed maps (like current offers). Where order carried meaning it lives on the Transaction's reference lists. Breaking change to schema structure but not to the underlying data — path handling code updates required.
 - **Property-level VCs** — EPC, flood risk, searches etc. are Property VCs with paths like `/energyEfficiency/certificate`, not first-class entity VCs. Primary issuers will use the same paths when they adopt the standard.
@@ -213,7 +216,7 @@ The entity decomposition is already in progress on the schemas repo:
 - Extraction utility: `src/utils/decomposeSchema.js` (576 lines)
 - Entity overlay system: per-entity overlay directories with form-specific overlays
 - Tests: entity validation, overlay application, extension handling
-- V4 entity schemas: Transaction, Property, Title, Person, Participation (Offer not yet created)
+- V4 entity schemas at the time of that branch: Transaction, Property, Title, Person, and the since-withdrawn Participation (Offer not yet created). The relationship credentials above replace Participation ([01](./01-entity-graph.md))
 
 ---
 
@@ -284,7 +287,7 @@ Implementers migrating from v1 should note:
 
 ### 4.3 Claims Representation — Sparse Objects + Dependency Pruning
 
-**Decision:** Move away from pathKey:value REPLACE semantics toward sparse objects with dependency pruning. *Consensus needed from LMS and other implementers.*
+**Decision (Q1.1, December 2026):** Move away from pathKey:value REPLACE semantics to sparse objects with MERGE semantics and schema-driven dependency pruning. The rule is stated in [02 §5](./02-vc-data-model.md) and the algorithm in [07 §6](./07-state-assembly.md).
 
 **Current approach (v1):**
 ```json
@@ -316,13 +319,13 @@ State assembly uses MERGE semantics. A **dependency pruning pass** then strips `
 The credential format and securing mechanism are stated once, in [02 §2.4](./02-vc-data-model.md). This section summarises them and does not restate the decision.
 :::
 
-PDTF's working choice for its own credentials is the **W3C VC Data Model 2.0 in compacted JSON-LD**, secured by an **enveloping JOSE signature** (`vc+jwt`, VC-JOSE-COSE), with an embedded **Data Integrity** proof permitted as an alternative. Revocation uses the **W3C Bitstring Status List** ([14 §1](./14-credential-revocation.md)). The choice is provisional pending consultation [Q20](/consultation/#q20-credential-format--securing-mechanism).
+PDTF's working choice for its own credentials is the **W3C VC Data Model 2.0 in compacted JSON-LD**, secured by an **enveloping JOSE signature** (`vc+jwt`, VC-JOSE-COSE), which every issuer MUST produce; an embedded **Data Integrity** proof MAY be added alongside it. Revocation uses the **W3C Bitstring Status List** ([14 §1](./14-credential-revocation.md)). The choice is provisional pending consultation [Q20](/consultation/#q20-credential-format--securing-mechanism).
 
 The JSON-LD data model is chosen for semantic grounding: the `@context` carries each field's meaning inside the signed credential, which is what lets claims built to different schemas interoperate (§4.6). The previous working assumption, SD-JWT VC, has no equivalent. Data minimisation comes from fine-grained credentials rather than per-field selective disclosure. Credentials in other formats, including mdoc and SD-JWT VC, are verified natively as first-class credentials (§4.7).
 
 Where JWS/JWT appears in PDTF 2.0:
 
-- **Credentials.** Each PDTF credential is a JWS over the credential document (`vc+jwt`), unless it carries a Data Integrity proof ([02 §9](./02-vc-data-model.md)).
+- **Credentials.** Each PDTF credential is issued as a JWS over the credential document (`vc+jwt`); a Data Integrity proof may be added alongside it ([02 §9](./02-vc-data-model.md)).
 - **Status lists.** Bitstring Status List credentials, secured the same way ([14](./14-credential-revocation.md)).
 - **Presentations.** A Verifiable Presentation secured as `vp+jwt`, signed by the holder's key over the verifier's nonce and audience. In OpenID4VP it travels in the VP Token.
 - **OpenID Federation.** Entity Statements and Trust Marks are signed JWTs by definition. This is the federation layer, not the credential layer.
@@ -334,7 +337,7 @@ PDTF 2.0 uses OpenID standards for credential exchange:
 **OID4VCI (OpenID for Verifiable Credential Issuance)** — how credentials are issued:
 - Adapters and primary sources act as OID4VCI credential issuers
 - Each issuer publishes a credential issuer metadata document at `/.well-known/openid-credential-issuer`
-- Credential formats for PDTF's own credentials: `jwt_vc_json-ld` (VCDM 2.0 in JSON-LD, secured as `vc+jwt`), and `ldp_vc` for the Data Integrity alternative, which the current reference libraries emit (provisional per [02 §2.4](./02-vc-data-model.md))
+- Credential formats for PDTF's own credentials: `jwt_vc_json-ld` (VCDM 2.0 in JSON-LD, secured as `vc+jwt`), and `ldp_vc` for the optional Data Integrity addition, which the current reference libraries emit (provisional per [02 §2.4](./02-vc-data-model.md))
 - Credential types are PDTF-defined: `PropertyCredential`, `TitleCredential`, `SellerCapacityCredential`, `RepresentationCredential`, etc.
 - Pre-authorised code flow for adapter-initiated issuance (no user interaction needed for data lookups)
 - Authorization code flow for user-initiated credential requests
@@ -411,7 +414,7 @@ DIDs serve as identifiers for organisations, persons, and transactions within th
 | Entity             | DID Method           | Example                                           | Resolution                                                                                     |
 |--------------------|----------------------|---------------------------------------------------|------------------------------------------------------------------------------------------------|
 | Persons            | `did:key`            | `did:key:z6Mkh...abc`                             | Self-resolving from public key, no hosting needed                                              |
-| Organisations      | `did:key` or `did:web` | `did:key:z6Mkf...xyz` or `did:web:smithandjones.co.uk` | `did:key` when managed by account provider (e.g. LMS); `did:web` when self-hosting identity |
+| Organisations      | `did:key` or `did:web` | `did:key:z6Mkf...xyz` or `did:web:smithandjones.co.uk` | `did:key` when managed by an account provider (the default, [03 D35](./03-did-methods.md)); `did:web` when self-hosting identity |
 | Transactions       | `did:web`            | `did:web:platform.example.com:transactions:abc123`         | Hosted DID document at `https://platform.example.com/transactions/abc123/did.json`                      |
 | Trusted Adapters   | `did:web`            | `did:web:adapters.propdata.org.uk:hmlr`           | Hosted DID document with service endpoints for VC requests + federation entity configuration   |
 
@@ -629,7 +632,7 @@ EBSI's Root-TAO/TAO hierarchy is conceptually elegant — trust chains are VCs a
 
 **Phase 2 (medium-term): Federated Governance**
 - Property sector governance body operates the trust anchor (or becomes a higher-level trust anchor above the platform operator)
-- Multiple organisations can run adapters (TM Group, LMS) — each with their own entity configuration and trust marks
+- Multiple organisations can run adapters (search providers, data aggregators, account providers) — each with their own entity configuration and trust marks
 - Adapters hosted independently (`adapters.propdata.org.uk`) with their own federation metadata
 - SRA/CLC issue `regulated-conveyancer` trust marks directly
 - Multiple account providers for user DIDs
@@ -647,11 +650,11 @@ EBSI's Root-TAO/TAO hierarchy is conceptually elegant — trust chains are VCs a
 
 ### 7.1 Architecture
 
-- **Google Cloud KMS** for all key storage in production
+- **An HSM-backed key management service** for all key storage in production ([06](./06-key-management.md) documents the reference deployment)
 - **Ed25519** key algorithm (expressed as JWK in federation metadata and DID documents)
 - One key per user (generates their `did:key` identity)
 - One key per adapter (for signing VCs and federation entity configuration)
-- One key for the platform / trust anchor (for signing trust marks and subordinate entity statements)
+- One key for the trust anchor (for signing trust marks and subordinate entity statements), and a separate key for the platform operator's own identity (§7.4)
 
 Keys are published in two places:
 1. **Federation entity configuration** — JWKS in the entity statement, used for federation trust chain verification
@@ -705,7 +708,7 @@ Suspension as well as revocation is the working position for relationship creden
 ### 7.4 Key Hierarchy
 
 ```
-Google Cloud KMS
+Key management service (HSM-backed)
 ├── Trust Anchor Key (propdata.org.uk)
 │   └── Signs: subordinate entity statements, trust marks
 │
@@ -782,14 +785,14 @@ The `property:` prefix maps to the Property entity. `pdtfPaths.js` becomes a map
 
 ### 9.1 Architecture
 
-Separate domain: `adapters.propdata.org.uk` (new GCP project, potentially open-sourced).
+Separate domain: `adapters.propdata.org.uk` (separate deployment, potentially open-sourced).
 
 Each adapter is an **OID4VCI credential issuer** and an **OpenID Federation leaf entity**:
 - Has its own `did:web` identity (DID document at `adapters.propdata.org.uk/{adapter}/did.json`)
 - Publishes federation entity configuration at `adapters.propdata.org.uk/{adapter}/.well-known/openid-federation`
 - Publishes credential issuer metadata at `adapters.propdata.org.uk/{adapter}/.well-known/openid-credential-issuer`
 - Holds trust marks from the property sector trust anchor
-- Has its own signing key in Google Cloud KMS
+- Has its own signing key in an HSM-backed key management service
 - Calls existing source APIs (HMLR OC1, EPC API, EA flood data, LLC API, etc.)
 - Issues signed VCs in PDTF 2.0 format via OID4VCI credential endpoint
 
@@ -869,28 +872,28 @@ Input: VC document
 
 ---
 
-## 11. NPTN Integration
+## 11. Existing Data Hubs
 
-NPTN (National Property Transaction Network) is LMS's implementation of PDTF v1 as a data hub. PDTF 2.0 needs to work with NPTN, not replace it.
+Data hubs that carry PDTF v1 transactions today need to work with PDTF 2.0, not be replaced by it. The architecture fixes how a hub takes part; it does not depend on any particular hub.
 
 ### 11.1 Strategy
 
-- NPTN continues as the transaction orchestration layer (the "road")
-- PDTF 2.0 VCs flow through NPTN as the data format
-- NPTN validates VCs using the reference validator (which now includes federation trust chain resolution)
-- Credential exchange between NPTN and participants uses **OID4VP** — participants present credentials to prove their relationship, and NPTN presents credentials to participants
-- NPTN's existing claim filtering (confidentiality, role-based) maps to VC `termsOfUse`
-- NPTN can act as a federation intermediate entity, with trust marks authorising it to relay credentials
-- LMS documentation (spec 10) explains the architecture in terms they can implement
+- A hub can continue as a transaction orchestration layer
+- PDTF 2.0 credentials flow through the hub as the data format
+- The hub validates credentials with a conforming validator, including federation trust chain resolution ([13](./13-reference-implementations.md))
+- Credential exchange between the hub and participants uses **OID4VP**: participants present credentials to prove their relationship, and the hub presents credentials to participants
+- A hub's existing claim filtering (confidentiality, role-based) maps to `termsOfUse`
+- A hub can act as a federation intermediate entity, with trust marks authorising it to relay credentials
+- Sub-spec 10 explains the architecture in terms hub operators and other implementers can implement
 
-### 11.2 LMS Documentation Plan
+### 11.2 Implementer Guide Plan
 
 Comprehensive guide covering:
 - Why VCs and OpenID Federation (business case, not just technical)
-- How NPTN handles VCs (receive via OID4VCI, validate, store, present via OID4VP, filter, serve)
+- How a hub handles VCs (receive via OID4VCI, validate, store, present via OID4VP, filter, serve)
 - Migration path from current verified claims to VCs
-- Reference validator and federation client integration
-- Timeline aligned with NPTN roadmap
+- Validator and federation client integration
+- Migration timeline for a hub moving from PDTF v1
 
 ---
 
@@ -942,7 +945,7 @@ Access to transaction data requires proof that the requester is a participant. A
 
 #### Phase 1: Account Provider Delegation (Custodial)
 
-In Phase 1, the account provider (e.g. LMS) holds the user's private key in KMS. Authentication works via OAuth + OID4VP:
+In Phase 1, the account provider holds the user's private key in its key management service. Authentication works via OAuth + OID4VP:
 
 1. **Agent/client authenticates** via FAPI 2.0 flow with the account provider
 2. **Account provider verifies** the user's identity and maps to their `did:key`
@@ -967,7 +970,7 @@ In both phases, the participation credential is the authorization — no separat
 
 > **Phase 1 note:** Envelope encryption is the target architecture for multi-platform sync. In Phase 1, where the reference platform is the sole platform, VC encryption is not implemented — data access is controlled through platform-level authentication and `termsOfUse` filtering. The encryption model described here will be specified in detail in Sub-spec 12 when multi-platform sync is introduced.
 
-Platforms (LMS systems, conveyancer software, orchestrators) need to sync VC collections to ensure all participants have the latest data. The challenge: GDPR exposure. A platform shouldn't hold decryptable personal data for transactions it's not a participant in.
+Platforms (data hubs, conveyancer software, orchestrators) need to sync VC collections to ensure all participants have the latest data. The challenge: GDPR exposure. A platform shouldn't hold decryptable personal data for transactions it's not a participant in.
 
 **Solution: Envelope encryption on credential content.**
 
@@ -1000,9 +1003,9 @@ With envelope encryption, platforms can sync freely:
 
 - **Replicate all encrypted VCs** for a transaction — they're opaque blobs to non-participants
 - **Only participants with a wrapped key can decrypt** — decryption requires the X25519 private key matching one of the `recipients`
-- **A platform that can't decrypt is not a data controller** for that content under GDPR
+- **A platform that can't decrypt has far less exposure** for that content. Whether encrypted personal data is personal data in the platform's hands, and whether the platform is then a controller, processor or neither, is a legal question this architecture does not settle; the design aims to minimise what a non-participant platform can read, not to determine its status
 - **Revocation status is still public.** Status lists are signed by their issuer but not encrypted ([14 §4](./14-credential-revocation.md)), so platforms can check revocation without decrypting content
-- **VC signatures remain valid inside the encryption envelope** — decrypt first, then verify the inner VC proof
+- **VC signatures remain valid inside the encryption envelope** — decrypt first, then verify the inner `vc+jwt`
 
 #### Recipient Management
 
@@ -1046,8 +1049,8 @@ PDTF 2.0 uses `did:web` domains as the structural trust boundary between environ
 | Tier | Identity Model | Key Storage | Trust Source | DID Document Hosting |
 |------|---------------|-------------|--------------|---------------------|
 | **Local dev** | `did:key` only | In-memory | Local JSON file | None (no did:web resolution needed) |
-| **Staging** | `did:web:*.staging.propdata.org.uk` | Firestore | Staging federation metadata | GCS staging bucket |
-| **Production** | `did:web:*.propdata.org.uk` | Cloud KMS (HSM-backed) | Production federation trust anchor | GCS prod bucket + CDN |
+| **Staging** | `did:web:*.staging.propdata.org.uk` | Software keys in a managed store | Staging federation metadata | Object storage (staging) |
+| **Production** | `did:web:*.propdata.org.uk` | HSM-backed key management service | Production federation trust anchor | Object storage (production) + CDN |
 
 #### Domain conventions
 
@@ -1074,7 +1077,7 @@ Staging:       https://staging.propdata.org.uk/.well-known/openid-federation
 - **Federation trust anchor** — separate trust anchor with separate signing key
 - **Trust marks** — issued by environment-specific trust anchor
 - **Status lists** — separate hosting domain (`status.staging.propdata.org.uk`)
-- **Key material** — staging uses Firestore for convenience; production uses Cloud KMS with audit logging
+- **Key material** — staging uses software keys for convenience; production uses an HSM-backed key management service with audit logging
 
 #### What stays the same
 
@@ -1102,11 +1105,11 @@ For local development and unit testing, `did:key` eliminates all infrastructure 
 | 03 | `03-did-methods.md` | DRAFTED | did:key, did:web, URN schemes, DID document structure |
 | 04 | [`04-openid-federation.md`](./04-openid-federation.md) | Drafted | OpenID Federation trust architecture: Trust Anchor, Entity Statements, Trust Marks, entity:path `delegation` claim. |
 | 05 | `05-hosted-adapter-services.md` | TODO | Adapter architecture as OID4VCI issuers, federation leaf entities, issuance flow, deployment |
-| 06 | `06-key-management.md` | DRAFTED | Google Cloud KMS, key hierarchy, rotation, wallet binding, federation key handling. X25519 encryption key management deferred to Sub-spec 12. |
+| 06 | `06-key-management.md` | DRAFTED | Key management service, key hierarchy, rotation, wallet binding, federation key handling. X25519 encryption key management deferred to Sub-spec 12. |
 | 07 | `07-state-assembly.md` | DRAFTED | composeV3/V4StateFromGraph, dependency pruning, migration |
 | 08 | `08-diligence-engine-migration.md` | TODO | entity:path mapping, pdtfPaths.js evolution |
-| 09 | `09-nptn-integration.md` | TODO | OID4VP credential exchange through NPTN, LMS migration guide |
-| 10 | `10-lms-documentation.md` | TODO | Architecture guide for LMS stakeholders |
+| 09 | `09-data-hub-integration.md` | TODO | OID4VP credential exchange through an existing PDTF v1 data hub; migration guide |
+| 10 | `10-implementer-guide.md` | TODO | Architecture guide for implementers |
 | 11 | `11-api-design.md` | TODO | FAPI 2.0 security profile, MCP + OpenAPI interface, OID4VCI/OID4VP flows, AI agent skills |
 | 12 | `12-access-control-and-encryption.md` | TODO | OID4VP authentication, VP presentation, VC envelope encryption *(Phase 2+)*, platform sync |
 | 13 | `13-reference-implementations.md` | DRAFTED | VC validator, federation client, graph composer, DID resolver specs |
@@ -1124,9 +1127,10 @@ All architectural decisions made through v0.4 of this document are baked into th
 
 | # | Question | Decision | Date |
 |---|----------|----------|------|
-| Q1.2 | Credential granularity for seller attestations | PDTF does not prescribe granularity. Issuers choose what subtree to assert per credential. This tradeoff absorbs into Q1.1 — see resolution note there. | Apr 2026 |
-| Q1.3 | Multi-credential merge conflicts | PDTF does not prescribe conflict resolution logic. The state assembly library provides a simple timestamp-ordered merge as a convenience; verifiers apply their own business logic (trust level weighting, recency, source preference) on top. All underlying credentials remain available for inspection. | Apr 2026 |
-| Q2.2 | Trust-level conflict visibility | Conflict surfacing is a verifier/UI concern, not a spec requirement. All trust levels and sources are carried in the credentials themselves, so consumers can render them however they wish. | Apr 2026 |
+| Q1.1 | Claims merge strategy: REPLACE vs MERGE vs hybrid | MERGE with schema-driven dependency pruning. Credentials are sparse objects deep-merged per entity; after merging, the composer MUST remove every branch that the entity schema's `if/then/else` and `oneOf` discriminators make inapplicable. Pruning changes the composed view only: the pruned credentials remain valid and are listed in the provenance. Section-level REPLACE is not adopted, because it requires each issuer to know the path boundaries of data it did not issue, and seller-attested data arrives piecemeal. ([02 §5.7](./02-vc-data-model.md), [07 §6](./07-state-assembly.md)) | Dec 2026 |
+| Q1.2 | Credential granularity for seller attestations | PDTF does not prescribe granularity. Issuers choose what subtree to assert per credential, and SHOULD put data of different confidentiality classes in separate credentials, because `termsOfUse` applies to a whole credential ([02 §7](./02-vc-data-model.md)). MERGE with pruning (Q1.1) makes any granularity compose correctly. | Dec 2026 |
+| Q1.3 | Multi-credential merge conflicts | PDTF does not prescribe how a relying party resolves conflicting claims. Every contributing credential remains available for inspection, and a verifier may apply its own policy (trust level weighting, recency, source preference). The reference composer's default is stated once, in [07 §7](./07-state-assembly.md): higher trust level first, then the later `validFrom`. | Dec 2026 |
+| Q2.2 | Trust-level conflict visibility | How a conflict is shown is a verifier and interface concern. A Level 2 composer records every credential that loses a conflict in the provenance ([07 §7.5](./07-state-assembly.md); [15](./15-conformance-testing.md)), and trust levels and sources travel in the credentials, so consumers can surface conflicts however they wish. | Dec 2026 |
 | Q3.3 | Credential `id` required | Yes — every credential MUST include an `id` for deduplication during state assembly. Privacy implications of credential correlation are secondary to assembly determinism. Format: `urn:pdtf:vc:{uuid}`. | Apr 2026 |
 | Q4.1 | Organisation DID hosting for small firms | Both self-hosted `did:web` and orchestrator-hosted DIDs are supported. In Phase 1 and beyond, small firms are expected to use orchestrator-hosted identities — orchestrators provide the account and auth UX firms already rely on, and manage DIDs on their behalf. | Apr 2026 |
 | Q4.2 | Lender access pattern | **Revised Oct 2026 (D32).** Lenders are parties to the transaction: added to the roster and issued a TransactionRoleCredential (`role: "Lender"`) per application (see sub-spec 02 §3.7). Restricted data requires a relationship credential on the transaction (SellerCapacity / Offer / Representation / TransactionRole), composed with `termsOfUse.roleRestrictions`. The earlier DelegatedConsentCredential, which carried an access `scope` and expiry, is withdrawn as an entity; whether a scoped consent credential should be layered on top for finer-grained access is an open consultation question. No role-based lender pooling. | Oct 2026 |
@@ -1137,10 +1141,9 @@ All architectural decisions made through v0.4 of this document are baked into th
 
 | # | Question | Spec Ref | Decision | Date |
 |---|----------|----------|----------|------|
-| Q1.1 | Claims merge strategy: REPLACE vs MERGE vs hybrid. | 02 §5, 07 §4 | Issuer-driven credential granularity cannot be mandated (see Q1.2 resolution), which weakens the REPLACE case: REPLACE requires issuers to understand path boundaries precisely. MERGE with schema-driven pruning is simpler for issuers but requires the assembler to understand dependencies. Tradeoff still open for industry consensus. | |
 | Q2.1 | Multi-property transactions: how do overlays, form mappings, and v3 `propertyPack` (singular) handle multiple properties? | 01 §9.1 Q2, 07 §12.1 | Working assumption: one Property, one or more Titles per Transaction (01 §9.1 Q2). Held open by consultation Q11. | |
 
-| Q8.1 | Credential format and securing mechanism | 02 §2.4, §13.4 | **Revised Dec 2026.** Working assumption: W3C VCDM 2.0 in compacted JSON-LD, secured as `vc+jwt`, Data Integrity permitted, Bitstring Status List. Open: securing form, and whether PDTF also defines an SD-JWT VC form of person-centric credentials. Consultation Q20. | Dec 2026 |
+| Q8.1 | Credential format and securing mechanism | 02 §2.4, §13.4 | **Revised Dec 2026.** Working assumption: W3C VCDM 2.0 in compacted JSON-LD, issuers MUST issue `vc+jwt`, Data Integrity MAY be added alongside, Bitstring Status List. Open: whether Data Integrity stays permitted, and whether PDTF also defines an SD-JWT VC form of person-centric credentials. Consultation Q20. | Dec 2026 |
 | Q8.2 | Schema neutrality: may claims built to other grounded property-data schemas be accepted and composed? | 01 §2.4, 02 §10, §15.1, 07 §3.5 | Working assumption: yes, on the conditions in 02 §15.1. Open: authorisation over terms rather than paths (04 §13 Q6), and the harmonisation route for provisional terms. Consultation Q21. | Dec 2026 |
 | Q8.3 | Other credential formats and multi-format presentation | 02 §3.9, §15.2–15.3 | Working assumption: verified natively as first-class; bound to one holder by presentation and attribute matching, and by an account provider's `IdentityBindingCredential` recording a check it procured. Open: whether relying parties may rely on a binding for their own obligations, recognition of external trust frameworks (04 §13 Q7), and cryptographic binding across formats. Consultation Q22. | Dec 2026 |
 
@@ -1164,15 +1167,15 @@ Reordered to reflect the OpenID ecosystem alignment:
 2. **VC data model** (02) — define the credential format, evidence, termsOfUse
 3. **OpenID Federation** (04) — Trust Anchor, Entity Statements, Trust Marks, entity:path `delegation` authorisation
 4. **DID methods** (03) — key generation, DID document hosting, federation entity configuration
-5. **Key management** (06) — Google Cloud KMS setup, federation key handling
+5. **Key management** (06) — key management service setup, federation key handling
 6. **One adapter PoC** (05) — EPC adapter as OID4VCI credential issuer with federation entity configuration
 7. **State assembly** (07) — composeV3StateFromGraph with validation against existing output
 8. **Reference implementations** (13) — VC validator with federation trust chain resolution, federation client
 9. **API design** (11) — FAPI 2.0 security profile, OID4VCI/OID4VP endpoints, MCP binding
 10. **Access control** (12) — OID4VP participation credential verification
 11. **DE migration** (08) — entity:path mapping
-12. **NPTN integration** (09) — OID4VP credential exchange design for LMS
-13. **LMS documentation** (10) — stakeholder guide
+12. **Data hub integration** (09) — OID4VP credential exchange through an existing data hub
+13. **Implementer guide** (10) — stakeholder guide
 
 ---
 
@@ -1182,11 +1185,13 @@ Reordered to reflect the OpenID ecosystem alignment:
 
 # 01 Entity Graph & Schema
 
-**Version:** 0.6 (Draft)
-**Date:** 5 December 2026
+**Version:** 0.7 (Draft)
+**Date:** 8 December 2026
 **Author:** Ed Molyneux
-**Status:** Draft for review (LMS collaboration)
+**Status:** Draft for review
 **Parent:** [00 — Architecture Overview](./00-architecture-overview.md)
+
+**Changes in v0.7:** Vendor names removed from the status line and §9.1.
 
 **Changes in v0.6:** §3.1.1 gives the Transaction a candidate anchor and withdraws `schema:Offer` as the candidate for the Offer, since schema.org's offer is the selling side's and [02 §10.3](./02-vc-data-model.md) already uses it for the sale. §3.2 and Appendix A no longer say a participant receives "exactly one" role-bearing credential, which contradicted D33: a representative holds one `Representation` per party represented. Proposed definitions of each entity, with identity and lifecycle, are in the new [16 Framework Ontology](./16-framework-ontology.md), which also proposes that joint buyers share one Offer entity (16 §5.4); §4.7 is unchanged until the schema is.
 
@@ -1987,7 +1992,7 @@ The following are *value lists*, not entity collections. They remain as arrays:
 
 ## 9. Open Questions
 
-### 9.1 For LMS / Implementer Discussion
+### 9.1 For Implementer Discussion
 
 1. **Search ID strategy**
    *Question:* `providerReference` is available but may not be unique across providers. Should we generate synthetic IDs, or use a composite key (`providerName:providerReference`)?
@@ -2096,11 +2101,13 @@ Any role with a non-empty `actingFor` yields Representation(s); any role with no
 
 # 02 Verifiable Credentials Data Model
 
-**Version:** 0.5 (Draft)
-**Date:** 5 December 2026
+**Version:** 0.6 (Draft)
+**Date:** 8 December 2026
 **Author:** Ed Molyneux
 **Status:** Draft
 **Parent:** [00 — Architecture Overview](./00-architecture-overview.md)
+
+**Changes in v0.6:** Issuers MUST issue `vc+jwt`; Data Integrity MAY be added alongside it but never replaces it (§2.4, §9.1, §13.4). The inline examples now show the credential document as the `vc+jwt` payload; §9.2 keeps one Data Integrity example. D5 is decided: MERGE with schema-driven dependency pruning (§5.7). §7.3 states why a register extract is `transactionParticipants` rather than `public`. §6.6.1 makes a document's classification issuer-set and no looser than the credential's. §7.5 corrects the prospective buyer's view. §3.2.1 adds SellerCapacity and the authorisation rule for a person's assertions (04 §6.5).
 
 **Changes in v0.5:** Every whole-credential example now carries the `id` and `credentialSchema` that §2.1 and §2.2 require; the note saying some omitted them is removed. The OfferCredential and TransactionCredential examples (§3.7a, §3.8) are corrected to validate against their v4 schemas: `buyerCircumstances` uses the schema's field names, and the Transaction's `status` and `milestones` use its values and shape. No normative change.
 
@@ -2125,7 +2132,7 @@ Every piece of property data in PDTF 2.0 — from an EPC rating to an ownership 
 - Evidence model (simplified from OIDC-derived schema)
 - Terms of use (access control metadata)
 - Credential status (the revocation reference each credential carries; the mechanism is stated in [14 §1](./14-credential-revocation.md))
-- Securing mechanism (VC-JOSE-COSE `vc+jwt`, with Data Integrity as an alternative — provisional)
+- Securing mechanism (VC-JOSE-COSE `vc+jwt`, required of issuers; Data Integrity MAY be added alongside — provisional)
 - JSON-LD context and semantic grounding
 - Claims built to other grounded schemas, and credentials in other formats
 - Migration path from current OIDC verified claims
@@ -2156,7 +2163,7 @@ Every PDTF credential MUST include:
 | `credentialSubject` | Required | Required | Single subject (not array). `id` is always present. |
 | `credentialSchema` | Optional in W3C | **Required** in PDTF | A `JsonSchema` entry naming the v4 entity schema (or the other grounded schema, §15.1) the subject conforms to. Structure comes from the schema; meaning from the context |
 | `credentialStatus` | Optional in W3C | **Required** in PDTF | A `BitstringStatusListEntry`. The mechanism is provisional and is stated in [14 §1](./14-credential-revocation.md); see §8 |
-| Securing | — | **Required** | An enveloping JOSE signature (`vc+jwt`, §9), or an embedded Data Integrity `proof` (§9.1) |
+| Securing | — | **Required** | An enveloping JOSE signature (`vc+jwt`, §9); an embedded Data Integrity `proof` MAY be added alongside it (§9.1) |
 
 ### 2.2 Optional Properties (Used)
 
@@ -2184,7 +2191,7 @@ This section documents PDTF's **working** choice of credential format and securi
 
 **This section is the single statement of PDTF's credential format and securing mechanism.** Other sub-specs and the documentation site defer to it.
 
-PDTF issues its own credentials in the **W3C VC Data Model 2.0, in compacted JSON-LD**, secured by an **enveloping JOSE signature** as defined by [VC-JOSE-COSE](https://www.w3.org/TR/vc-jose-cose/) (media type `application/vc+jwt`). An embedded **Data Integrity** proof (§9.1) is permitted as an alternative for parties that need integrity over the RDF graph itself. Verifiers MUST support `vc+jwt` and MAY support Data Integrity. Credentials in other formats are verified in their own format (§15.2).
+PDTF issues its own credentials in the **W3C VC Data Model 2.0, in compacted JSON-LD**, secured by an **enveloping JOSE signature** as defined by [VC-JOSE-COSE](https://www.w3.org/TR/vc-jose-cose/) (media type `application/vc+jwt`). Issuers MUST issue every PDTF credential as `vc+jwt`. An issuer MAY also make available the same credential document with an embedded **Data Integrity** proof (§9.1), for parties that need integrity over the RDF graph itself, but never instead of the `vc+jwt` form. Verifiers MUST support `vc+jwt` and MAY support Data Integrity. One mandatory form means a verifier needs one signature path to verify any PDTF credential. Credentials in other formats are verified in their own format (§15.2).
 
 **Why the JSON-LD data model.** The decisive reason is semantic grounding (§10). PDTF's interoperability rests on every field being anchored in shared ontologies, so that a verifier can interpret a claim built to a schema it has never seen, and so that many property-data schemes can interoperate without a mapping from each to every other (§15.1). In the W3C data model the `@context` carries that meaning inside the signed credential. IETF SD-JWT VC, the previous working assumption, has no `@context`: its type metadata (`vct`) describes display and schema, not meaning, and the W3C's VCDM 2.1 drafts state that the two data models are not compatible.
 
@@ -2201,10 +2208,10 @@ PDTF issues its own credentials in the **W3C VC Data Model 2.0, in compacted JSO
 - **Protocol profiles lag.** OpenID4VCI 1.0 offers `jwt_vc_json-ld`, but OpenID4VP 1.0 defines only `jwt_vc_json` (described as not using JSON-LD) and `ldp_vc`, and both cite VCDM 1.1. Presenting a JSON-LD VCDM 2.0 credential secured as `vc+jwt` needs a profile note (§9, §13.4).
 - **Moving targets.** VCDM 2.1 is in progress, and VC JSON Schema is a Candidate Recommendation.
 
-**Superseded working assumption.** The previous draft made **SD-JWT VC** primary, for its alignment with the EU wallet and HAIP, native selective disclosure and holder key binding. That reasoning still holds for identity credentials, and is why §15.2 accepts SD-JWT VC and mdoc as first-class. It does not hold for property credentials, whose interoperability depends on shared meaning, whose subject is usually a property rather than a person, and which go chiefly to regulated professionals with a legal basis to see them. Earlier drafts before that used Data Integrity (`eddsa-jcs-2022`) as primary, which the current reference libraries implement and which remains permitted (§9.1).
+**Superseded working assumption.** The previous draft made **SD-JWT VC** primary, for its alignment with the EU wallet and HAIP, native selective disclosure and holder key binding. That reasoning still holds for identity credentials, and is why §15.2 accepts SD-JWT VC and mdoc as first-class. It does not hold for property credentials, whose interoperability depends on shared meaning, whose subject is usually a property rather than a person, and which go chiefly to regulated professionals with a legal basis to see them. Earlier drafts before that used Data Integrity (`eddsa-jcs-2022`) as primary, which the current reference libraries implement and which remains permitted alongside `vc+jwt` (§9.1).
 
 :::note[Reading the examples in this spec]
-The examples in §3 and §11 show the **credential document**: the JSON-LD that is the payload of a `vc+jwt`, or that carries an embedded `proof` under Data Integrity. Under `vc+jwt` the `proof` block shown in some examples is absent and the JWS encloses the document (§9). The claims are the same either way.
+The examples in §3, §8 and §11 show the **credential document**: the JSON-LD that is the payload of a `vc+jwt`. The JWS encloses it (§9), so it carries no `proof` member. §9.2 shows the same kind of document with the optional Data Integrity proof added.
 :::
 
 ### 2.5 Credential Subject Constraints
@@ -2398,11 +2405,12 @@ The JWS protected header carries `"typ": "vc+jwt"`, `"cty": "vc"`, the `alg` and
 This is the single statement of who issues a credential that records a person's assertion. Other sub-specs (00 §7.5, 06 §3.2, 07 §4.2) and the documentation defer to it. It is held open by consultation [Q4](/consultation/#q4-the-consumer-wallet-gap) and by §13.3 Q10.
 :::
 
-When a person asserts something through a platform, the **platform issues and signs the credential under its own `did:web`**, acting as the person's account provider. Examples are a seller completing BASPI, a seller instructing a conveyancer, and a buyer making an offer. This covers the seller-attested PropertyCredential above and the Offer, Gift and Representation credentials (§3.5–3.7a).
+When a person asserts something through a platform, the **platform issues and signs the credential under its own `did:web`**, acting as the person's account provider. Examples are a seller completing BASPI, a seller instructing a conveyancer, and a buyer making an offer. This covers the seller-attested PropertyCredential above, the SellerCapacity credential (§3.4), and the Offer, Gift and Representation credentials (§3.5–3.7a).
 
 - The person's `did:key` is recorded in `evidence` as the `UserAttestation` `source`. Where the relationship needs it, it is also a subject claim, such as `seller` or `representedParty`.
 - Where a credential is holder-bound, the person's key is the `cnf` key. The person's custodial key then proves possession at presentation by signing the presentation (§9). The person's key signs presentations, not the credential.
 - Verifiers treat the credential at the `assertion` trust level ([04 §8.4](./04-openid-federation.md)) because its evidence is a `UserAttestation`. It is not independent confirmation.
+- Verifiers authorise it by the person's relationship to the subject, such as the seller's SellerCapacity, not by the account provider's authorised paths ([04 §6.5](./04-openid-federation.md)).
 
 **Why:**
 - The issuer's authority resolves through the federation: the platform holds an `account-provider` Trust Mark ([04 §5.2](./04-openid-federation.md)). A person's `did:key` has no Entity Configuration.
@@ -2476,14 +2484,6 @@ When people hold wallet keys (consultation Q4, D14), a person MAY issue directly
     "statusPurpose": "revocation",
     "statusListIndex": "7742",
     "statusListCredential": "https://adapters.propdata.org.uk/status/hmlr/list-015"
-  },
-  "proof": {
-    "type": "DataIntegrityProof",
-    "cryptosuite": "eddsa-jcs-2022",
-    "verificationMethod": "did:web:adapters.propdata.org.uk:hmlr#key-1",
-    "proofPurpose": "assertionMethod",
-    "created": "2026-03-24T08:15:00Z",
-    "proofValue": "zR9kW2pL..."
   }
 }
 ```
@@ -2566,14 +2566,6 @@ When people hold wallet keys (consultation Q4, D14), a person MAY issue directly
     "statusPurpose": "revocation",
     "statusListIndex": "892",
     "statusListCredential": "https://api.platform.example.com/status/capacity/list-001"
-  },
-  "proof": {
-    "type": "DataIntegrityProof",
-    "cryptosuite": "eddsa-jcs-2022",
-    "verificationMethod": "did:web:platform.example.com#platform-key-1",
-    "proofPurpose": "assertionMethod",
-    "created": "2026-03-18T09:00:00Z",
-    "proofValue": "z5tPqR7s..."
   }
 }
 ```
@@ -2647,14 +2639,6 @@ This separation means the capacity can be revoked (sale completes, a personal re
     "statusPurpose": "revocation",
     "statusListIndex": "334",
     "statusListCredential": "https://api.platform.example.com/status/representation/list-001"
-  },
-  "proof": {
-    "type": "DataIntegrityProof",
-    "cryptosuite": "eddsa-jcs-2022",
-    "verificationMethod": "did:web:platform.example.com#platform-key-1",
-    "proofPurpose": "assertionMethod",
-    "created": "2026-03-15T11:00:00Z",
-    "proofValue": "zK8mN4rJ..."
   }
 }
 ```
@@ -2727,14 +2711,6 @@ The giftor's link to the offer lives here (`offerId`) rather than on the Offer, 
     "statusPurpose": "revocation",
     "statusListIndex": "156",
     "statusListCredential": "https://api.platform.example.com/status/gift/list-001"
-  },
-  "proof": {
-    "type": "DataIntegrityProof",
-    "cryptosuite": "eddsa-jcs-2022",
-    "verificationMethod": "did:web:platform.example.com#platform-key-1",
-    "proofPurpose": "assertionMethod",
-    "created": "2026-03-22T16:00:00Z",
-    "proofValue": "z7bQm3vR..."
   }
 }
 ```
@@ -2790,14 +2766,6 @@ This is how a lender becomes a party to the transaction (Q4.2 in 00). It asserts
     "statusPurpose": "revocation",
     "statusListIndex": "41",
     "statusListCredential": "https://api.platform.example.com/status/role/list-001"
-  },
-  "proof": {
-    "type": "DataIntegrityProof",
-    "cryptosuite": "eddsa-jcs-2022",
-    "verificationMethod": "did:web:platform.example.com#platform-key-1",
-    "proofPurpose": "assertionMethod",
-    "created": "2026-03-22T16:00:00Z",
-    "proofValue": "z9cRn4wS..."
   }
 }
 ```
@@ -2868,14 +2836,6 @@ This is how a lender becomes a party to the transaction (Q4.2 in 00). It asserts
     "statusPurpose": "revocation",
     "statusListIndex": "2041",
     "statusListCredential": "https://api.platform.example.com/status/offers/list-001"
-  },
-  "proof": {
-    "type": "DataIntegrityProof",
-    "cryptosuite": "eddsa-jcs-2022",
-    "verificationMethod": "did:web:platform.example.com#platform-key-1",
-    "proofPurpose": "assertionMethod",
-    "created": "2026-03-20T09:30:00Z",
-    "proofValue": "zW2nP9sK..."
   }
 }
 ```
@@ -2953,14 +2913,6 @@ This is how a lender becomes a party to the transaction (Q4.2 in 00). It asserts
     "statusPurpose": "revocation",
     "statusListIndex": "5567",
     "statusListCredential": "https://api.platform.example.com/status/transactions/list-001"
-  },
-  "proof": {
-    "type": "DataIntegrityProof",
-    "cryptosuite": "eddsa-jcs-2022",
-    "verificationMethod": "did:web:platform.example.com#platform-key-1",
-    "proofPurpose": "assertionMethod",
-    "created": "2026-03-10T12:00:00Z",
-    "proofValue": "zL5jH9wQ..."
   }
 }
 ```
@@ -3152,7 +3104,7 @@ Multiple credentials with the same `credentialSubject.id` assert different facts
 
 ### 5.1 From REPLACE to MERGE + Prune
 
-**Decision D5 — needs LMS consensus.**
+**Decision D5 — decided December 2026 (§5.7).**
 
 The current PDTF v1 system uses `pathKey:value` pairs with REPLACE semantics:
 
@@ -3177,7 +3129,7 @@ For each credential (ordered by validFrom, ascending):
 ```
 
 Deep merge rules:
-- **Object + Object** → recursive merge (keys from both, later wins on conflict)
+- **Object + Object** → recursive merge (keys from both; a conflicting key is resolved as [07 §7](./07-state-assembly.md) states)
 - **Primitive + Primitive** → later value wins
 - **Array + Array** → later array replaces entirely (arrays are not element-merged)
 - **Any + undefined** → existing value preserved
@@ -3293,26 +3245,28 @@ Issuers assert what they know at the time of issuance. They have no visibility o
 - Pruning of schema-dependent paths (e.g., removing `centralHeatingDetails` when `heatingType` changes to `None`) is necessarily a **state assembly concern**, not an issuance concern
 - The schema's existing `if/then/else` and `oneOf` discriminators define the dependency rules; the assembler applies them
 
-This constraint shapes the merge semantics debate. Section-level REPLACE avoids the pruning question entirely (the issuer replaces the whole subtree). Incremental MERGE requires the assembler to understand schema dependencies and prune accordingly. A hybrid approach — REPLACE for adapter-issued institutional data, MERGE for seller-attested incremental data — may be the pragmatic path, but requires clear rules about which credential types use which strategy.
+This constraint decided the merge semantics (§5.7). Section-level REPLACE would avoid the pruning question (the issuer replaces the whole subtree), but only by requiring issuers to know path boundaries. Incremental MERGE puts the work on the assembler, which understands schema dependencies and prunes accordingly ([07 §6.10](./07-state-assembly.md)).
 
 **Why this matters per credential type:**
 
-- **Adapter-issued credentials** (EPC, title register, searches): Section-level REPLACE works naturally. These issuers are authoritative for the whole subtree and re-issue complete data every time. When the EPC adapter issues a credential, it replaces the entire `energyEfficiency` branch.
+- **Adapter-issued credentials** (EPC, title register, searches): these issuers are authoritative for the whole subtree and re-issue complete data every time, so under MERGE the later credential overrides every path it carries.
 - **Seller-attested credentials** (TA6, TA7, fixtures & fittings): Incremental MERGE is necessary because data arrives piecemeal as the seller fills in forms over time. A seller answering the heating section doesn't re-submit the entire property pack. Finer credential granularity (per-section or per-field) amplifies this need — see Q1.2.
 
-**The consensus questions this raises:**
+**The questions this raised, and their answers (§5.7):**
 
-1. Should pruning happen at all? (vs letting contradictory data coexist with the newer credential winning on the discriminator)
-2. If yes, where are the dependency rules defined? (schema-level `if/then/else` and `oneOf` discriminators are natural candidates — they already exist in the v3 schema)
-3. What is the assembler's obligation? (MUST prune? SHOULD prune? MAY flag but retain?)
+1. Should pruning happen at all? Yes. Letting contradictory data coexist leaves every consumer to interpret the discriminators itself.
+2. Where are the dependency rules defined? In the entity schema's existing `if/then/else` and `oneOf` discriminators.
+3. What is the assembler's obligation? It MUST prune, and MUST list the pruned credentials in the provenance.
 
-### 5.7 Consensus Required
+### 5.7 Decision
 
-**D5 status: 🟡 Needs consensus**
+**D5 status: ✅ Decided (December 2026; 00 Q1.1)**
 
-Sparse objects with dependency pruning is a significant departure from the current REPLACE semantics. The benefits are clear (structured data, natural JSON, schema-driven consistency), but the implementation complexity is higher. LMS and other implementers need to agree before this is finalised.
+MERGE with schema-driven dependency pruning. Credentials are sparse objects deep-merged per entity; after merging, the composer MUST remove every branch that the entity schema's `if/then/else` and `oneOf` discriminators make inapplicable. Pruning changes the composed view only: the pruned credentials remain valid and are listed in the provenance. Section-level REPLACE is not adopted, because it requires each issuer to know the path boundaries of data it did not issue, and seller-attested data arrives piecemeal.
 
-**Fallback option:** If consensus is not reached, an alternative is to use **full-object REPLACE at the section level** — each credential replaces the entire top-level path it touches (e.g. a credential asserting `heating` replaces the entire `heating` subtree). This is simpler but loses the fine-grained merge capability.
+The cost falls on the composer, which must read the schema's discriminators. The reference composer implements it ([07 §6](./07-state-assembly.md)), so an implementer can reuse it rather than rebuild it.
+
+**Alternative considered.** **Full-object REPLACE at the section level**, in which each credential replaces the entire top-level path it touches (a credential asserting `heating` replaces the whole `heating` subtree), is simpler to compose but loses fine-grained merging, and a hybrid of the two needs a rule for which credential types use which strategy. Evidence that composers cannot implement pruning reliably would reopen the decision.
 
 ---
 
@@ -3477,7 +3431,9 @@ Any evidence type MAY include a `sourceDocument` field referencing the underlyin
 | `confidentiality` | string | Required | Access level. Same vocabulary as `termsOfUse` (§7.2): `public`, `transactionParticipants`, `roleRestricted`, `partyOnly` |
 | `roleRestrictions` | string[] | Conditional | Required when `confidentiality` is `roleRestricted`. Role identifiers from §7.4, the same field and values as `termsOfUse`. |
 
-Example — title register PDF referenced from a DocumentExtraction evidence item:
+The issuer sets `confidentiality` when it issues the credential, and it is covered by the issuer's signature, so a holder or a platform relaying the credential cannot change it. It MUST NOT be less restrictive than the credential's own `termsOfUse`: a document can be held more tightly than the data extracted from it, never more loosely.
+
+Example — title register PDF referenced from a DocumentExtraction evidence item, classified like the register extract itself (§7.3):
 
 ```json
 {
@@ -3493,8 +3449,7 @@ Example — title register PDF referenced from a DocumentExtraction evidence ite
     "size": 245760,
     "name": "Official Copy - Title Register NK123456.pdf",
     "url": "pdtf://transactions/abc123/documents/doc-tr-nk123456",
-    "confidentiality": "roleRestricted",
-    "roleRestrictions": ["Seller's Conveyancer", "Buyer's Conveyancer"]
+    "confidentiality": "transactionParticipants"
   }
 }
 ```
@@ -3563,11 +3518,11 @@ Document confidentiality uses the same levels as credential `termsOfUse` (§7.2�
 | Level | Who Can Access | Typical Documents |
 |-------|---------------|-------------------|
 | `public` | Anyone with the URL | EPC certificates, flood zone maps |
-| `transactionParticipants` | Any party with a valid participation credential | Title registers, local authority searches |
+| `transactionParticipants` | Any party holding a valid role-bearing relationship credential on the transaction (§7.4) | Title registers, local authority searches |
 | `roleRestricted` | Parties whose role is listed in `roleRestrictions` | Environmental search reports (conveyancers only), contract drafts |
 | `partyOnly` | The data subject / commissioning party only | Survey reports (buyer), mortgage offers (buyer), identity documents |
 
-Documents follow the same encryption model as credentials when synced between platforms (see Architecture Overview D30). The `confidentiality` level determines the recipient set for per-document encryption keys.
+Documents follow the same encryption model as credentials when synced between platforms (see [00 §12.4](./00-architecture-overview.md)). The `confidentiality` level determines the recipient set for per-document encryption keys.
 
 #### 6.6.4 Design Principles
 
@@ -3631,6 +3586,8 @@ Every PDTF credential SHOULD include a `termsOfUse` entry defining its access po
 - `roleRestrictions` SHOULD be omitted
 - `pii` may be `true` or `false`. A register extract names the proprietors, so it is `transactionParticipants` with `pii: true`, not `public`
 
+**Why a register extract is not `public`.** Anyone can buy an official copy of a register from HM Land Registry, so the restriction can look redundant. The difference is one of scale and effort. An official copy is bought one title at a time, at the buyer's own cost. Credentials published as `public` across a very large number of transactions could be read in bulk at negligible cost, which would make proprietors' names, charges and restrictions far more visible than repeated individual purchases do. Splitting the extract into a public part and a restricted part is not proposed: the Title credential stays whole and is classified as one unit, so that its signature covers the register as HM Land Registry issued it. This is a working proposal under consultation Q17, and evidence that a split or a `public` classification serves the use cases better would reopen it.
+
 **`roleRestricted`** — Available only to parties whose role is listed in `roleRestrictions`.
 - Examples: seller contact details, offer and gift terms, SellerCapacity and Representation details, environmental search reports (conveyancers only), contract drafts
 - `roleRestrictions` MUST list at least one role
@@ -3675,7 +3632,7 @@ When a requester queries transaction state (either via the API or through the gr
 
 3. **Assemble filtered state** — compose state only from included credentials.
 
-This means different requesters see different views of the same transaction. A buyer's conveyancer sees title register details, AML status, and legal questions. A potential buyer who hasn't yet been accepted sees only public data.
+This means different requesters see different views of the same transaction. A buyer's conveyancer sees title register details, AML status, and legal questions. A prospective buyer who has not made an offer holds no role on the transaction and sees only public data. Once their Offer credential exists they hold the `Buyer` role, whatever the offer's status, and see `transactionParticipants` data; terms they should not see before acceptance are `roleRestricted`.
 
 ```
 Buyer's Conveyancer requests state
@@ -3745,7 +3702,7 @@ Every PDTF credential includes:
 
 ### 8.3 Status List Credentials
 
-Each issuer hosts one or more status lists, and each is **signed by the issuer** ([14 §4](./14-credential-revocation.md)). A status list is a Bitstring Status List credential, itself a VC, secured as `vc+jwt` like any other PDTF credential. The example below shows it with an embedded Data Integrity proof, the alternative form (§9.1):
+Each issuer hosts one or more status lists, and each is **signed by the issuer** ([14 §4](./14-credential-revocation.md)). A status list is a Bitstring Status List credential, itself a VC, secured as `vc+jwt` like any other PDTF credential. The example below is its credential document, the JWS payload:
 
 ```json
 {
@@ -3761,14 +3718,6 @@ Each issuer hosts one or more status lists, and each is **signed by the issuer**
     "type": "BitstringStatusList",
     "statusPurpose": "revocation",
     "encodedList": "H4sIAAAAAAAAA-3BMQEAAADCoPVPbQ..."
-  },
-  "proof": {
-    "type": "DataIntegrityProof",
-    "cryptosuite": "eddsa-jcs-2022",
-    "verificationMethod": "did:web:adapters.propdata.org.uk:epc#key-1",
-    "proofPurpose": "assertionMethod",
-    "created": "2026-03-24T00:00:00Z",
-    "proofValue": "zH7kN3pR..."
   }
 }
 ```
@@ -3814,7 +3763,7 @@ For full hosting infrastructure details, see 14 — Credential Revocation.
 ## 9. Securing Mechanism
 
 :::caution[Provisional — see §2.4 and consultation Q20]
-PDTF's provisional securing mechanism is an enveloping JOSE signature over the VCDM 2.0 credential document (`vc+jwt`). Data Integrity (§9.1) is a permitted alternative.
+PDTF's provisional securing mechanism is an enveloping JOSE signature over the VCDM 2.0 credential document (`vc+jwt`), which every issuer MUST produce. A Data Integrity proof (§9.1) MAY be added alongside it.
 :::
 
 PDTF secures each credential as a JWS whose payload is the credential document, as [VC-JOSE-COSE](https://www.w3.org/TR/vc-jose-cose/) defines for `application/vc+jwt`.
@@ -3919,11 +3868,11 @@ Decoded presentation payload (`vp+jwt`, signed by the holder's `cnf` key):
 }
 ```
 
-### 9.1 Alternative — Data Integrity
+### 9.1 Optional addition — Data Integrity
 
 *(Permitted alternative. The primary form in earlier drafts, and the one the current reference libraries implement.)*
 
-An issuer MAY secure a PDTF credential with an embedded [Data Integrity](https://www.w3.org/TR/vc-data-integrity/) proof (W3C Recommendation, 15 May 2025) instead of `vc+jwt`. Verifiers MAY support it. Two cryptosuites are permitted: `eddsa-jcs-2022`, which signs the JCS-canonical JSON, and `ecdsa-rdfc-2019`, which signs the canonical RDF graph and so protects meaning directly rather than through context pinning, at the cost of JSON-LD expansion and RDF canonicalisation on every verification. Either way, Data Integrity requires the verifier to validate contexts against a locally held, approved set.
+An issuer MAY additionally make a PDTF credential available with an embedded [Data Integrity](https://www.w3.org/TR/vc-data-integrity/) proof (W3C Recommendation, 15 May 2025). It is never a substitute for the `vc+jwt` form, which the issuer MUST produce in every case (§2.4). Verifiers MAY support it, and a verifier that does not can always fall back to the `vc+jwt` form. Two cryptosuites are permitted: `eddsa-jcs-2022`, which signs the JCS-canonical JSON, and `ecdsa-rdfc-2019`, which signs the canonical RDF graph and so protects meaning directly rather than through context pinning, at the cost of JSON-LD expansion and RDF canonicalisation on every verification. Either way, Data Integrity requires the verifier to validate contexts against a locally held, approved set.
 
 The rest of this section documents `eddsa-jcs-2022`.
 
@@ -4294,14 +4243,6 @@ A complete EPC credential issued by the PDTF EPC adapter (trusted proxy for MHCL
     "statusPurpose": "revocation",
     "statusListIndex": "18293",
     "statusListCredential": "https://adapters.propdata.org.uk/status/epc/list-042"
-  },
-  "proof": {
-    "type": "DataIntegrityProof",
-    "cryptosuite": "eddsa-jcs-2022",
-    "verificationMethod": "did:web:adapters.propdata.org.uk:epc#key-1",
-    "proofPurpose": "assertionMethod",
-    "created": "2026-03-24T10:00:00Z",
-    "proofValue": "z4oJ9BvnXp8kM2nRqY7tL3wS5vU1xZ6bA9dF0gH3jK4mN7pQ8rT2uW5yB1cE4fI6hL9oR2sV3xZ0bD5gJ7kM8nP1qS4tU6wY9aC2eG3iK5lN8oQ0rT7uW1yB4dF6hI9jL2mO3pR5sV8xZ1bD4gJ6kM9nP2qS0tU7wY3aC5eG8iK1lN4oQ6rT9uW2yB0dF3hI5jL8mO1pR7sV4xZ6bD2gJ9kM0nP5qS3tU8wY1aC7eG4iK6lN9oQ2rT0uW5yB3dF8hI1jL4mO6pR9sV2xZ7bD0gJ5kM3nP8qS1tU6wY4aC9eG2iK0lN7oQ5rT3uW8yB1dF6hI4jL9mO2pR0sV7xZ5bD3gJ8kM1nP6qS4tU9wY2aC0eG7iK3lN5oQ8rT1uW6yB4dF9hI2jL0mO7pR5sV3xZ8bD1gJ6kM4nP9qS2tU0wY7aC5eG3iK8lN1oQ6rT4uW9yB2dF0hI7jL5mO3pR8sV1xZ6bD4gJ9kM2nP0qS7tU5wY3aC8eG1iK6lN4oQ9rT2uW0yB7dF5hI3jL8mO1pR6sV4xZ9bD2gJ0kM7nP5qS3tU8wY1aC6eG4iK9lN2oQ0rT7uW5yB3dF8hI1jL6mO4pR9sV2xZ0bD7gJ5kM3nP8qS1tU6wY4aC9eG2iK0l"
   }
 }
 ```
@@ -4357,14 +4298,6 @@ A complete ownership credential — thin assertion only, no duplicated title dat
     "statusPurpose": "revocation",
     "statusListIndex": "892",
     "statusListCredential": "https://api.platform.example.com/status/ownership/list-001"
-  },
-  "proof": {
-    "type": "DataIntegrityProof",
-    "cryptosuite": "eddsa-jcs-2022",
-    "verificationMethod": "did:web:platform.example.com#platform-key-1",
-    "proofPurpose": "assertionMethod",
-    "created": "2026-03-18T09:00:00Z",
-    "proofValue": "z5tPqR7sK2mN4vL8xZ1bD4gJ6kM9nP2qS0tU7wY3aC5eG8iK1lN4oQ6rT9uW2yB0dF3hI5jL8mO1pR7sV4xZ6bD2gJ9kM0nP5qS3tU8wY1aC7eG4iK6lN9oQ2rT0uW5yB3dF8hI1jL4mO6pR9sV2xZ7bD0gJ5kM3nP8qS1tU6wY4aC9eG2iK0lN7oQ5rT3uW8yB1dF6hI4jL9mO2pR0sV7xZ5bD3gJ8kM1nP6qS4tU9wY2aC0eG7iK3lN5oQ8rT1uW6yB4dF9hI2jL0mO7pR5sV3xZ8bD1gJ6kM4nP9qS2tU0wY7"
   }
 }
 ```
@@ -4412,14 +4345,6 @@ A complete representation credential — seller instructs a conveyancer, whose f
     "statusPurpose": "revocation",
     "statusListIndex": "334",
     "statusListCredential": "https://api.platform.example.com/status/representation/list-001"
-  },
-  "proof": {
-    "type": "DataIntegrityProof",
-    "cryptosuite": "eddsa-jcs-2022",
-    "verificationMethod": "did:web:platform.example.com#platform-key-1",
-    "proofPurpose": "assertionMethod",
-    "created": "2026-03-15T11:00:00Z",
-    "proofValue": "zK8mN4rJP2sL7vX0bD3gJ5kM8nQ1tU4wY6aC9eG2iK0lN7oQ5rT3uW8yB1dF6hI4jL9mO2pR0sV7xZ5bD3gJ8kM1nP6qS4tU9wY2aC0eG7iK3lN5oQ8rT1uW6yB4dF9hI2jL0mO7pR5sV3xZ8bD1gJ6kM4nP9qS2tU0wY7aC5eG3iK8lN1oQ6rT4uW9yB2dF0hI7jL5mO3pR8sV1xZ6bD4gJ9kM2nP0qS7tU5wY3aC8eG1iK6lN4oQ9rT2uW0yB7dF5hI3jL8mO1pR6sV4xZ9bD2gJ0kM7nP5qS3tU8wY1aC6eG4iK9lN2oQ0rT7"
   }
 }
 ```
@@ -4530,11 +4455,11 @@ This is more natural, more efficient (one signature instead of four), and preser
 
 ## 13. Open Questions
 
-### 13.1 For LMS / Implementer Discussion
+### 13.1 For Implementer Discussion
 
-1. **D5 consensus: Sparse objects + dependency pruning vs section-level REPLACE.** The pruning approach is more elegant but more complex to implement. Do implementers prefer the simpler section-level REPLACE? What's the minimum viable merge strategy?
+1. **D5: Sparse objects + dependency pruning vs section-level REPLACE.** *Decided (§5.7):* MERGE with schema-driven pruning.
 
-2. **Credential granularity for seller forms.** When a seller fills in BASPI, should each section (heating, fixtures, legal questions) become a separate PropertyCredential, or should the entire form submission be one credential? Separate credentials allow finer-grained revocation and re-attestation. One credential is simpler to issue.
+2. **Credential granularity for seller forms.** *Resolved by [00 §14.1 Q1.2](./00-architecture-overview.md):* not prescribed. An issuer MAY issue a form submission as one credential or one per section, and SHOULD split data of different confidentiality classes into separate credentials, because `termsOfUse` applies to a whole credential (§7). Separate credentials allow finer-grained revocation and re-attestation; one credential is simpler to issue. MERGE with pruning (§5.7) composes either correctly.
 
 3. **termsOfUse defaults.** Should there be default access policies per credential type, or must every credential explicitly declare its termsOfUse? Defaults reduce boilerplate but add implicit behaviour.
 
@@ -4544,7 +4469,7 @@ This is more natural, more efficient (one signature instead of four), and preser
 
 ### 13.2 Architectural
 
-6. **Multi-credential merge conflicts.** When two credentials for the same entity have overlapping paths with conflicting values, which wins? Current design: later `validFrom` wins. But what about concurrent issuance? Should there be a priority based on issuer trust level (root issuer > trusted proxy > user attestation)?
+6. **Multi-credential merge conflicts.** *Resolved by [00 §14.1 Q1.3](./00-architecture-overview.md):* PDTF does not prescribe conflict resolution, and every credential remains available for inspection. The reference composer's default, higher trust level first and then the later `validFrom`, is stated in [07 §7](./07-state-assembly.md).
 
 7. **Credential versioning.** When an issuer re-issues a credential for the same data (e.g. new EPC), should it explicitly reference the credential it supersedes? The W3C VC model doesn't have a built-in "supersedes" mechanism.
 
@@ -4585,13 +4510,15 @@ This is more natural, more efficient (one signature instead of four), and preser
 
     **Revised provisional decision (December 2026, adopted in this draft).** The working assumption moves to the **W3C VC Data Model 2.0 in compacted JSON-LD, secured as `vc+jwt`** (VC-JOSE-COSE), with Data Integrity (`eddsa-jcs-2022`, `ecdsa-rdfc-2019`) permitted as an embedded alternative, and the **W3C Bitstring Status List** for revocation (§2.4, §8, §9). The last bullet above decided it: the `@context` is kept, and made required, because it is how each field is grounded in shared ontologies (§10), and grounding is what lets claims built to different property-data schemas interoperate (§15.1). SD-JWT VC has no equivalent. The SD-JWT VC case remains sound for identity credentials, so mdoc and SD-JWT VC are accepted as first-class in their own formats (§15.2) rather than confined to an identity boundary.
 
+    **Narrowed (8 December 2026).** Issuers MUST issue `vc+jwt`; Data Integrity MAY be added alongside it but never replaces it (§2.4, §9.1). Two optional forms would have forced every verifier to support both to be sure of reading any credential. Q20's securing-form question is answered provisionally on that basis; the SD-JWT VC question stays open.
+
     **Still open:**
-    - Ratify via consultation **Q20**, which now asks a narrower question: the JSON-LD data model is the working assumption, and the open choices are the securing form (enveloping JOSE or embedded Data Integrity) and whether PDTF should also define an SD-JWT VC form of its person-centric credentials for wallets that hold only HAIP formats.
+    - Ratify via consultation **Q20**, which now asks a narrower question: the JSON-LD data model and mandatory `vc+jwt` are the working assumption, and the open choices are whether Data Integrity should remain a permitted addition and whether PDTF should also define an SD-JWT VC form of its person-centric credentials for wallets that hold only HAIP formats.
     - **Protocol profile.** OpenID4VP 1.0 defines `jwt_vc_json` (not JSON-LD) and `ldp_vc`, both against VCDM 1.1. PDTF needs a profile note, or an erratum upstream, for presenting a JSON-LD VCDM 2.0 credential secured as `vc+jwt`. OpenID4VCI's `jwt_vc_json-ld` serves issuance.
     - **Holder binding.** `cnf` in the `vc+jwt` claims set, proven by a holder-signed `vp+jwt` (§9), needs confirming against VC-JOSE-COSE and the OpenID4VP profile.
     - **Key algorithm.** D16 (Ed25519) stands, and `ES256` is now also permitted. Whether ES256 should become the default, for HSM and FIPS reach and HAIP alignment, is open.
-    - **Reference libraries** implement Data Integrity `eddsa-jcs-2022` only. They need a `vc+jwt` path, Bitstring Status List credentials secured as `vc+jwt`, `credentialSchema` validation and context pinning.
-    - **Examples.** The remaining inline examples (§3.3–3.8, §11) show the credential document with an embedded `proof`, which is the Data Integrity alternative. Under `vc+jwt` the same document, without `proof`, is the JWS payload. Some predate the `credentialSchema` requirement.
+    - **Reference libraries** implement Data Integrity `eddsa-jcs-2022` only. They move to `vc+jwt` as the issuing path, keeping Data Integrity as an optional addition. They need Bitstring Status List credentials secured as `vc+jwt`, `credentialSchema` validation and context pinning.
+    - **Examples.** Done (December 2026): the inline examples in §3, §8 and §11 now show the credential document as the `vc+jwt` payload, without `proof`. §9.2 keeps one Data Integrity example. Some predate the `credentialSchema` requirement.
 
 ---
 
@@ -4611,7 +4538,7 @@ The following reference implementations support this spec:
 
 ### 14.2 VC Builder Flow
 
-The flows below show `vc+jwt` (§9), with the Data Integrity alternative (§9.1) noted where it differs. The current reference libraries implement only the Data Integrity path.
+The flows below show `vc+jwt` (§9), with the optional Data Integrity addition (§9.1) noted where it differs. The current reference libraries implement only the Data Integrity path.
 
 ```
 Input: entity data (sparse object), entity ID, issuer DID, evidence, termsOfUse
@@ -4805,7 +4732,7 @@ Cryptographic binding across formats (one key, or a proof linking keys) is possi
 | D32 | Role lives only on the relationship credential; every credential references the Transaction | ✅ Confirmed | §3.4–3.7a, §7.4 — no role on the roster; nothing nests |
 | D33 | One Representation per (representative, represented party) pair | ✅ Confirmed | §3.5 |
 | D4 | Property-level VCs, not first-class entity VCs | ✅ Confirmed | §3.2 — EPC is a PropertyCredential, not EPCCredential |
-| D5 | Sparse objects + dependency pruning | 🟡 Needs consensus | §5 — Claims representation model |
+| D5 | Sparse objects + dependency pruning | ✅ Decided (Dec 2026) | §5 — Claims representation model |
 | D6 | Simpler evidence model | ✅ Confirmed | §6 — Four evidence types replacing OIDC-derived schema |
 | D7 | did:key for users, did:web for transactions/adapters | ✅ Confirmed | §9 — verificationMethod DID formats |
 | D14 | Digital ID wallet binding (future, custodial for now) | ✅ Confirmed | §3.2.1 issuer of a person's assertion (provisional, Q4) |
@@ -4869,11 +4796,13 @@ TransactionCredential
 
 # 03 DID Methods & Identifiers
 
-**Version:** 0.4 (Draft)
-**Date:** 5 December 2026
+**Version:** 0.5 (Draft)
+**Date:** 8 December 2026
 **Author:** Ed Molyneux
 **Status:** Draft
 **Parent:** [00 — Architecture Overview](./00-architecture-overview.md)
+
+**Changes in v0.5:** Vendor names removed from D35 and §4.2.1. Identity-credential verification refers to the federation trust chain rather than a "Federated Registry". Data Integrity is described as an optional addition to `vc+jwt`.
 
 **Changes in v0.4:** Two links to a sub-spec 12 file that does not exist are replaced with a plain reference to the planned sub-spec. No normative change.
 
@@ -4881,7 +4810,7 @@ TransactionCredential
 
 ## 1. Purpose
 
-This sub-specification defines the decentralised identifier (DID) system and URN naming scheme used throughout PDTF 2.0. It replaces the opaque platform-specific identifiers (Firebase Auth UIDs, Firestore document IDs) of PDTF v1 with cryptographically verifiable, standards-based identifiers that enable:
+This sub-specification defines the decentralised identifier (DID) system and URN naming scheme used throughout PDTF 2.0. It replaces the opaque platform-specific identifiers (platform account identifiers, internal database document IDs) of PDTF v1 with cryptographically verifiable, standards-based identifiers that enable:
 
 - **Portable identity** — a person's DID works across any PDTF-compliant platform, not just the one that created their account.
 - **Verifiable provenance** — every Verifiable Credential links back to an issuer DID whose keys can be independently resolved and verified.
@@ -4926,7 +4855,7 @@ It does **not** cover:
 |----|----------|-----------|
 | **D7** | `did:key` for Persons; `did:key` or `did:web` for Organisations; `did:web` for Transactions and Trusted Adapters | Persons need zero-infrastructure identifiers derived from their signing keys. Organisations may use provider-managed `did:key` (the common case — issued by their case management platform) or self-hosted `did:web` (for firms wanting direct control). Transactions and adapters need discoverable service endpoints that `did:web` provides. |
 | **D23** | `urn:pdtf:unregisteredTitle:{uuid}` for unregistered titles | Unregistered land has no HMLR title number. A PDTF-minted UUID provides a stable identifier until first registration completes. **Open:** confirm UUID version and whether the URN should survive first registration. |
-| **D35** | `did:key` (provider-managed) or `did:web` (self-hosted) for Organisations | Most organisations will use provider-managed `did:key` identifiers issued by their account provider (e.g. LMS). The provider verifies the organisation's identity and regulatory status. Self-hosted `did:web` at the firm's domain is available for firms wanting direct control. |
+| **D35** | `did:key` (provider-managed) or `did:web` (self-hosted) for Organisations | Most organisations will use provider-managed `did:key` identifiers issued by their account provider. The provider verifies the organisation's identity and regulatory status. Self-hosted `did:web` at the firm's domain is available for firms wanting direct control. |
 
 ---
 
@@ -5224,7 +5153,7 @@ Organisations may use either `did:key` (provider-managed) or `did:web` (self-hos
 
 #### 4.2.1 Organisation DID Document — Provider-Managed (did:key)
 
-For a conveyancer firm `Smith & Jones LLP` managed by LMS, the Organisation receives a `did:key` identifier. Like Person `did:key` documents, the DID document is implicit — deterministically derived from the key with no hosting required:
+For a conveyancer firm `Smith & Jones LLP` managed by its account provider, the Organisation receives a `did:key` identifier. Like Person `did:key` documents, the DID document is implicit — deterministically derived from the key with no hosting required:
 
 ```json
 {
@@ -5254,7 +5183,7 @@ For a conveyancer firm `Smith & Jones LLP` managed by LMS, the Organisation rece
 **Key points:**
 
 - No service endpoints — the Organisation's regulatory registrations and contact details live in the entity graph (Organisation entity), not in the DID document.
-- The account provider (e.g. LMS) manages the key material on behalf of the Organisation.
+- The account provider manages the key material on behalf of the Organisation.
 - Verifiers trace this `did:key` back to a trusted provider via the `account-provider` Trust Mark's `delegation.managed_organisations` document.
 - The Organisation's identity (SRA number, Companies House registration) is verified by the account provider before the DID is issued.
 
@@ -5486,8 +5415,8 @@ DID documents assign keys to specific verification relationships, which determin
 
 ### 5.3 Proof Cryptosuite
 
-:::note[Data Integrity: a permitted alternative]
-The securing mechanism is stated once, in [02 §2.4](./02-vc-data-model.md): an enveloping JOSE signature (`vc+jwt`), provisional pending consultation [Q20](/consultation/#q20-credential-format--securing-mechanism). Data Integrity, described below, is a permitted alternative ([02 §9.1](./02-vc-data-model.md)) and the form the current reference libraries implement. Under `vc+jwt` the JWS header `kid` MUST likewise be a DID URL that references a key listed under the issuer's `assertionMethod`.
+:::note[Data Integrity: an optional addition]
+The securing mechanism is stated once, in [02 §2.4](./02-vc-data-model.md): an enveloping JOSE signature (`vc+jwt`), provisional pending consultation [Q20](/consultation/#q20-credential-format--securing-mechanism). Issuers MUST issue `vc+jwt`. Data Integrity, described below, MAY be added alongside it ([02 §9.1](./02-vc-data-model.md)) and is the form the current reference libraries implement. Under `vc+jwt` the JWS header `kid` MUST likewise be a DID URL that references a key listed under the issuer's `assertionMethod`.
 :::
 
 In the Data Integrity representation, Verifiable Credentials in PDTF 2.0 use the `eddsa-jcs-2022` cryptosuite:
@@ -5881,7 +5810,7 @@ This means that even if an attacker compromises a domain and serves a fraudulent
 |-------------|-------------|---------------------|
 | Person | Device keychain (iOS Keychain, Android Keystore) | Encrypted at rest, biometric-gated access |
 | Organisation (`did:key`, provider-managed) | Provider's KMS infrastructure | Provider is responsible for key security |
-| Organisation (`did:web`, self-hosted) | HSM or cloud KMS (AWS KMS, Google Cloud KMS) | FIPS 140-2 Level 2+ |
+| Organisation (`did:web`, self-hosted) | HSM or HSM-backed cloud key management service | FIPS 140-2 Level 2+ |
 | Transaction | Platform KMS | Platform's standard key management |
 | Trusted Adapter | HSM | FIPS 140-2 Level 2+ (adapters are high-value targets) |
 
@@ -5914,7 +5843,7 @@ Unregistered land (land not registered at HMLR) has no title number. PDTF needs 
 
 **Status:** Decided (`did:key` provider-managed as default, `did:web` self-hosted as option)
 
-**Decision:** Most organisations will use provider-managed `did:key` identifiers issued by their account provider (e.g. LMS). The account provider verifies the organisation's identity and regulatory status before issuing the DID, and lists it in their `managedOrganisations` registry. Self-hosted `did:web` at the firm's domain is available for firms wanting direct control, but adoption is expected to be gradual.
+**Decision:** Most organisations will use provider-managed `did:key` identifiers issued by their account provider. The account provider verifies the organisation's identity and regulatory status before issuing the DID, and lists it in their `managedOrganisations` registry. Self-hosted `did:web` at the firm's domain is available for firms wanting direct control, but adoption is expected to be gradual.
 
 **Remaining questions:**
 
@@ -5944,11 +5873,11 @@ If `did:web` is superseded by a more secure method (e.g., `did:webvh` with verif
 
 The person's identity verification credential is bound to their `did:key` via `credentialSubject.id`. When they enter a new transaction, the platform proves DID control on their behalf (signing a challenge with the platform-managed key) and presents the identity credential. The receiving firm verifies:
 
-1. **Credential signature** — valid, signed by an issuer in the Federated Registry
+1. **Credential signature** — valid, signed by an issuer whose trust chain resolves in the federation ([04](./04-openid-federation.md))
 2. **DID binding** — `credentialSubject.id` matches the DID presenting the credential
 3. **Proof of control** — the presenter signed the challenge with the private key corresponding to the DID (proving they are the credential subject, not a replayer)
 4. **Revocation status** — the status list ([14 §1](./14-credential-revocation.md)) confirms the credential has not been revoked
-5. **Issuer authority** — the issuing entity is listed in the Federated Registry as an authorised identity verifier
+5. **Issuer authority** — the issuing entity holds a trust mark authorising it as an identity verifier ([04](./04-openid-federation.md))
 
 **Verification flow:**
 
@@ -5969,7 +5898,7 @@ Transaction B (new):
   5. Firm Y verifies:
      a. VC signature valid
      b. credentialSubject.id == DID that signed the challenge
-     c. Issuer DID in Federated Registry as identity verifier
+     c. Issuer's trust chain resolves, with a trust mark as identity verifier
      d. Credential not revoked
   6. Firm Y accepts — person is identity-verified without re-verification
 ```
@@ -5985,9 +5914,9 @@ Transaction B (new):
 
 | Option | Mechanism | Trust model | Key management | Limitations |
 |--------|-----------|-------------|----------------|-------------|
-| **A. Bearer VC presentation** | Person presents identity VC directly; no DID-binding proof | Credential signature + Federated Registry lookup | None (bearer token) | Without holder-binding, anyone with a copy of the VC can present it. Requires additional anti-replay measures (audience restriction, nonce binding). |
-| **B. Firm-to-firm transfer with consent** | Person authorises Firm X to share credential with Firm Y; platform brokers the handoff | Firm-to-firm trust, both in Federated Registry | None (firm-held) | Person has no independent control over their identity. Not truly portable — tied to the originating firm's willingness to share. |
-| **C. DID-bound + platform-managed proof of control** _(recommended)_ | Person's DID is bound to credential; platform proves DID control on their behalf | Cryptographic proof of control + Federated Registry | Platform-managed (KMS) | Requires platform to manage keys on behalf of users. Person trusts platform not to sign without consent. Mitigated by audit logging and future wallet migration. |
+| **A. Bearer VC presentation** | Person presents identity VC directly; no DID-binding proof | Credential signature + federation trust chain | None (bearer token) | Without holder-binding, anyone with a copy of the VC can present it. Requires additional anti-replay measures (audience restriction, nonce binding). |
+| **B. Firm-to-firm transfer with consent** | Person authorises Firm X to share credential with Firm Y; platform brokers the handoff | Firm-to-firm trust, both in the federation | None (firm-held) | Person has no independent control over their identity. Not truly portable — tied to the originating firm's willingness to share. |
+| **C. DID-bound + platform-managed proof of control** _(recommended)_ | Person's DID is bound to credential; platform proves DID control on their behalf | Cryptographic proof of control + federation trust chain | Platform-managed (KMS) | Requires platform to manage keys on behalf of users. Person trusts platform not to sign without consent. Mitigated by audit logging and future wallet migration. |
 
 **Identity verified from a credential in another format.** Where the person's identity was verified from an identity credential that PDTF does not re-issue, such as a mobile driving licence or a certified identity service's credential ([02 §15.2](./02-vc-data-model.md)), the credential presented in Transaction B is the account provider's `IdentityBindingCredential` ([02 §3.9](./02-vc-data-model.md)) rather than a re-issued identity credential. The flow above is otherwise unchanged: the binding credential's subject is the person's DID, so steps 2–5 prove control of that DID and check the binding's signature, status and issuer. The receiving firm can still ask for the identity credential itself.
 
@@ -6148,11 +6077,13 @@ This generates the key pair, constructs the DID document with regulatory metadat
 
 # 04 OpenID Federation Trust Architecture
 
-**Version:** 0.3 (Draft)
-**Date:** 2 December 2026
+**Version:** 0.4 (Draft)
+**Date:** 8 December 2026
 **Author:** Ed Molyneux
 **Status:** Draft
 **Parent:** [00 — Architecture Overview](./00-architecture-overview.md)
+
+**Changes in v0.4:** New §6.5 states once how a person's assertion is authorised: by their relationship credential, not by the account provider's path list. §6.4 points to 07 §7 for the reference composer's conflict default. §5 and §10.1 describe trust-mark subjects and issuers by role, and no longer suggest that regulators have agreed to issue trust marks.
 
 ---
 
@@ -6388,7 +6319,7 @@ PDTF defines the following trust marks:
 | Trust Mark ID | Meaning | Typical Subject |
 |---------------|---------|-----------------|
 | `https://propdata.org.uk/trust-marks/pdtf-verified-issuer` | Authorised to issue PDTF VCs for specific entity:path combinations | Adapters, root issuers |
-| `https://propdata.org.uk/trust-marks/account-provider` | Authorised to issue user/organisation DIDs on behalf of people | The reference platform, LMS, wallet providers |
+| `https://propdata.org.uk/trust-marks/account-provider` | Authorised to issue user/organisation DIDs on behalf of people | Platforms that manage accounts for people and firms, wallet providers |
 | `https://propdata.org.uk/trust-marks/regulated-conveyancer` | SRA/CLC regulated conveyancing firm | Conveyancer organisations |
 
 ### 5.1 `pdtf-verified-issuer` Structure
@@ -6515,7 +6446,23 @@ function isPathAuthorised(entityType, dataPath, authorisedPaths):
 
 ### 6.4 Multiple Issuers Per Path
 
-Multiple issuers are permitted for the same entity:path — for example, competing search providers or valuers. The federation does not enforce exclusivity; state assembly (see [Sub-spec 07](./07-state-assembly.md)) merges credentials from multiple issuers for the same path using timestamp-ordered semantics.
+Multiple issuers are permitted for the same entity:path — for example, competing search providers or valuers. The federation does not enforce exclusivity; state assembly (see [Sub-spec 07](./07-state-assembly.md)) merges credentials from multiple issuers for the same path. How a conflict between them is resolved is not prescribed; the reference composer's default is stated in [07 §7](./07-state-assembly.md).
+
+### 6.5 Authorisation of an Assertion
+
+This is the single statement of how a credential at the `assertion` level (§8.4) is authorised. Other sub-specs ([02 §3.2.1](./02-vc-data-model.md), [07 §3.3](./07-state-assembly.md), [13 §3.1](./13-reference-implementations.md), [16 §9](./16-framework-ontology.md)) defer to it.
+
+An assertion is not authorised by `delegation.authorised_paths`. The account provider that issues it holds an `account-provider` Trust Mark, which carries no paths, and the statement is the person's, not the provider's. It is authorised instead by the **relationship** of the person who made the statement. A verifier accepts an assertion-level credential when all of the following hold:
+
+1. The issuer holds a valid `account-provider` Trust Mark.
+2. Its `UserAttestation` evidence names the person's DID as `source` ([02 §6.2](./02-vc-data-model.md)).
+3. When the credential was issued, that person held a relationship credential entitling them to make statements about the credential's subject:
+   - a seller holding a SellerCapacity on a Transaction, about the Property and Titles of that Transaction, such as the answers to the property information forms ([02 §3.4](./02-vc-data-model.md));
+   - a buyer on an Offer, about their own circumstances on that Offer ([02 §3.7a](./02-vc-data-model.md));
+   - a giftor, about their own Gift ([02 §3.6](./02-vc-data-model.md)).
+4. That relationship credential is itself valid under its own issuer rule ([16 §9](./16-framework-ontology.md)).
+
+No list of paths limits what a seller may state. A seller's statement on a path that an authorised issuer also populates is recorded, attributed to the seller, and at the `assertion` level. Under the reference composer's default it gives way to the higher trust level ([07 §7.2](./07-state-assembly.md)). A relationship that ends later does not withdraw a statement made while it held: the statement remains an attributable record of what the person said at the time.
 
 ---
 
@@ -6629,6 +6576,7 @@ A platform that issues user or organisation DIDs and is responsible for identity
 A person stating something as true, recorded against their verified identity. The TA6 / BASPI answers are the canonical case: whether the boiler has been serviced, whether there has been a boundary dispute. No registry holds these facts. Only the person can state them, and they carry liability for what they say.
 
 - **How it is identified.** A credential is at the `assertion` level when its `evidence` is a `UserAttestation` ([02 §6.2](./02-vc-data-model.md)). The issuer is an account provider acting for the person (02 §3.2.1), or in future the person's own wallet.
+- **How it is authorised.** By the person's relationship to the subject, not by authorised paths (§6.5).
 - **What it means.** It is a signed, attributable statement, not independent confirmation. Verifiers MUST NOT treat it as registry data.
 - **Why it is a level.** It is traceable to an identified individual and the liability that attaches to them. A physically signed form is not.
 - **Not a federation level.** It never appears as `delegation.trust_level`, and federation trust resolution never returns it (§7.1).
@@ -6684,14 +6632,14 @@ Reference implementations SHOULD ship with a bundled snapshot of the Trust Ancho
 
 ### 10.1 Phase 1
 
-The Trust Anchor is operated by the PDTF steward. This is the interim, project-led arrangement. Long-term governance is held open by consultation [Q6](/consultation/#q6-trust-anchor-governance).
+The Trust Anchor is operated by the platform operator, as the interim, project-led arrangement ([00 §6.5](./00-architecture-overview.md)). Long-term governance is held open by consultation [Q6](/consultation/#q6-trust-anchor-governance).
 
 | Role | Responsibility | Phase 1 Holder |
 |------|---------------|----------------|
 | Trust Anchor operator | Signs Entity Statements and Trust Marks; operates federation endpoints | The platform operator |
 | Trust Mark issuer (`pdtf-verified-issuer`) | Decides which adapters/issuers are accredited | The platform operator |
 | Trust Mark issuer (`account-provider`) | Accredits account providers | The platform operator |
-| Trust Mark issuer (`regulated-conveyancer`) | Issues conveyancer trust marks | The platform operator (interim), SRA/CLC (target) |
+| Trust Mark issuer (`regulated-conveyancer`) | Issues conveyancer trust marks | The platform operator (interim). Issuance by the regulators (SRA, CLC) is a possible target, not an arrangement either has agreed |
 
 ### 10.2 Accreditation Process
 
@@ -6878,11 +6826,13 @@ const result = await verifyCredential(credential, {
 
 # 06 Key Management
 
-**Version:** 0.3 (Draft)
-**Date:** 5 December 2026
+**Version:** 0.4 (Draft)
+**Date:** 8 December 2026
 **Author:** Ed Molyneux
 **Status:** Draft
 **Parent:** [00 — Architecture Overview](./00-architecture-overview.md)
+
+**Changes in v0.4:** §1.1 separates the vendor-neutral key-management requirements from the reference deployment that §4 onwards describes. The Trust Anchor key is separate from the platform key (§5, §7.3, §7.4). User keys sign presentations, not form credentials. Data Integrity is described as an optional addition to `vc+jwt`.
 
 **Changes in v0.3:** The TitleCredential example in §8.3 used `issuanceDate`, from version 1.1 of the W3C data model; it now uses `validFrom` and carries `id` and `credentialSchema`. No normative change.
 
@@ -6894,17 +6844,19 @@ This specification defines how cryptographic keys are generated, stored, rotated
 
 - **Key algorithm selection** and rationale
 - **Key categories** — what keys exist and what they sign
-- **Key storage** — Google Cloud KMS architecture, project structure, and IAM
+- **Key storage** — key management service requirements, and the reference deployment's architecture, project structure and access control
 - **Key lifecycle** — generation, rotation, compromise response, and eventual decommissioning
 - **Signing and verification operations** — how VCs are signed and how signatures are verified
 - **Future wallet binding** — migration path from custodial to self-sovereign key management
 
 ### 1.1 Scope
 
+**Vendor neutrality.** The requirements in this sub-spec are that signing keys are generated and held in an HSM-backed key management service, are never exported, are used only through access control scoped to each signing identity, and that every signing operation is audit-logged. Any service that meets them conforms. Where this document names a particular cloud provider's services, project layout, regions or IAM permissions (§4 onwards), it is describing the reference deployment as an example, not a requirement of the architecture.
+
 This spec covers key management for **credential signing and verification only**. It does not cover:
 
 - TLS certificates for transport security
-- Firebase Auth tokens or session management
+- Platform authentication tokens or session management
 - API keys for adapter or MCP server authentication
 - Encryption keys (X25519 key agreement for VC envelope encryption) — deferred to Sub-spec 12. In Phase 1, the reference platform is the sole platform and VC encryption is not required. When multi-platform sync is introduced, X25519 key lifecycle management will be specified alongside the encryption model.
 
@@ -6961,8 +6913,8 @@ All cryptographic keys in PDTF 2.0 use **Ed25519** — the Edwards-curve Digital
 
 ### 2.3 Cryptosuite: eddsa-jcs-2022
 
-:::note[Data Integrity: a permitted alternative]
-The securing mechanism is stated once, in [02 §2.4](./02-vc-data-model.md): an enveloping JOSE signature (`vc+jwt`), provisional pending consultation [Q20](/consultation/#q20-credential-format--securing-mechanism). This cryptosuite belongs to Data Integrity, a permitted alternative ([02 §9.1](./02-vc-data-model.md)) and the form the current reference libraries implement. Under `vc+jwt` the same Ed25519 keys sign the JWS with `alg: EdDSA`, and everything in this sub-spec about key custody, rotation and KMS applies unchanged.
+:::note[Data Integrity: an optional addition]
+The securing mechanism is stated once, in [02 §2.4](./02-vc-data-model.md): an enveloping JOSE signature (`vc+jwt`), provisional pending consultation [Q20](/consultation/#q20-credential-format--securing-mechanism). Issuers MUST issue `vc+jwt`. This cryptosuite belongs to Data Integrity, which MAY be added alongside it ([02 §9.1](./02-vc-data-model.md)) and is the form the current reference libraries implement. Under `vc+jwt` the same Ed25519 keys sign the JWS with `alg: EdDSA`, and everything in this sub-spec about key custody, rotation and KMS applies unchanged.
 :::
 
 In the Data Integrity representation, PDTF 2.0 uses the **`eddsa-jcs-2022`** cryptosuite as defined in the [W3C Data Integrity EdDSA Cryptosuites specification](https://www.w3.org/TR/vc-di-eddsa/).
@@ -7084,9 +7036,9 @@ Status List credentials are themselves VCs — they must be signed. Status list 
 
 ---
 
-## 4. Google Cloud KMS Architecture
+## 4. Key Management Service — Reference Deployment
 
-All key material in PDTF 2.0 is stored in **Google Cloud KMS**. No private keys exist in application code, environment variables, configuration files, or any other location. This is a foundational security decision (D25).
+All key material in PDTF 2.0 is stored in an **HSM-backed key management service**. The reference deployment uses Google Cloud KMS, and the rest of this section describes it (§1.1). No private keys exist in application code, environment variables, configuration files, or any other location. This is a foundational security decision (D25).
 
 ### 4.1 Why Cloud KMS
 
@@ -7254,20 +7206,26 @@ Google Cloud KMS
 │   │
 │   ├── user-{uid-1}-key
 │   │   ├── DID: did:key:z6MkhR7...abc
-│   │   └── Signs: TA6/TA7/TA10 form VCs, consent VCs
+│   │   └── Signs: presentations (vp+jwt); form data is issued by the account provider (02 §3.2.1)
 │   │
 │   ├── user-{uid-2}-key
 │   │   ├── DID: did:key:z6MkpT9...def
-│   │   └── Signs: TA6/TA7/TA10 form VCs, consent VCs
+│   │   └── Signs: presentations (vp+jwt); form data is issued by the account provider (02 §3.2.1)
 │   │
 │   └── ... (one per onboarded user)
+│
+├── Trust Anchor Key
+│   │
+│   └── trust-anchor-key
+│       ├── Entity: https://propdata.org.uk (federation Trust Anchor)
+│       ├── Signs: Trust Anchor Entity Statements, subordinate statements, Trust Marks
+│       └── Role: federation root — kept separate from any platform's own key
 │
 └── Platform Key
     │
     └── pdtf-platform-key
         ├── DID: did:web:platform.example.com
-        ├── Signs: Trust Anchor Entity Statements, Trust Marks, platform attestations
-        └── Role: federation Trust Anchor (root — signs all subordinate statements)
+        └── Signs: platform attestations, Transaction DID documents, the platform's own credentials
 ```
 
 ### 5.2 Trust Chain
@@ -7275,7 +7233,7 @@ Google Cloud KMS
 The key hierarchy establishes a trust chain:
 
 ```
-Platform Key (did:web:platform.example.com)
+Trust Anchor Key (https://propdata.org.uk)
     │
     ├── Signs Trust Marks ──→ Adapter DIDs receive pdtf-verified-issuer Trust Marks
     │                  for specific entity:path combinations
@@ -7290,7 +7248,7 @@ Platform Key (did:web:platform.example.com)
             account provider's did:web (02 §3.2.1), verified via its Trust Mark
 ```
 
-**Note:** This is not a certificate chain in the X.509 sense. There's no chain-of-signatures from platform key down to adapter keys. Instead, trust is established by the OpenID Federation: the platform (as Trust Anchor) signs Subordinate Entity Statements and Trust Marks that declare which adapter DIDs are trusted for which credential types. Verification resolves the federation trust chain.
+**Note:** This is not a certificate chain in the X.509 sense. There's no chain-of-signatures from the Trust Anchor key down to adapter keys. Instead, trust is established by the OpenID Federation: the Trust Anchor signs Subordinate Entity Statements and Trust Marks that declare which adapter DIDs are trusted for which credential types. Verification resolves the federation trust chain.
 
 ---
 
@@ -7332,7 +7290,7 @@ Adapter keys are generated when a new trusted proxy adapter is provisioned.
 
 5. Issue a `pdtf-verified-issuer` Trust Mark and Subordinate Entity Statement for the adapter DID
    → Populate `delegation.authorised_paths` with the adapter's entity:path permissions
-   → Sign with platform (Trust Anchor) key
+   → Sign with the Trust Anchor key
 ```
 
 ### 6.2 User Key Generation
@@ -7554,11 +7512,13 @@ no longer controls (if the old key is disabled).
 - **Wallet migration (§10).** User transitions from custodial to self-sovereign — their wallet provides a new key, resulting in a new DID.
 - **Routine rotation.** Not recommended for `did:key` users due to the re-issuance cost. If periodic rotation is required, consider migrating the user to `did:web` (which supports in-place rotation).
 
-### 7.3 Platform Key Rotation
+### 7.3 Platform and Trust Anchor Key Rotation
+
+The platform key and the Trust Anchor key are separate keys ([00 §7.4](./00-architecture-overview.md)), so that the operator of a platform and the operator of the Trust Anchor can be different parties.
 
 Platform key rotation follows the same pattern as adapter key rotation (§7.1): new key version in KMS, updated DID document at `https://platform.example.com/.well-known/did.json`, old key retained in `verificationMethod`.
 
-**Additional consideration:** Federation Entity Statements and Trust Marks are signed by the platform key. After rotation, they must be re-signed with the new key version and republished. Verifiers should accept federation JWTs signed by any key version listed in the platform (Trust Anchor) DID document / JWKS.
+**Trust Anchor key rotation.** Federation Entity Statements and Trust Marks are signed by the Trust Anchor key. After rotation, they must be re-signed with the new key version and republished. Verifiers should accept federation JWTs signed by any key version listed in the Trust Anchor's JWKS.
 
 ### 7.4 Rotation Schedule
 
@@ -7566,14 +7526,15 @@ Platform key rotation follows the same pattern as adapter key rotation (§7.1): 
 |-------------|-----------------|--------------------|--------------------|
 | Adapter Keys | Annually | Immediate | No |
 | User Keys | Not recommended | Immediate | Yes (all credentials) |
-| Platform Key | Annually | Immediate | Federation Entity Statements + Trust Marks only |
+| Platform Key | Annually | Immediate | Platform attestations only |
+| Trust Anchor Key | Annually | Immediate | Federation Entity Statements + Trust Marks only |
 | Status Lists | Follows issuer key | Follows issuer key | Current status list VC (signed by issuer's key) |
 
 ---
 
 ## 8. Signing Operations
 
-This section defines how a Verifiable Credential is signed using the `eddsa-jcs-2022` cryptosuite and Google Cloud KMS. That is the Data Integrity alternative ([02 §9.1](./02-vc-data-model.md)), which the current reference libraries implement. Under `vc+jwt`, the provisional securing mechanism ([02 §2.4](./02-vc-data-model.md), [§9](./02-vc-data-model.md)), the KMS call is the same: an Ed25519 signature over the JWS signing input, in place of the JCS-canonicalised document.
+This section defines how a Verifiable Credential is signed using the `eddsa-jcs-2022` cryptosuite and Google Cloud KMS. That is the optional Data Integrity addition ([02 §9.1](./02-vc-data-model.md)), which the current reference libraries implement. Under `vc+jwt`, the provisional securing mechanism ([02 §2.4](./02-vc-data-model.md), [§9](./02-vc-data-model.md)), the KMS call is the same: an Ed25519 signature over the JWS signing input, in place of the JCS-canonicalised document.
 
 ### 8.1 Signing Flow
 
@@ -8445,11 +8406,13 @@ At scale (10,000 users): ~$600/month for user keys + operations. Still modest co
 
 # 07 State Assembly
 
-**Version:** 0.3 (Draft)
-**Date:** 5 December 2026
+**Version:** 0.4 (Draft)
+**Date:** 8 December 2026
 **Author:** Ed Molyneux
 **Status:** Draft
 **Parent:** [00 — Architecture Overview](./00-architecture-overview.md)
+
+**Changes in v0.4:** §7 states the conflict default as the reference composer's, not a protocol rule. §3.3 excludes claims outside a credential's authorisation and authorises assertions by relationship (04 §6.5). Status unavailability has a bounded grace (14 §13). D5 is decided (§6.9, §6.10), and pruned paths are recorded in the provenance. §8.3 aligns legacy output with the migration decision in 00.
 
 **Changes in v0.3:** Examples corrected to validate against the v4 entity schemas: the Transaction `status` value is `active`, and `titleExtents` is a string, as the Title schema defines it. No normative change.
 
@@ -8479,7 +8442,7 @@ The three composition functions produce these three formats. During migration, t
 |----------|-----------|--------|
 | Dual state assembly (v3 + v4 composers) | D10 | ✅ Confirmed |
 | ID-keyed collections in v4 | D15 | ✅ Confirmed |
-| Sparse objects + dependency pruning | D5 | 🟡 Needs LMS consensus |
+| Sparse objects + dependency pruning | D5 | ✅ Decided ([02 §5.7](./02-vc-data-model.md)) |
 
 ---
 
@@ -8521,7 +8484,7 @@ function composeV4StateFromGraph(
 
 **Semantics:**
 - Credentials are grouped by `credentialSubject.id` (entity identifier)
-- Within each entity, credentials are sorted by `validFrom` (latest wins for conflicts)
+- Within each entity, credentials are sorted by `validFrom`; conflicting paths are resolved by trust level and then recency (§7)
 - `credentialSubject` sparse objects are deep-merged
 - A schema-aware dependency pruning pass removes stale dependent data
 - The output is the v4 shape: ID-keyed maps of entities (see §4)
@@ -8618,10 +8581,10 @@ The composer's input is a set of Verifiable Credentials associated with a transa
 | `credentialSubject.id` | Groups credential to entity — the entity identifier (DID or URN) |
 | `credentialSubject.*` | The sparse data to merge into entity state |
 | `issuer` | Determines trust level via OpenID Federation trust resolution (§7) |
-| `validFrom` | Temporal ordering — latest wins for conflicting paths |
+| `validFrom` | Temporal ordering — the later wins a conflict between credentials at the same trust level (§7.3) |
 | `type` | Entity type classification (PropertyCredential, TitleCredential, etc.) |
 | `credentialStatus` | Revocation check: revoked credentials are excluded from assembly. Mechanism per [14 §2–3](./14-credential-revocation.md) |
-| Securing mechanism (JWS envelope, or `proof` under Data Integrity) | Signature verification: invalid signatures are excluded ([02 §2.4](./02-vc-data-model.md)) |
+| Securing mechanism (JWS envelope; optionally also a Data Integrity `proof`) | Signature verification: invalid signatures are excluded ([02 §2.4](./02-vc-data-model.md)) |
 | `evidence` | A `UserAttestation` marks the credential as `assertion` trust level ([04 §8.4](./04-openid-federation.md)) |
 
 ### 3.3 Pre-Assembly Filtering
@@ -8629,9 +8592,9 @@ The composer's input is a set of Verifiable Credentials associated with a transa
 Before composition begins, credentials are filtered:
 
 1. **Signature verification** — invalid signatures are rejected
-2. **Revocation check** — revoked credentials are excluded (status list, [14 §9](./14-credential-revocation.md)). A credential whose status cannot be checked is handled as 14 §13 specifies: fail-closed for relationship credentials
+2. **Revocation check** — revoked credentials are excluded (status list, [14 §9](./14-credential-revocation.md)). A credential whose status cannot be checked is handled as 14 §13 specifies: fail-closed for relationship credentials, and a bounded grace period on a cached status list for property data
 3. **Expiry check** — credentials past `validUntil` are excluded
-4. **OpenID Federation trust resolution** — issuer must hold a Trust Mark whose `delegation.authorised_paths` covers the entity:path combinations they claim
+4. **OpenID Federation trust resolution** — the issuer must hold a Trust Mark whose `delegation.authorised_paths` covers the entity:path combinations it claims. Claims at paths outside them are excluded from composition (§7.4), and a credential with no authorised path is excluded entirely. An `assertion`-level credential is authorised instead by the attesting person's relationship to the subject ([04 §6.5](./04-openid-federation.md))
 
 Only credentials passing all four checks enter the composition pipeline.
 
@@ -8691,7 +8654,7 @@ Output: ComposedStateV4
 
 1. Group credentials by credentialSubject.id
 2. For each entity group:
-   a. Sort credentials by validFrom (ascending — latest applied last, so latest wins)
+   a. Sort credentials by validFrom (ascending — latest applied last)
    b. Resolve trust levels from Trust Mark delegation claims
    c. For conflicting paths: apply conflict resolution (§7)
    d. Deep-merge credentialSubject sparse objects (in sorted order)
@@ -9550,31 +9513,19 @@ The diligence engine currently handles stale data by checking discriminator valu
 - Rules that flag contradictory state (discriminator says X but details say Y) become unnecessary — pruning prevents contradictions
 - The DE migration path (Sub-spec 08) should document which rules simplify after pruning is enabled
 
-### 6.9 Consensus Requirement (D5)
+### 6.9 Decision (D5)
 
-Dependency pruning changes the semantics of state assembly. It must be agreed with LMS and other implementers before deployment:
+MERGE with dependency pruning is decided ([02 §5.7](./02-vc-data-model.md), 00 Q1.1, December 2026). That covers the principle ("discriminator changes prune dependent branches"), the implementation (schema-walking at startup, pruning at composition time), and the validation (pruned state passes schema validation; unpruned state may not). v3-from-graph output differs from v3-from-claims where pruning applies; the differences are improvements, and §5 tracks them.
 
-**What needs consensus:**
-- The principle: "discriminator changes prune dependent branches"
-- The implementation: schema-walking at startup, pruning at composition time
-- The validation: pruned state passes schema validation; unpruned state may not
-- The compatibility: v3-from-graph output will differ from v3-from-claims where pruning applies (these differences are *improvements*, but must be acknowledged)
+### 6.10 Assembler Pruning Obligation
 
-**What doesn't need consensus:**
-- The deep merge algorithm (standard practice)
-- The conflict resolution rules (internal to the platform initially)
-- The v4 state shape (new, no backward-compat constraint)
+A composer MUST apply the schema's dependency rules to prune stale paths after merging. Pruning rules are derived from the schema's `if/then/else` conditions and `oneOf` discriminators. Issuers are stateless and have no visibility of assembled state, so they cannot be expected to clear dependent paths. The assembler is the only component with full context to apply pruning correctly:
 
-### 6.10 Assembler Pruning Obligation (Pending Q1.1)
-
-If incremental MERGE semantics are adopted for any credential type, the assembler MUST apply schema dependency rules to prune stale paths. Pruning rules are derived from the schema's `if/then/else` conditions and `oneOf` discriminators. Issuers are stateless and have no visibility of assembled state — they cannot be expected to clear dependent paths. The assembler is the only component with full context to apply pruning correctly.
-
-This obligation exists because:
 - Issuers assert what they know at the time of issuance — an issuer changing `heatingType` to `None` does not know that a previous credential asserted `centralHeatingDetails`
 - Only the assembler sees all credentials for an entity and can evaluate which schema branches are active
 - The schema's existing conditional constructs (`if/then/else`, `oneOf` discriminators) already define the dependency rules — the assembler applies them during composition
 
-For adapter-issued credentials (EPC, title register, searches), section-level REPLACE may avoid the pruning question entirely — these issuers are authoritative for their whole subtree and re-issue complete data. For seller-attested credentials (TA6, TA7, fixtures), where data arrives incrementally, the assembler's pruning obligation is unavoidable under MERGE semantics.
+Pruning changes the composed view, not the credentials. A pruned credential remains valid, and the composer MUST record each pruned path in the provenance (§7.5), naming the credential that contributed it, with `reason: "pruned_by_discriminator"`.
 
 ---
 
@@ -9587,6 +9538,8 @@ A conflict occurs when two or more VCs claim the same path on the same entity. F
 - A seller VC also claims `energyEfficiency.certificate.currentEnergyRating = "D"`
 
 The composer must decide which value wins.
+
+**Normative status.** PDTF does not prescribe how a relying party resolves a conflict ([00 §14.1 Q1.3](./00-architecture-overview.md)). Every contributing credential stays available for inspection, and the losing credentials are recorded in the provenance (§7.5), so a verifier can apply its own policy instead. This section is the single statement of the **reference composer's default**: higher trust level first (§7.2), then the later `validFrom` (§7.3). Other sub-specs defer to it.
 
 ### 7.2 Trust Level Ordering
 
@@ -9603,7 +9556,7 @@ root_issuer > trusted_proxy > account_provider > assertion
 | `account_provider` | Identity and onboarding data issued by an accredited account provider | The platform (identity binding) |
 | `assertion` | A person's own statement, recorded against their verified identity (`UserAttestation` evidence) | The platform, issuing for sellers and buyers ([02 §3.2.1](./02-vc-data-model.md)) |
 
-**Rule:** A credential from a higher trust level always wins, regardless of timestamp.
+**Default rule:** In the reference composer, a credential from a higher trust level wins, regardless of timestamp.
 
 ### 7.3 Temporal Resolution (Same Trust Level)
 
@@ -9655,7 +9608,7 @@ VC from EPC adapter (trusted_proxy):
 
 VC from seller (assertion):
   energyEfficiency.certificate.currentEnergyRating = "D"    ← loses
-  address.postcode = "EH45 8AB"                             ← wins (authorised for address paths)
+  address.postcode = "EH45 8AB"                             ← wins (authorised by the seller's capacity, 04 §6.5; no higher-level claim)
 ```
 
 The Trust Mark's `delegation.authorised_paths` determines whether an issuer is even *permitted* to claim a given path. Claims outside an issuer's authorised paths are ignored during assembly (they can still be stored for audit, but don't contribute to composed state).
@@ -9686,7 +9639,7 @@ Every path in the composed state is annotated with its provenance — which VC c
 }
 ```
 
-The `superseded` array provides a full audit trail. For most paths, it will be empty (single source). For contested paths, it records every VC that attempted to claim that path and why it lost.
+The `superseded` array provides a full audit trail. For most paths, it will be empty (single source). For contested paths, it records every VC that attempted to claim that path and why it lost. A path removed by dependency pruning (§6.10) is recorded the same way, with `reason: "pruned_by_discriminator"`.
 
 ### 7.6 Conflict Alerting
 
@@ -9694,7 +9647,7 @@ Some conflicts should be flagged rather than silently resolved:
 
 - **Trust level conflicts** — a seller claims a different EPC rating than the EPC adapter. The adapter wins, but the discrepancy should be logged.
 - **Stale data** — a VC with `validFrom` more than N days old is superseded by a much newer VC. May indicate the old data was never updated.
-- **Multi-issuer conflicts** — two different trusted proxies claim the same path with different values. This shouldn't happen (Trust Mark `delegation.authorised_paths` should prevent overlap) but must be detected.
+- **Multi-issuer conflicts** — two different issuers at the same trust level claim the same path with different values. Overlapping authorised paths are permitted ([04 §6.4](./04-openid-federation.md)), for example competing search providers, so this is expected rather than an error; the discrepancy is surfaced, not silently resolved.
 
 These alerts feed into the diligence engine's quality assessment layer.
 
@@ -9749,7 +9702,7 @@ Entity VCs → composeV4StateFromGraph() → v4 state ──→ New internal han
 **Steps:**
 1. Identify internal consumers that can benefit from v4 state (entity-aware operations)
 2. Migrate handlers one by one, starting with lowest-risk
-3. External v3 API continues to use `composeV3StateFromGraph` indefinitely
+3. External v3 API continues to use `composeV3StateFromGraph` until v1 is retired ([00 §14.1 Q6.1–Q6.3](./00-architecture-overview.md))
 4. New API endpoints (v2 API, MCP) serve v4 state directly
 
 **Consumer migration order (suggested):**
@@ -10140,9 +10093,9 @@ For performance optimisation (future), the composer could support incremental up
 
 ## 12. Open Questions
 
-### 12.1 For LMS / Implementer Discussion
+### 12.1 For Implementer Discussion
 
-1. **Pruning semantics agreement** — Does LMS agree that discriminator changes should prune dependent branches? This changes composed state output. The alternative is to continue with REPLACE semantics and handle stale data in consumers. (Relates to D5.)
+1. **Pruning semantics agreement** — *Decided ([02 §5.7](./02-vc-data-model.md), D5):* discriminator changes prune dependent branches (§6.10).
 
 2. **Array ordering guarantee** — Should the v3-from-graph composer guarantee the same array ordering as the v3-from-claims composer? If so, what ordering convention? Insertion order is fragile.
 
@@ -10151,7 +10104,7 @@ For performance optimisation (future), the composer could support incremental up
    - Merge all properties (conflicts)
    - Array of property packs (v3 schema change)
 
-4. **Conflict visibility** — Should trust-level conflicts be visible to transaction participants? E.g., should a seller see "The EPC adapter says your energy rating is C, but you claimed D"? Or is this internal only?
+4. **Conflict visibility** — Should trust-level conflicts be visible to transaction participants? E.g., should a seller see "The EPC adapter says your energy rating is C, but you claimed D"? Or is this internal only? *Resolved by [00 Q2.2](./00-architecture-overview.md):* how a conflict is shown is a verifier and interface concern; a Level 2 composer records every losing credential in the provenance (§7.5).
 
 ### 12.2 Internal (Platform)
 
@@ -10233,7 +10186,7 @@ State assembly is a critical path. Every composition should log:
 
 | Decision | This Spec Depends On | Status |
 |----------|---------------------|--------|
-| D5 — Sparse objects + pruning | §6 (pruning algorithm), §8 (migration) | 🟡 Needs LMS consensus |
+| D5 — Sparse objects + pruning | §6 (pruning algorithm), §8 (migration) | ✅ Decided ([02 §5.7](./02-vc-data-model.md)) |
 | D10 — Dual state assembly | §2 (three composers), §8 (migration phases) | ✅ Confirmed |
 | D15 — ID-keyed collections | §10 (conversion rules), §4.4 (v4 output shape) | ✅ Confirmed |
 | D20 — Trust Mark entity:path combos | §7 (conflict resolution), §3.3 (pre-assembly filtering) | ✅ Confirmed |
@@ -10611,11 +10564,13 @@ A non-exhaustive list of discriminator patterns in the PDTF schema that the prun
 
 # 13 Reference Implementations
 
-**Version:** 0.2 (Draft)
-**Date:** 2 December 2026
+**Version:** 0.3 (Draft)
+**Date:** 8 December 2026
 **Author:** Ed Molyneux
 **Status:** Draft
 **Parent:** [00 — Architecture Overview](./00-architecture-overview.md)
+
+**Changes in v0.3:** The reference libraries move to `vc+jwt` for issuing and verifying, with Data Integrity as the optional addition (§3). Stage 4 authorises assertions by relationship.
 
 ---
 
@@ -10642,7 +10597,7 @@ The PDTF 2.0 specification suite defines a trust architecture built on W3C Verif
 The reference implementations serve four goals:
 
 1. **Proof of correctness.** Every sub-spec is validated by running code. If a design cannot be implemented cleanly, the spec is wrong — not the code.
-2. **Implementer acceleration.** LMS providers, conveyancing platforms, and data aggregators can integrate `@pdtf` packages directly rather than building from scratch.
+2. **Implementer acceleration.** Data hubs, conveyancing platforms, and data aggregators can integrate `@pdtf` packages directly rather than building from scratch.
 3. **Interoperability baseline.** The test vectors and validation suites define the canonical behaviour all implementations must match.
 4. **Living documentation.** The TypeScript types serve as machine-readable documentation of the data model, complementing the prose specifications.
 
@@ -10714,7 +10669,7 @@ The validator executes a sequential pipeline. Each stage can short-circuit on fa
 ```
 
 :::note[Current implementation state]
-The pipeline below describes what `@pdtf/vc-validator` implements today: Data Integrity (`eddsa-jcs-2022`) and Bitstring Status List. The securing mechanism is stated once, in [02 §2.4](./02-vc-data-model.md): an enveloping JOSE signature (`vc+jwt`), provisional pending consultation [Q20](/consultation/#q20-credential-format--securing-mechanism). Data Integrity remains a permitted alternative ([02 §9.1](./02-vc-data-model.md)), so the current pipeline stays valid; `vc+jwt` verification is still to be added. The revocation mechanism is stated in [14 §1](./14-credential-revocation.md).
+The pipeline below describes what `@pdtf/vc-validator` implements today: Data Integrity (`eddsa-jcs-2022`) and Bitstring Status List. The securing mechanism is stated once, in [02 §2.4](./02-vc-data-model.md): an enveloping JOSE signature (`vc+jwt`), provisional pending consultation [Q20](/consultation/#q20-credential-format--securing-mechanism). Issuers MUST issue `vc+jwt` and MAY add Data Integrity alongside ([02 §9.1](./02-vc-data-model.md)). The libraries therefore move to `vc+jwt` for issuing and verifying, and keep the Data Integrity pipeline below as the optional addition; `vc+jwt` support is still to be built. The revocation mechanism is stated in [14 §1](./14-credential-revocation.md).
 :::
 
 **Stage 1 — Structure Validation.** Validates the VC JSON against W3C VC Data Model 2.0 structure and PDTF-specific requirements: `@context` includes the PDTF context URL, `type` includes a recognised PDTF credential type, `credentialSubject` conforms to the entity schema, and, for a credential secured by Data Integrity, `proof` is present with a supported cryptosuite. A credential secured as `vc+jwt` carries no `proof` ([02 §9](./02-vc-data-model.md)).
@@ -10723,7 +10678,7 @@ The pipeline below describes what `@pdtf/vc-validator` implements today: Data In
 
 **Stage 3 — Signature Verification.** Canonicalises the credential using JCS (RFC 8785), then verifies the `eddsa-jcs-2022` proof against the resolved public key.
 
-**Stage 4 — Federation Lookup.** Resolves the issuer's trust chain via OpenID Federation to the PDTF Trust Anchor, verifies the `pdtf-verified-issuer` Trust Mark, and confirms its `delegation.authorised_paths` covers the specific `entity:path` combination claimed by the credential. When verifying a credential issued by or about an Organisation with a `did:key` identifier, the validator MUST consult the relevant `account-provider` Trust Mark's `delegation.managed_organisations` document to confirm the `did:key` is managed by a trusted provider.
+**Stage 4 — Federation Lookup.** Resolves the issuer's trust chain via OpenID Federation to the PDTF Trust Anchor, verifies the `pdtf-verified-issuer` Trust Mark, and confirms its `delegation.authorised_paths` covers the specific `entity:path` combination claimed by the credential. An `assertion`-level credential is checked instead against the attesting person's relationship to the subject ([04 §6.5](./04-openid-federation.md)). When verifying a credential issued by or about an Organisation with a `did:key` identifier, the validator MUST consult the relevant `account-provider` Trust Mark's `delegation.managed_organisations` document to confirm the `did:key` is managed by a trusted provider.
 
 **Stage 5 — Expiry Check.** Validates `validFrom` ≤ now ≤ `validUntil` (if present). Configurable clock skew tolerance (default: 60 seconds).
 
@@ -11516,11 +11471,13 @@ Anticipated but out of scope for initial release:
 
 # 14 Credential Revocation
 
-**Version:** 0.3 (Draft)
-**Date:** 5 December 2026
+**Version:** 0.4 (Draft)
+**Date:** 8 December 2026
 **Author:** Ed Molyneux
 **Status:** Draft
 **Parent:** [00 — Architecture Overview](./00-architecture-overview.md)
+
+**Changes in v0.4:** §13 bounds the grace for property-data credentials when a status list is unavailable: up to 24 hours on a cached list, recorded, then reject (D18.5). §1 distinguishes revoking a replaced credential from pruning. Stale references to consent credentials removed.
 
 **Changes in v0.3:** The full credential example in §3 used a credential type, subject identifier and path that the framework does not define. It is now a `PropertyCredential` about a UPRN, with `id` and `credentialSchema`. No normative change.
 
@@ -11560,7 +11517,7 @@ Credential revocation is the mechanism by which an issuer declares that a creden
 
 **Mandate withdrawal.** A seller may change conveyancer mid-transaction, or revoke a conveyancer's authority to act on their behalf. The representation credential linking conveyancer to seller MUST be revocable independently of the transaction lifecycle.
 
-**Data superseded.** Property data changes over time. A new EPC is issued, a local authority search is refreshed, a lease is varied. When the underlying data changes, the credential wrapping the old data MUST be revoked so verifiers fetch the current version.
+**Data superseded.** Property data changes over time. A new EPC is issued, a local authority search is refreshed, a lease is varied. When an issuer replaces its own credential with a newer one covering the same data, it MUST revoke the old one, so verifiers do not rely on it. This is distinct from pruning in state assembly, where another credential makes earlier data inapplicable: the earlier credential remains valid and is not revoked, because it still records accurately what was asserted at the time ([02 §5.5](./02-vc-data-model.md)).
 
 **Account disabled.** If a user's account is suspended or terminated — for fraud, compliance reasons, or at the user's request — all credentials asserting that user's identity or roles MUST be revocable.
 
@@ -11595,7 +11552,7 @@ The Bitstring and Token Status Lists are the same design, a compressed bitstring
 ## 2. W3C Bitstring Status List
 
 :::note[PDTF's status mechanism]
-The W3C Bitstring Status List ([W3C Recommendation, 15 May 2025](https://www.w3.org/TR/vc-bitstring-status-list/)) is PDTF's status mechanism (D18). Each status list credential is secured as `vc+jwt` like any other PDTF credential, or with a Data Integrity proof ([02 §9](./02-vc-data-model.md)).
+The W3C Bitstring Status List ([W3C Recommendation, 15 May 2025](https://www.w3.org/TR/vc-bitstring-status-list/)) is PDTF's status mechanism (D18). Each status list credential is secured as `vc+jwt` like any other PDTF credential, and MAY also carry a Data Integrity proof ([02 §9](./02-vc-data-model.md)).
 :::
 
 ### Overview
@@ -12203,9 +12160,9 @@ User DID credentials bind a user's identity to their DID. They are revoked when 
    ┌───┴───────────────────────────────────────────┐
    │ This includes:                                 │
    │ - User identity credential                     │
-   │ - Any ownership credentials                    │
-   │ - Any representation credentials               │
-   │ - Any consent credentials granted by this user │
+   │ - Any SellerCapacity credentials               │
+   │ - Any Representation credentials it issued     │
+   │ - Any Offer or Gift credentials                │
    └───┬───────────────────────────────────────────┘
        │
 3. Revoke all credentials (see §10 Batch Revocation)
@@ -12304,7 +12261,7 @@ Suspension is appropriate when the invalidation may be temporary:
 
 **Pending investigation.** A fraud report has been filed but not yet confirmed. Suspending the credential prevents its use during investigation while allowing reinstatement if the report is unfounded.
 
-**Temporary access hold.** A lender requests a temporary freeze on consent credentials while reviewing a case.
+**Temporary access hold.** A lender's TransactionRole credential is held while a case is reviewed.
 
 **Disputed ownership.** An ownership claim is challenged but not yet resolved. Suspension prevents the credential from being relied upon without permanently revoking it.
 
@@ -12641,14 +12598,16 @@ PDTF 2.0 mandates **fail closed** for high-stakes credentials:
 | SellerCapacityCredential | **REJECT** | Cannot risk accepting revoked ownership |
 | RepresentationCredential | **REJECT** | Cannot risk accepting revoked mandate |
 | OfferCredential, GiftCredential, TransactionRoleCredential | **REJECT** | Cannot risk accepting a revoked role |
-| Property data VCs | **WARN + ACCEPT** (configurable) | Lower risk; data may still be valid |
+| Property data VCs | **ACCEPT within the grace period, then REJECT** | Lower risk than a relationship, but an unbounded fallback would leave no path from a revocation to the relying party (D18.5) |
 | User DID credential | **REJECT** | Cannot verify identity without status |
 
 Verifiers SHOULD:
-- Use cached status lists as fallback (if within an extended grace period)
+- Use cached status lists as fallback, within the grace period below
 - Retry with exponential backoff before failing
 - Log all status check failures for audit
 - Alert operators when status list endpoints become unreachable
+
+**Grace period for property data.** When a property-data credential's status list cannot be fetched, a verifier MAY rely on the last status list it validated for that credential for up to **24 hours** after that list was fetched. It MUST record that the credential was accepted on a cached status and when that list was fetched, so the acceptance can be shown in the provenance ([07 §7.5](./07-state-assembly.md)). After 24 hours, or if it holds no validated list, it MUST exclude the credential, as for a relationship credential. A verifier MAY set a shorter period. The 24-hour bound is a working value, to be revisited with evidence from the proof of concept.
 
 ### Denial of Service
 
@@ -12806,6 +12765,7 @@ PDTF v1/v3 does not have credential revocation (claims are asserted through OIDC
 | D18.2 | Fail-closed for relationship credentials (SellerCapacity, Offer, Gift, Representation, TransactionRole, PropertyTitleLink) | Risk of accepting revoked credentials in property transactions too high | 2026-03-24 |
 | D18.3 | Indices never reused | Prevents confusion and replay attacks | 2026-03-24 |
 | D18.4 | 5-minute cache TTL recommended | Balance between freshness and efficiency | 2026-03-24 |
+| D18.5 | Bounded grace for property-data credentials: a cached status list for at most 24 hours, recorded, then reject | An unbounded fallback breaks the path from an issuer's revocation to the relying party | 2026-12-08 |
 
 ---
 
@@ -12866,11 +12826,13 @@ description: "PDTF 2.0 conformance levels, test vectors, and interop protocols."
 
 # 15 Conformance Testing
 
-**Version:** 0.3 (Draft)
-**Date:** 5 December 2026
+**Version:** 0.4 (Draft)
+**Date:** 8 December 2026
 **Author:** Ed Molyneux
 
 **Parent:** [00 — Architecture Overview](./00-architecture-overview.md)
+
+**Changes in v0.4:** Level 2 records every credential that loses a conflict in the provenance. Once `vc+jwt` vectors are published, a Level 1 claim requires them.
 
 **Changes in v0.3:** Test vectors name the requirements they exercise, by identifier (new §2.2; test categories move to §2.3). Links are written repository-relative.
 
@@ -12892,7 +12854,7 @@ To claim Level 1, an implementation MUST correctly process all Level 1 test vect
 - OpenID Federation trust resolution and Trust Mark `delegation` authorisation checks
 
 :::caution[Provisional: consultation Q20]
-The securing and status mechanisms are provisional ([02 §2.4](./02-vc-data-model.md), consultation Q20), so the Level 1 vectors follow them. The current reference libraries implement Data Integrity (`eddsa-jcs-2022`), a permitted alternative ([02 §9.1](./02-vc-data-model.md)), and Bitstring Status List. The suite carries vectors for both securing forms, tagged `representation: "vc+jwt"` or `representation: "data-integrity"`. Until `vc+jwt` vectors are published, an implementation MAY claim Level 1 against the Data Integrity vectors, provided it states which representation it was tested with.
+The securing and status mechanisms are provisional ([02 §2.4](./02-vc-data-model.md), consultation Q20), so the Level 1 vectors follow them. Issuers MUST issue `vc+jwt`; Data Integrity (`eddsa-jcs-2022`) MAY be added alongside ([02 §9.1](./02-vc-data-model.md)). The current reference libraries implement only Data Integrity, with Bitstring Status List. The suite carries vectors for both securing forms, tagged `representation: "vc+jwt"` or `representation: "data-integrity"`. Until `vc+jwt` vectors are published, an implementation MAY claim Level 1 against the Data Integrity vectors, provided it states which representation it was tested with. Once they are, a Level 1 claim requires the `vc+jwt` vectors.
 :::
 
 ### Level 2: Entity State Assembly
@@ -12902,7 +12864,7 @@ To claim Level 2, an implementation MUST pass Level 1, plus all Level 2 test vec
 - Deep merge semantics
 - Schema-driven dependency pruning (e.g. stripping stale branches when discriminators change)
 - Overlapping credentials across multiple issuers
-- Conflict surfacing
+- Conflict recording: every credential that loses a conflict is retained in the provenance ([07 §7.5](./07-state-assembly.md))
 
 ### Level 3: Dual-State Extraction
 Required for platforms that bridge PDTF 2.0 verifiable credentials to legacy PDTF v1/v3 JSON structures.
@@ -12995,11 +12957,13 @@ The interop protocol requires:
 
 # 16 Framework Ontology
 
-**Version:** 0.1 (Draft)
-**Date:** 5 December 2026
+**Version:** 0.2 (Draft)
+**Date:** 8 December 2026
 **Author:** Ed Molyneux
 **Status:** Draft proposal. Nothing in it is published or implemented
 **Parent:** [00 — Architecture Overview](./00-architecture-overview.md)
+
+**Changes in v0.2:** §9 states that a person's own statements are authorised by their relationship credential (04 §6.5).
 
 ---
 
@@ -13374,6 +13338,8 @@ The first four fit ODRL without a new mechanism. Refresh and reliance are less s
 Who may assert what is stated in two places today, in two forms.
 
 **Data about assets** is authorised by Trust Mark. A `pdtf-verified-issuer` mark carries `delegation.authorised_paths`, the entity types and paths the issuer may populate, and a trust level ([04 §5, §6, §8](./04-openid-federation.md)). This is already machine-readable and signed, and needs no further formalising. The ontology gives its parts names: an authorisation relates an issuer, an entity type, a set of paths and a trust level.
+
+**A person's own statements** (the `assertion` level) are authorised by that person's relationship to the subject, as [04 §6.5](./04-openid-federation.md) states: a seller's SellerCapacity entitles statements about the property and titles being sold.
 
 **Relationships** are authorised by rule, in prose. Each credential type's section states who issues it.
 

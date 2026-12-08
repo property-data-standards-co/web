@@ -27,7 +27,7 @@ When a relying party needs property data, they do not make a traditional REST AP
 
 1. **Presentation Definition:** The relying party creates a Presentation Definition (using the W3C Presentation Exchange spec) declaring exactly what they need.
    *Example: "I need the `TitleCredential` for `urn:pdtf:titleNumber:ABC12345` and the `PropertyCredential` carrying `energyEfficiency` for `urn:pdtf:uprn:100023456789`."*
-2. **Authorisation Request:** The relying party sends this request to the holder (e.g., the seller's conveyancer or a data hub like NPTN).
+2. **Authorisation Request:** The relying party sends this request to the holder (e.g., the seller's conveyancer or a data hub).
 3. **Presentation Evaluation:** The holder checks if they possess the requested credentials.
 4. **Access Control (The Graph):** The holder checks if the relying party is authorised to receive them. In PDTF 2.0, this is evaluated by traversing the entity graph. Does the relying party hold a `Representation`, `TransactionRole` or `Offer` credential that authorises this access?
 5. **Presentation Submission:** The holder packages the requested credentials into a Verifiable Presentation, signs it with their own DID, and returns it.
@@ -49,7 +49,7 @@ The lender has received cryptographically verifiable data straight from the prim
 
 ## 2. Multi-Hub Sync and Encrypted Pools
 
-In reality, property data isn't held by a single party. It is aggregated across multiple hubs (the agent's CRM, the conveyancer's CMS, a data hub like LMS).
+In reality, property data isn't held by a single party. It is aggregated across multiple hubs (the agent's CRM, the conveyancer's case management system, a data hub).
 
 To prevent fragmented data silos, PDTF 2.0 supports **Encrypted VC Replication**.
 

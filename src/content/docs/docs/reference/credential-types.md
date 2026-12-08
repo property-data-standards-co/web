@@ -16,10 +16,10 @@ PDTF 2.0 uses the W3C Verifiable Credentials v2.0 data model. Every credential M
 - `credentialSchema` (the JSON Schema the subject conforms to)
 - `credentialStatus` (a Bitstring Status List entry)
 
-`@context` is required because it carries each field's meaning ([02 §10](/specs/02-vc-data-model/#10-json-ld-context--semantic-grounding)). `proof` appears only under the Data Integrity alternative.
+`@context` is required because it carries each field's meaning ([02 §10](/specs/02-vc-data-model/#10-json-ld-context--semantic-grounding)). `proof` appears only when the optional Data Integrity addition is used.
 
 :::note[Provisional]
-The spec's provisional securing mechanism is `vc+jwt`; Data Integrity (`DataIntegrityProof`, `eddsa-jcs-2022`) is a permitted alternative, and it is what the current libraries implement. See [02 §2.4](/specs/02-vc-data-model/#24-credential-format--securing-mechanism) (consultation [Q20](/consultation/#q20-credential-format--securing-mechanism)).
+The spec's provisional securing mechanism is `vc+jwt`; Data Integrity (`DataIntegrityProof`, `eddsa-jcs-2022`) is an optional addition alongside it, and it is what the current libraries implement. See [02 §2.4](/specs/02-vc-data-model/#24-credential-format--securing-mechanism) (consultation [Q20](/consultation/#q20-credential-format--securing-mechanism)).
 :::
 
 PDTF credentials use a single `credentialSubject`, never an array.
@@ -43,7 +43,7 @@ When a person asserts something through a platform (a BASPI answer, an offer, an
 
 ## Common envelope
 
-The envelope below carries an embedded Data Integrity `proof`, the permitted alternative that the current libraries implement. Under `vc+jwt`, the provisional securing mechanism, the same document without `proof` is the payload of a JWS ([02 §9](/specs/02-vc-data-model/#9-securing-mechanism)).
+The envelope below carries an embedded Data Integrity `proof`, the optional addition that the current libraries implement. Under `vc+jwt`, the provisional securing mechanism, the same document without `proof` is the payload of a JWS ([02 §9](/specs/02-vc-data-model/#9-securing-mechanism)).
 
 ```json
 {
@@ -408,7 +408,7 @@ The status mechanism is stated in [14 §1–2](/specs/14-credential-revocation/#
 
 ## Proof format
 
-Under `vc+jwt`, the provisional securing mechanism, the credential is the payload of a JWS (`typ: vc+jwt`, `alg` `EdDSA` or `ES256`, `kid` a DID URL under the issuer's `assertionMethod`) and has no embedded `proof`. The Data Integrity alternative, which the current libraries implement, uses:
+Under `vc+jwt`, the provisional securing mechanism, the credential is the payload of a JWS (`typ: vc+jwt`, `alg` `EdDSA` or `ES256`, `kid` a DID URL under the issuer's `assertionMethod`) and has no embedded `proof`. The optional Data Integrity addition, which the current libraries implement, uses:
 
 - `type`: `DataIntegrityProof`
 - `cryptosuite`: `eddsa-jcs-2022`
@@ -437,5 +437,5 @@ A validator should check:
 2. `credentialSubject.id` format matches the declared credential type.
 3. Signature (JWS or Data Integrity proof) verifies against the issuer's DID document.
 4. Credential is not revoked or suspended.
-5. Issuer is authorised for the asserted entity:path combinations through OpenID Federation (Trust Mark `delegation.authorised_paths`). If trust resolution fails, the credential is excluded.
+5. Issuer is authorised for the asserted entity:path combinations through OpenID Federation (Trust Mark `delegation.authorised_paths`). If trust resolution fails, the credential is excluded. A credential recording a person's own statement (`UserAttestation` evidence) is the exception: it is authorised by the person's relationship credential on the transaction, not by a path list ([04 §6.5](/specs/04-openid-federation/#65-authorisation-of-an-assertion)).
 6. Sparse payload paths are valid against the corresponding entity schema.

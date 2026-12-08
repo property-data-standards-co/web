@@ -241,7 +241,8 @@ Suspension is **not** appropriate for permanent invalidation — use revocation.
 | Normal status list fetch | `Cache-Control` from server (typically 5 min) |
 | High-sensitivity credentials (ownership, representation) | shorter TTL recommended, e.g. 60s |
 | On verification failure | bypass cache, re-fetch once |
-| Origin unreachable | serve stale for up to 60s, then fail |
+| Origin unreachable: relationship credentials (SellerCapacity, Representation, Offer, Gift, TransactionRole) | fail |
+| Origin unreachable: property-data credentials | rely on the last validated list for up to 24 hours, record that in the provenance, then fail ([14 §13](/specs/14-credential-revocation/#13-security-considerations)) |
 
 Verifiers SHOULD store the ETag alongside each cached status list and use `If-None-Match` on subsequent requests.
 

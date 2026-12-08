@@ -17,7 +17,7 @@ Every participant in the federation publishes a **federation entity statement** 
 Trust Anchor (propdata.org.uk)
   └─ Subordinate: PDTF HMLR Adapter
   └─ Subordinate: PDTF EPC Adapter
-  └─ Subordinate: LMS Title Adapter
+  └─ Subordinate: Title Adapter (another operator)
 ```
 
 Each link in the chain is a signed JWT. A verifier walks the chain from bottom to top, checking signatures at each step. If the chain terminates at a Trust Anchor the verifier recognises, the entity is trusted.
@@ -110,7 +110,7 @@ When a verifier receives a credential, the trust check follows this sequence:
 2. **Build the trust chain** — follow the chain of subordinate statements up to the Trust Anchor
 3. **Validate signatures** — every statement in the chain must be properly signed
 4. **Check the Trust Mark** — find the relevant trust mark for the credential type
-5. **Verify path authorisation** — confirm the trust mark's `delegation.authorised_paths` cover the credential's data paths
+5. **Verify path authorisation** — confirm the trust mark's `delegation.authorised_paths` cover the credential's data paths. A credential recording a person's own statement (`UserAttestation` evidence) is the exception: it is authorised by the person's relationship credential on the transaction, not by a path list ([04 §6.5](/specs/04-openid-federation/#65-authorisation-of-an-assertion)).
 6. **Check status** — ensure the trust mark hasn't expired or been revoked
 
 If trust resolution fails, the credential is excluded; there is no fallback trust level.

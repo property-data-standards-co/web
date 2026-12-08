@@ -15,8 +15,8 @@ The result: property data that is independently verifiable, portable between sys
 |--------|-------------------|-----------|
 | **Data model** | Monolithic `pdtf-transaction.json` (~4,000 paths) | Entity graph: 10 distinct entities |
 | **Claims** | OpenID Connect verified claims with pathKey:value REPLACE semantics | W3C Verifiable Credentials with sparse objects |
-| **Identity** | Firebase Auth UIDs, no universal identifiers | DIDs: `did:key` (users), `did:web` (transactions, adapters) |
-| **Entity identifiers** | Internal Firestore document IDs | URNs: `urn:pdtf:titleNumber:{value}`, `urn:pdtf:uprn:{value}` |
+| **Identity** | Platform account identifiers, no universal identifiers | DIDs: `did:key` (users), `did:web` (transactions, adapters) |
+| **Entity identifiers** | Internal database document IDs | URNs: `urn:pdtf:titleNumber:{value}`, `urn:pdtf:uprn:{value}` |
 | **Verification** | Trust the platform serving the data | Cryptographic proof — verify the signature, not the intermediary |
 | **Provenance** | OIDC-derived evidence schema (deeply nested) | Simpler evidence model reflecting actual usage patterns |
 | **Access control** | Platform-enforced role checks | Per-credential `termsOfUse` + participation credential presentation |
@@ -61,7 +61,7 @@ Every entity in the graph is wrapped in a W3C Verifiable Credential. A credentia
 - **Terms of use** — confidentiality and access restrictions
 - **Status** — a revocation endpoint for checking whether the credential is still valid
 
-The credential model follows the W3C Verifiable Credentials Data Model v2.0 in JSON-LD, so each field's meaning travels with the credential through its `@context`. Credentials are secured as **`vc+jwt`**, an enveloping JOSE signature, with Data Integrity as a permitted alternative. That choice is provisional and stated in [Sub-spec 02 §2.4](/specs/02-vc-data-model/#24-credential-format--securing-mechanism) (consultation [Q20](/consultation/#q20-credential-format--securing-mechanism)). The current reference libraries implement the Data Integrity alternative (`eddsa-jcs-2022`).
+The credential model follows the W3C Verifiable Credentials Data Model v2.0 in JSON-LD, so each field's meaning travels with the credential through its `@context`. Credentials are secured as **`vc+jwt`**, an enveloping JOSE signature, which every issuer MUST produce, with Data Integrity as an optional addition alongside it. That choice is provisional and stated in [Sub-spec 02 §2.4](/specs/02-vc-data-model/#24-credential-format--securing-mechanism) (consultation [Q20](/consultation/#q20-credential-format--securing-mechanism)). The current reference libraries implement the optional Data Integrity addition (`eddsa-jcs-2022`).
 
 The PDTF schemas are proposed for PDTF's entities, not required: work is under way to map them to existing and proposed ontologies, and claims built to other schemas grounded in the same way can be accepted and processed ([Sub-spec 01 §2.4](/specs/01-entity-graph/#24-proposed-not-exclusive-schema-neutrality), [Q21](/consultation/#q21-semantic-grounding--schema-neutrality)). Credentials in other formats, such as a mobile driving licence, are first-class evidence in their own formats ([Q22](/consultation/#q22-other-credential-formats--multi-format-wallets)).
 

@@ -78,7 +78,7 @@ Not all issuers are equal. PDTF 2.0 recognises four trust levels, defined in [Su
 |-------|------------|-------------|---------|
 | **Root issuer** | `root_issuer` | The original source of the data | HM Land Registry, the EPC Register |
 | **Trusted proxy** | `trusted_proxy` | An intermediary that issues on behalf of a root source | An adapter that re-signs data sourced from a root issuer |
-| **Account provider** | `account_provider` | A platform accredited to verify people's identity and issue their DIDs | The reference platform, LMS |
+| **Account provider** | `account_provider` | A platform accredited to verify people's identity and issue their DIDs | Platforms that manage accounts for people and firms |
 | **Assertion** | `assertion` | A human stating something as true, bound to their verified identity | A seller answering the Law Society TA6 property information form |
 
 What a regulated conveyancing firm is authorised to do comes from its `regulated-conveyancer` trust mark ([Property Trust Marks](/trust-marks/)), not from a separate trust level.

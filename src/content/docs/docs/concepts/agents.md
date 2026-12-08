@@ -63,7 +63,8 @@ How access is enforced, graph-based or against a hub ACL, is open for consultati
 The MCP server doesn't just return a raw pile of credentials. It runs the `@pdtf/core` `composeV4StateFromGraph` algorithm:
 - It fetches the `Property`, `Title`, and `Transaction` credentials.
 - It verifies their signatures and OpenID Federation trust marks.
-- It resolves any conflicting claims (e.g., two different EPC ratings) based on issuance time and trust level.
+- It resolves any conflicting claims (e.g., two different EPC ratings) with the reference composer's default, higher trust level first and then the later `validFrom`, and records the losing credential in the provenance.
+- It applies dependency pruning, so details the schema makes irrelevant (heating details once the heating type is "None") drop out of the composed state.
 - It returns a clean, fully assembled JSON object representing the canonical state of the property.
 
 **4. Agentic Action:**

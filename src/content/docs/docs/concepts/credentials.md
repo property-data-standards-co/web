@@ -86,7 +86,7 @@ Every PDTF credential carries:
 - the issuer's signature: under `vc+jwt`, a JWS whose payload is the credential document
 
 :::note[Provisional]
-The spec's provisional securing mechanism is `vc+jwt`, stated in [02 §2.4](/specs/02-vc-data-model/#24-credential-format--securing-mechanism) (consultation [Q20](/consultation/#q20-credential-format--securing-mechanism)). The current libraries implement the Data Integrity alternative: an embedded `proof` with `eddsa-jcs-2022`.
+The spec's provisional securing mechanism is `vc+jwt`, stated in [02 §2.4](/specs/02-vc-data-model/#24-credential-format--securing-mechanism) (consultation [Q20](/consultation/#q20-credential-format--securing-mechanism)). The current libraries implement the optional Data Integrity addition: an embedded `proof` with `eddsa-jcs-2022`.
 :::
 
 That gives two essential checks:
@@ -111,6 +111,6 @@ For participants who don't have a mobile wallet app, PDTF supports **custodial c
 
 ## Why this matters
 
-PDTF 2.0 credentials turn property data into something that can move safely between platforms, APIs, and agents without losing provenance. A verifier no longer needs to trust the platform, LMS, or any other intermediary just because they served the JSON. It verifies the credential itself, checks the issuer's [federation trust mark](/docs/concepts/openid-federation/), and decides on that basis.
+PDTF 2.0 credentials turn property data into something that can move safely between platforms, APIs, and agents without losing provenance. A verifier no longer needs to trust the platform, a data hub, or any other intermediary just because they served the JSON. It verifies the credential itself, checks the issuer's [federation trust mark](/docs/concepts/openid-federation/), and decides on that basis.
 
 That is the core trust shift in PDTF 2.0: **make trust portable, by verifying the credential itself**.

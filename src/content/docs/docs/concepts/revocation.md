@@ -89,7 +89,7 @@ That means revocation can be checked using stable references.
 
 ## Caching and freshness
 
-Status lists are cacheable, but only with short TTLs. PDTF expects verifiers to cache them briefly and refresh regularly, especially for sensitive checks like representation or consent.
+Status lists are cacheable, but only with short TTLs. PDTF expects verifiers to cache them briefly and refresh regularly, especially for sensitive checks like SellerCapacity or Representation.
 
 This balances performance with the need to reflect changes quickly.
 

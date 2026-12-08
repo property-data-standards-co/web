@@ -4,11 +4,13 @@ description: "PDTF 2.0 specification document."
 ---
 
 
-**Version:** 0.4 (Draft)
-**Date:** 5 December 2026
+**Version:** 0.5 (Draft)
+**Date:** 8 December 2026
 **Author:** Ed Molyneux
 **Status:** Draft
 **Parent:** [00 — Architecture Overview](/specs/00-architecture-overview/)
+
+**Changes in v0.5:** Vendor names removed from D35 and §4.2.1. Identity-credential verification refers to the federation trust chain rather than a "Federated Registry". Data Integrity is described as an optional addition to `vc+jwt`.
 
 **Changes in v0.4:** Two links to a sub-spec 12 file that does not exist are replaced with a plain reference to the planned sub-spec. No normative change.
 
@@ -16,7 +18,7 @@ description: "PDTF 2.0 specification document."
 
 ## 1. Purpose
 
-This sub-specification defines the decentralised identifier (DID) system and URN naming scheme used throughout PDTF 2.0. It replaces the opaque platform-specific identifiers (Firebase Auth UIDs, Firestore document IDs) of PDTF v1 with cryptographically verifiable, standards-based identifiers that enable:
+This sub-specification defines the decentralised identifier (DID) system and URN naming scheme used throughout PDTF 2.0. It replaces the opaque platform-specific identifiers (platform account identifiers, internal database document IDs) of PDTF v1 with cryptographically verifiable, standards-based identifiers that enable:
 
 - **Portable identity** — a person's DID works across any PDTF-compliant platform, not just the one that created their account.
 - **Verifiable provenance** — every Verifiable Credential links back to an issuer DID whose keys can be independently resolved and verified.
@@ -61,7 +63,7 @@ It does **not** cover:
 |----|----------|-----------|
 | **D7** | `did:key` for Persons; `did:key` or `did:web` for Organisations; `did:web` for Transactions and Trusted Adapters | Persons need zero-infrastructure identifiers derived from their signing keys. Organisations may use provider-managed `did:key` (the common case — issued by their case management platform) or self-hosted `did:web` (for firms wanting direct control). Transactions and adapters need discoverable service endpoints that `did:web` provides. |
 | **D23** | `urn:pdtf:unregisteredTitle:{uuid}` for unregistered titles | Unregistered land has no HMLR title number. A PDTF-minted UUID provides a stable identifier until first registration completes. **Open:** confirm UUID version and whether the URN should survive first registration. |
-| **D35** | `did:key` (provider-managed) or `did:web` (self-hosted) for Organisations | Most organisations will use provider-managed `did:key` identifiers issued by their account provider (e.g. LMS). The provider verifies the organisation's identity and regulatory status. Self-hosted `did:web` at the firm's domain is available for firms wanting direct control. |
+| **D35** | `did:key` (provider-managed) or `did:web` (self-hosted) for Organisations | Most organisations will use provider-managed `did:key` identifiers issued by their account provider. The provider verifies the organisation's identity and regulatory status. Self-hosted `did:web` at the firm's domain is available for firms wanting direct control. |
 
 ---
 
@@ -359,7 +361,7 @@ Organisations may use either `did:key` (provider-managed) or `did:web` (self-hos
 
 #### 4.2.1 Organisation DID Document — Provider-Managed (did:key)
 
-For a conveyancer firm `Smith & Jones LLP` managed by LMS, the Organisation receives a `did:key` identifier. Like Person `did:key` documents, the DID document is implicit — deterministically derived from the key with no hosting required:
+For a conveyancer firm `Smith & Jones LLP` managed by its account provider, the Organisation receives a `did:key` identifier. Like Person `did:key` documents, the DID document is implicit — deterministically derived from the key with no hosting required:
 
 ```json
 {
@@ -389,7 +391,7 @@ For a conveyancer firm `Smith & Jones LLP` managed by LMS, the Organisation rece
 **Key points:**
 
 - No service endpoints — the Organisation's regulatory registrations and contact details live in the entity graph (Organisation entity), not in the DID document.
-- The account provider (e.g. LMS) manages the key material on behalf of the Organisation.
+- The account provider manages the key material on behalf of the Organisation.
 - Verifiers trace this `did:key` back to a trusted provider via the `account-provider` Trust Mark's `delegation.managed_organisations` document.
 - The Organisation's identity (SRA number, Companies House registration) is verified by the account provider before the DID is issued.
 
@@ -621,8 +623,8 @@ DID documents assign keys to specific verification relationships, which determin
 
 ### 5.3 Proof Cryptosuite
 
-:::note[Data Integrity: a permitted alternative]
-The securing mechanism is stated once, in [02 §2.4](/specs/02-vc-data-model/): an enveloping JOSE signature (`vc+jwt`), provisional pending consultation [Q20](/consultation/#q20-credential-format--securing-mechanism). Data Integrity, described below, is a permitted alternative ([02 §9.1](/specs/02-vc-data-model/)) and the form the current reference libraries implement. Under `vc+jwt` the JWS header `kid` MUST likewise be a DID URL that references a key listed under the issuer's `assertionMethod`.
+:::note[Data Integrity: an optional addition]
+The securing mechanism is stated once, in [02 §2.4](/specs/02-vc-data-model/): an enveloping JOSE signature (`vc+jwt`), provisional pending consultation [Q20](/consultation/#q20-credential-format--securing-mechanism). Issuers MUST issue `vc+jwt`. Data Integrity, described below, MAY be added alongside it ([02 §9.1](/specs/02-vc-data-model/)) and is the form the current reference libraries implement. Under `vc+jwt` the JWS header `kid` MUST likewise be a DID URL that references a key listed under the issuer's `assertionMethod`.
 :::
 
 In the Data Integrity representation, Verifiable Credentials in PDTF 2.0 use the `eddsa-jcs-2022` cryptosuite:
@@ -1016,7 +1018,7 @@ This means that even if an attacker compromises a domain and serves a fraudulent
 |-------------|-------------|---------------------|
 | Person | Device keychain (iOS Keychain, Android Keystore) | Encrypted at rest, biometric-gated access |
 | Organisation (`did:key`, provider-managed) | Provider's KMS infrastructure | Provider is responsible for key security |
-| Organisation (`did:web`, self-hosted) | HSM or cloud KMS (AWS KMS, Google Cloud KMS) | FIPS 140-2 Level 2+ |
+| Organisation (`did:web`, self-hosted) | HSM or HSM-backed cloud key management service | FIPS 140-2 Level 2+ |
 | Transaction | Platform KMS | Platform's standard key management |
 | Trusted Adapter | HSM | FIPS 140-2 Level 2+ (adapters are high-value targets) |
 
@@ -1049,7 +1051,7 @@ Unregistered land (land not registered at HMLR) has no title number. PDTF needs 
 
 **Status:** Decided (`did:key` provider-managed as default, `did:web` self-hosted as option)
 
-**Decision:** Most organisations will use provider-managed `did:key` identifiers issued by their account provider (e.g. LMS). The account provider verifies the organisation's identity and regulatory status before issuing the DID, and lists it in their `managedOrganisations` registry. Self-hosted `did:web` at the firm's domain is available for firms wanting direct control, but adoption is expected to be gradual.
+**Decision:** Most organisations will use provider-managed `did:key` identifiers issued by their account provider. The account provider verifies the organisation's identity and regulatory status before issuing the DID, and lists it in their `managedOrganisations` registry. Self-hosted `did:web` at the firm's domain is available for firms wanting direct control, but adoption is expected to be gradual.
 
 **Remaining questions:**
 
@@ -1079,11 +1081,11 @@ If `did:web` is superseded by a more secure method (e.g., `did:webvh` with verif
 
 The person's identity verification credential is bound to their `did:key` via `credentialSubject.id`. When they enter a new transaction, the platform proves DID control on their behalf (signing a challenge with the platform-managed key) and presents the identity credential. The receiving firm verifies:
 
-1. **Credential signature** — valid, signed by an issuer in the Federated Registry
+1. **Credential signature** — valid, signed by an issuer whose trust chain resolves in the federation ([04](/specs/04-openid-federation/))
 2. **DID binding** — `credentialSubject.id` matches the DID presenting the credential
 3. **Proof of control** — the presenter signed the challenge with the private key corresponding to the DID (proving they are the credential subject, not a replayer)
 4. **Revocation status** — the status list ([14 §1](/specs/14-credential-revocation/)) confirms the credential has not been revoked
-5. **Issuer authority** — the issuing entity is listed in the Federated Registry as an authorised identity verifier
+5. **Issuer authority** — the issuing entity holds a trust mark authorising it as an identity verifier ([04](/specs/04-openid-federation/))
 
 **Verification flow:**
 
@@ -1104,7 +1106,7 @@ Transaction B (new):
   5. Firm Y verifies:
      a. VC signature valid
      b. credentialSubject.id == DID that signed the challenge
-     c. Issuer DID in Federated Registry as identity verifier
+     c. Issuer's trust chain resolves, with a trust mark as identity verifier
      d. Credential not revoked
   6. Firm Y accepts — person is identity-verified without re-verification
 ```
@@ -1120,9 +1122,9 @@ Transaction B (new):
 
 | Option | Mechanism | Trust model | Key management | Limitations |
 |--------|-----------|-------------|----------------|-------------|
-| **A. Bearer VC presentation** | Person presents identity VC directly; no DID-binding proof | Credential signature + Federated Registry lookup | None (bearer token) | Without holder-binding, anyone with a copy of the VC can present it. Requires additional anti-replay measures (audience restriction, nonce binding). |
-| **B. Firm-to-firm transfer with consent** | Person authorises Firm X to share credential with Firm Y; platform brokers the handoff | Firm-to-firm trust, both in Federated Registry | None (firm-held) | Person has no independent control over their identity. Not truly portable — tied to the originating firm's willingness to share. |
-| **C. DID-bound + platform-managed proof of control** _(recommended)_ | Person's DID is bound to credential; platform proves DID control on their behalf | Cryptographic proof of control + Federated Registry | Platform-managed (KMS) | Requires platform to manage keys on behalf of users. Person trusts platform not to sign without consent. Mitigated by audit logging and future wallet migration. |
+| **A. Bearer VC presentation** | Person presents identity VC directly; no DID-binding proof | Credential signature + federation trust chain | None (bearer token) | Without holder-binding, anyone with a copy of the VC can present it. Requires additional anti-replay measures (audience restriction, nonce binding). |
+| **B. Firm-to-firm transfer with consent** | Person authorises Firm X to share credential with Firm Y; platform brokers the handoff | Firm-to-firm trust, both in the federation | None (firm-held) | Person has no independent control over their identity. Not truly portable — tied to the originating firm's willingness to share. |
+| **C. DID-bound + platform-managed proof of control** _(recommended)_ | Person's DID is bound to credential; platform proves DID control on their behalf | Cryptographic proof of control + federation trust chain | Platform-managed (KMS) | Requires platform to manage keys on behalf of users. Person trusts platform not to sign without consent. Mitigated by audit logging and future wallet migration. |
 
 **Identity verified from a credential in another format.** Where the person's identity was verified from an identity credential that PDTF does not re-issue, such as a mobile driving licence or a certified identity service's credential ([02 §15.2](/specs/02-vc-data-model/)), the credential presented in Transaction B is the account provider's `IdentityBindingCredential` ([02 §3.9](/specs/02-vc-data-model/)) rather than a re-issued identity credential. The flow above is otherwise unchanged: the binding credential's subject is the person's DID, so steps 2–5 prove control of that DID and check the binding's signature, status and issuer. The receiving firm can still ask for the identity credential itself.
 
