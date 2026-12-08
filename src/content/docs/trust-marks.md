@@ -41,7 +41,7 @@ Account providers verify identity at onboarding and manage the link between a pe
 
 An account provider is also the issuer of the credentials that record its users' own statements, such as a seller's TA6 answers. This is the working assumption, stated in [Sub-spec 02 §3.2.1](/specs/02-vc-data-model/) and provisional under consultation [Q4](/consultation/#q4-the-consumer-wallet-gap). Those credentials sit at the `assertion` trust level.
 
-**Example holders:** the reference platform, LMS, wallet providers.
+**Example holders:** platforms that manage accounts for people and firms, wallet providers.
 
 ---
 
@@ -82,7 +82,7 @@ Key points:
 1. Extract the trust mark JWT from the entity's federation statement
 2. Verify the JWT signature against the Trust Anchor's public key
 3. Check `exp` hasn't passed (or query the [trust mark status endpoint](/docs/reference/federation-schema/#trust-mark-status-endpoint))
-4. Confirm `delegation.authorised_paths` covers the credential paths being checked
+4. Confirm `delegation.authorised_paths` covers the credential paths being checked. A credential recording a person's own statement (`UserAttestation` evidence) is the exception: it is authorised by the person's relationship credential on the transaction, not by a path list ([04 §6.5](/specs/04-openid-federation/#65-authorisation-of-an-assertion)).
 
 ```typescript
 import { FederationRegistryResolver } from '@pdtf/core';

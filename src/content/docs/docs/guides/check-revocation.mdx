@@ -293,6 +293,6 @@ A few rules matter in production:
 - keep the `statusListCredential` URL stable for the lifetime of the VC
 - serve status lists over HTTPS with short cache lifetimes
 - revoke old credentials when source data changes, not just when fraud occurs
-- treat missing or unreachable status information as a verification failure for high-trust decisions
+- treat missing or unreachable status information as a verification failure for relationship credentials. For property-data credentials you MAY rely on the last list you validated for up to 24 hours, provided you record that you did, and then MUST reject ([14 §13](/specs/14-credential-revocation/#13-security-considerations))
 
-In PDTF, revocation is not edge-case plumbing. It is part of the trust contract. SellerCapacity, representation, consent, and adapter data all need a way to become invalid when the world changes.
+In PDTF, revocation is not edge-case plumbing. It is part of the trust contract. SellerCapacity, Representation, Offer, Gift, TransactionRole and adapter data all need a way to become invalid when the world changes.

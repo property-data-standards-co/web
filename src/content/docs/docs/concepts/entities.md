@@ -16,7 +16,7 @@ This enables:
 - better provenance and trust decisions
 - backward-compatible state composition for legacy consumers
 
-The graph is **transaction-centric**. A transaction references exactly one property, one or more titles, and the people and organisations involved, and every relationship credential references the transaction back. The single-property constraint is a provisional working assumption ([01 §9.1 Q2](/specs/01-entity-graph/#91-for-lms--implementer-discussion), consultation [Q11](/consultation/#q11-single-property-multiple-titles)).
+The graph is **transaction-centric**. A transaction references exactly one property, one or more titles, and the people and organisations involved, and every relationship credential references the transaction back. The single-property constraint is a provisional working assumption ([01 §9.1 Q2](/specs/01-entity-graph/#91-for-implementer-discussion), consultation [Q11](/consultation/#q11-single-property-multiple-titles)).
 
 ## The ten entity types
 

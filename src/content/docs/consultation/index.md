@@ -60,7 +60,7 @@ To issue or present Verifiable Credentials, an entity needs a Decentralised Iden
 **The Options:**
 - **Option A:** Require all participating firms to self-host `did:web` infrastructure.
 - **Option B:** Mandate a central registry that generates and holds keys for everyone.
-- **Option C (Provider-Managed Identity):** Allow firms to use ephemeral or provider-managed `did:key` identifiers, issued by their technology provider (e.g., their CRM or a platform like LMS). Only tech-forward firms and major platforms are expected to self-host `did:web`.
+- **Option C (Provider-Managed Identity):** Allow firms to use ephemeral or provider-managed `did:key` identifiers, issued by their technology provider (e.g., their case management system or another platform they use). Only tech-forward firms and major platforms are expected to self-host `did:web`.
 
 **Our Recommendation (Option C):** 
 We must support account-provider-managed `did:key` identity for the vast majority of firms. It drastically lowers the barrier to entry while maintaining cryptographic integrity.
@@ -391,20 +391,20 @@ A verifiable credential can be serialised and secured in several ways, and the c
 - **Protocol profiling.** OpenID4VP 1.0 does not yet define a format identifier for a JSON-LD VCDM 2.0 credential secured as a JWT, so PDTF needs a profile note.
 
 **The Options:**
-- **Option A (W3C VCDM 2.0 in JSON-LD, secured as `vc+jwt` — working assumption, recommended):** Credentials are VCDM 2.0 documents with a required `@context` and `credentialSchema`, secured by an enveloping JOSE signature. The same JOSE stack already serves OpenID Federation and OpenID4VP. Data Integrity is a permitted alternative. Revocation uses the W3C Bitstring Status List.
-- **Option B (W3C VCDM 2.0 in JSON-LD, secured with embedded Data Integrity proofs):** The previous-but-one draft. `ecdsa-rdfc-2019` signs the RDF graph, so it protects meaning directly, at the cost of JSON-LD processing and RDF canonicalisation on every verification.
+- **Option A (W3C VCDM 2.0 in JSON-LD, secured as `vc+jwt` — working assumption, recommended):** Credentials are VCDM 2.0 documents with a required `@context` and `credentialSchema`, secured by an enveloping JOSE signature. The same JOSE stack already serves OpenID Federation and OpenID4VP. Every issuer MUST produce the `vc+jwt` form, so a verifier needs only one signature path to read any PDTF credential. An issuer MAY also provide an embedded Data Integrity proof alongside it, never instead. Revocation uses the W3C Bitstring Status List.
+- **Option B (W3C VCDM 2.0 in JSON-LD, secured with embedded Data Integrity proofs):** The previous-but-one draft, and what the current reference libraries implement. `ecdsa-rdfc-2019` signs the RDF graph, so it protects meaning directly, at the cost of JSON-LD processing and RDF canonicalisation on every verification.
 - **Option C (Option A, plus an SD-JWT VC form of person-centric credentials):** Adds a second issuance form, for example of SellerCapacity or Representation, for wallets that hold only HAIP formats. Two forms of one credential to keep in step.
 - **Option D (SD-JWT VC primary — earlier draft):** Native selective disclosure and the widest wallet reach, but no `@context`, so fields are grounded only by an out-of-band mapping that the signature does not cover.
 
 **Our Recommendation (Option A, with Option C kept open):**
-Grounding is what makes schema neutrality and cross-schema interoperability work, and it is the decisive requirement. Option A keeps grounding inside the signed credential while sharing one JOSE toolchain with the rest of the architecture. Identity credentials in mdoc and SD-JWT VC are not lost: they are accepted as first-class in their own formats (Q22), rather than PDTF re-issuing them.
+Grounding is what makes schema neutrality and cross-schema interoperability work, and it is the decisive requirement. Option A keeps grounding inside the signed credential while sharing one JOSE toolchain with the rest of the architecture. Making `vc+jwt` mandatory, rather than one of two permitted forms, means no verifier has to support both to be sure of reading any credential; parties that want integrity over the RDF graph can still have it through the optional Data Integrity addition. Identity credentials in mdoc and SD-JWT VC are not lost: they are accepted as first-class in their own formats (Q22), rather than PDTF re-issuing them.
 
-**Working assumption in the spec:** [Sub-spec 02 §2.4](/specs/02-vc-data-model/#24-credential-format--securing-mechanism) for the data model and securing mechanism, with the decision record and open items in [§13.4](/specs/02-vc-data-model/#134-credential-format--securing-mechanism), and [Sub-spec 14 §1](/specs/14-credential-revocation/#1-purpose) for the status mechanism. The current reference libraries implement the Data Integrity alternative; a `vc+jwt` path is still to be added.
+**Working assumption in the spec:** [Sub-spec 02 §2.4](/specs/02-vc-data-model/#24-credential-format--securing-mechanism) for the data model and securing mechanism, with the decision record and open items in [§13.4](/specs/02-vc-data-model/#134-credential-format--securing-mechanism), and [Sub-spec 14 §1](/specs/14-credential-revocation/#1-purpose) for the status mechanism. The current reference libraries implement Data Integrity only; they are moving to `vc+jwt` for issuing and verifying, with Data Integrity kept as the optional addition ([13 §3](/specs/13-reference-implementations/#3-vc-validator-pdtfvc-validator)).
 
 **Consultation Questions:**
 > *Do you agree that PDTF's own credentials should use the W3C VC Data Model 2.0 in JSON-LD, so that each field's meaning travels inside the signed credential?*
 
-> *Should the primary securing form be an enveloping JOSE signature (`vc+jwt`) or an embedded Data Integrity proof?*
+> *Do you agree that every issuer should produce the `vc+jwt` form, with an embedded Data Integrity proof permitted only as an addition? Or should Data Integrity not be permitted at all?*
 
 > *Should PDTF also define an SD-JWT VC form of its person-centric credentials, for wallets that hold only HAIP formats?*
 

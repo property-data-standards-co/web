@@ -4,11 +4,13 @@ description: "PDTF 2.0 specification document."
 ---
 
 
-**Version:** 0.3 (Draft)
-**Date:** 5 December 2026
+**Version:** 0.4 (Draft)
+**Date:** 8 December 2026
 **Author:** Ed Molyneux
 **Status:** Draft
 **Parent:** [00 — Architecture Overview](/specs/00-architecture-overview/)
+
+**Changes in v0.4:** §13 bounds the grace for property-data credentials when a status list is unavailable: up to 24 hours on a cached list, recorded, then reject (D18.5). §1 distinguishes revoking a replaced credential from pruning. Stale references to consent credentials removed.
 
 **Changes in v0.3:** The full credential example in §3 used a credential type, subject identifier and path that the framework does not define. It is now a `PropertyCredential` about a UPRN, with `id` and `credentialSchema`. No normative change.
 
@@ -48,7 +50,7 @@ Credential revocation is the mechanism by which an issuer declares that a creden
 
 **Mandate withdrawal.** A seller may change conveyancer mid-transaction, or revoke a conveyancer's authority to act on their behalf. The representation credential linking conveyancer to seller MUST be revocable independently of the transaction lifecycle.
 
-**Data superseded.** Property data changes over time. A new EPC is issued, a local authority search is refreshed, a lease is varied. When the underlying data changes, the credential wrapping the old data MUST be revoked so verifiers fetch the current version.
+**Data superseded.** Property data changes over time. A new EPC is issued, a local authority search is refreshed, a lease is varied. When an issuer replaces its own credential with a newer one covering the same data, it MUST revoke the old one, so verifiers do not rely on it. This is distinct from pruning in state assembly, where another credential makes earlier data inapplicable: the earlier credential remains valid and is not revoked, because it still records accurately what was asserted at the time ([02 §5.5](/specs/02-vc-data-model/)).
 
 **Account disabled.** If a user's account is suspended or terminated — for fraud, compliance reasons, or at the user's request — all credentials asserting that user's identity or roles MUST be revocable.
 
@@ -83,7 +85,7 @@ The Bitstring and Token Status Lists are the same design, a compressed bitstring
 ## 2. W3C Bitstring Status List
 
 :::note[PDTF's status mechanism]
-The W3C Bitstring Status List ([W3C Recommendation, 15 May 2025](https://www.w3.org/TR/vc-bitstring-status-list/)) is PDTF's status mechanism (D18). Each status list credential is secured as `vc+jwt` like any other PDTF credential, or with a Data Integrity proof ([02 §9](/specs/02-vc-data-model/)).
+The W3C Bitstring Status List ([W3C Recommendation, 15 May 2025](https://www.w3.org/TR/vc-bitstring-status-list/)) is PDTF's status mechanism (D18). Each status list credential is secured as `vc+jwt` like any other PDTF credential, and MAY also carry a Data Integrity proof ([02 §9](/specs/02-vc-data-model/)).
 :::
 
 ### Overview
@@ -691,9 +693,9 @@ User DID credentials bind a user's identity to their DID. They are revoked when 
    ┌───┴───────────────────────────────────────────┐
    │ This includes:                                 │
    │ - User identity credential                     │
-   │ - Any ownership credentials                    │
-   │ - Any representation credentials               │
-   │ - Any consent credentials granted by this user │
+   │ - Any SellerCapacity credentials               │
+   │ - Any Representation credentials it issued     │
+   │ - Any Offer or Gift credentials                │
    └───┬───────────────────────────────────────────┘
        │
 3. Revoke all credentials (see §10 Batch Revocation)
@@ -792,7 +794,7 @@ Suspension is appropriate when the invalidation may be temporary:
 
 **Pending investigation.** A fraud report has been filed but not yet confirmed. Suspending the credential prevents its use during investigation while allowing reinstatement if the report is unfounded.
 
-**Temporary access hold.** A lender requests a temporary freeze on consent credentials while reviewing a case.
+**Temporary access hold.** A lender's TransactionRole credential is held while a case is reviewed.
 
 **Disputed ownership.** An ownership claim is challenged but not yet resolved. Suspension prevents the credential from being relied upon without permanently revoking it.
 
@@ -1129,14 +1131,16 @@ PDTF 2.0 mandates **fail closed** for high-stakes credentials:
 | SellerCapacityCredential | **REJECT** | Cannot risk accepting revoked ownership |
 | RepresentationCredential | **REJECT** | Cannot risk accepting revoked mandate |
 | OfferCredential, GiftCredential, TransactionRoleCredential | **REJECT** | Cannot risk accepting a revoked role |
-| Property data VCs | **WARN + ACCEPT** (configurable) | Lower risk; data may still be valid |
+| Property data VCs | **ACCEPT within the grace period, then REJECT** | Lower risk than a relationship, but an unbounded fallback would leave no path from a revocation to the relying party (D18.5) |
 | User DID credential | **REJECT** | Cannot verify identity without status |
 
 Verifiers SHOULD:
-- Use cached status lists as fallback (if within an extended grace period)
+- Use cached status lists as fallback, within the grace period below
 - Retry with exponential backoff before failing
 - Log all status check failures for audit
 - Alert operators when status list endpoints become unreachable
+
+**Grace period for property data.** When a property-data credential's status list cannot be fetched, a verifier MAY rely on the last status list it validated for that credential for up to **24 hours** after that list was fetched. It MUST record that the credential was accepted on a cached status and when that list was fetched, so the acceptance can be shown in the provenance ([07 §7.5](/specs/07-state-assembly/)). After 24 hours, or if it holds no validated list, it MUST exclude the credential, as for a relationship credential. A verifier MAY set a shorter period. The 24-hour bound is a working value, to be revisited with evidence from the proof of concept.
 
 ### Denial of Service
 
@@ -1294,6 +1298,7 @@ PDTF v1/v3 does not have credential revocation (claims are asserted through OIDC
 | D18.2 | Fail-closed for relationship credentials (SellerCapacity, Offer, Gift, Representation, TransactionRole, PropertyTitleLink) | Risk of accepting revoked credentials in property transactions too high | 2026-03-24 |
 | D18.3 | Indices never reused | Prevents confusion and replay attacks | 2026-03-24 |
 | D18.4 | 5-minute cache TTL recommended | Balance between freshness and efficiency | 2026-03-24 |
+| D18.5 | Bounded grace for property-data credentials: a cached status list for at most 24 hours, recorded, then reject | An unbounded fallback breaks the path from an issuer's revocation to the relying party | 2026-12-08 |
 
 ---
 

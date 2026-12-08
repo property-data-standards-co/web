@@ -4,11 +4,13 @@ description: "PDTF 2.0 specification document."
 ---
 
 
-**Version:** 0.2 (Draft)
-**Date:** 2 December 2026
+**Version:** 0.3 (Draft)
+**Date:** 8 December 2026
 **Author:** Ed Molyneux
 **Status:** Draft
 **Parent:** [00 — Architecture Overview](/specs/00-architecture-overview/)
+
+**Changes in v0.3:** The reference libraries move to `vc+jwt` for issuing and verifying, with Data Integrity as the optional addition (§3). Stage 4 authorises assertions by relationship.
 
 ---
 
@@ -35,7 +37,7 @@ The PDTF 2.0 specification suite defines a trust architecture built on W3C Verif
 The reference implementations serve four goals:
 
 1. **Proof of correctness.** Every sub-spec is validated by running code. If a design cannot be implemented cleanly, the spec is wrong — not the code.
-2. **Implementer acceleration.** LMS providers, conveyancing platforms, and data aggregators can integrate `@pdtf` packages directly rather than building from scratch.
+2. **Implementer acceleration.** Data hubs, conveyancing platforms, and data aggregators can integrate `@pdtf` packages directly rather than building from scratch.
 3. **Interoperability baseline.** The test vectors and validation suites define the canonical behaviour all implementations must match.
 4. **Living documentation.** The TypeScript types serve as machine-readable documentation of the data model, complementing the prose specifications.
 
@@ -107,7 +109,7 @@ The validator executes a sequential pipeline. Each stage can short-circuit on fa
 ```
 
 :::note[Current implementation state]
-The pipeline below describes what `@pdtf/vc-validator` implements today: Data Integrity (`eddsa-jcs-2022`) and Bitstring Status List. The securing mechanism is stated once, in [02 §2.4](/specs/02-vc-data-model/): an enveloping JOSE signature (`vc+jwt`), provisional pending consultation [Q20](/consultation/#q20-credential-format--securing-mechanism). Data Integrity remains a permitted alternative ([02 §9.1](/specs/02-vc-data-model/)), so the current pipeline stays valid; `vc+jwt` verification is still to be added. The revocation mechanism is stated in [14 §1](/specs/14-credential-revocation/).
+The pipeline below describes what `@pdtf/vc-validator` implements today: Data Integrity (`eddsa-jcs-2022`) and Bitstring Status List. The securing mechanism is stated once, in [02 §2.4](/specs/02-vc-data-model/): an enveloping JOSE signature (`vc+jwt`), provisional pending consultation [Q20](/consultation/#q20-credential-format--securing-mechanism). Issuers MUST issue `vc+jwt` and MAY add Data Integrity alongside ([02 §9.1](/specs/02-vc-data-model/)). The libraries therefore move to `vc+jwt` for issuing and verifying, and keep the Data Integrity pipeline below as the optional addition; `vc+jwt` support is still to be built. The revocation mechanism is stated in [14 §1](/specs/14-credential-revocation/).
 :::
 
 **Stage 1 — Structure Validation.** Validates the VC JSON against W3C VC Data Model 2.0 structure and PDTF-specific requirements: `@context` includes the PDTF context URL, `type` includes a recognised PDTF credential type, `credentialSubject` conforms to the entity schema, and, for a credential secured by Data Integrity, `proof` is present with a supported cryptosuite. A credential secured as `vc+jwt` carries no `proof` ([02 §9](/specs/02-vc-data-model/)).
@@ -116,7 +118,7 @@ The pipeline below describes what `@pdtf/vc-validator` implements today: Data In
 
 **Stage 3 — Signature Verification.** Canonicalises the credential using JCS (RFC 8785), then verifies the `eddsa-jcs-2022` proof against the resolved public key.
 
-**Stage 4 — Federation Lookup.** Resolves the issuer's trust chain via OpenID Federation to the PDTF Trust Anchor, verifies the `pdtf-verified-issuer` Trust Mark, and confirms its `delegation.authorised_paths` covers the specific `entity:path` combination claimed by the credential. When verifying a credential issued by or about an Organisation with a `did:key` identifier, the validator MUST consult the relevant `account-provider` Trust Mark's `delegation.managed_organisations` document to confirm the `did:key` is managed by a trusted provider.
+**Stage 4 — Federation Lookup.** Resolves the issuer's trust chain via OpenID Federation to the PDTF Trust Anchor, verifies the `pdtf-verified-issuer` Trust Mark, and confirms its `delegation.authorised_paths` covers the specific `entity:path` combination claimed by the credential. An `assertion`-level credential is checked instead against the attesting person's relationship to the subject ([04 §6.5](/specs/04-openid-federation/)). When verifying a credential issued by or about an Organisation with a `did:key` identifier, the validator MUST consult the relevant `account-provider` Trust Mark's `delegation.managed_organisations` document to confirm the `did:key` is managed by a trusted provider.
 
 **Stage 5 — Expiry Check.** Validates `validFrom` ≤ now ≤ `validUntil` (if present). Configurable clock skew tolerance (default: 60 seconds).
 

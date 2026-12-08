@@ -47,8 +47,11 @@ PDTF does not mandate a single conflict resolution policy across the ecosystem. 
 - clear issuer identity
 - explicit authority scopes
 - revocation checks
+- every contributing credential, kept available for inspection
 
-Consumers (lenders, conveyancers, agents) can choose how to surface or resolve conflicts.
+Consumers (lenders, conveyancers, agents) can choose how to surface or resolve conflicts. The reference composer's default is stated once, in [Sub-spec 07 §7](/specs/07-state-assembly/#7-conflict-resolution): higher trust level first, then the later `validFrom`. A composer conforming at Level 2 records every credential that loses a conflict in the provenance.
+
+A person's own statement, such as a seller's answers about the property, is accepted because of the person's relationship to the transaction (their SellerCapacity, Offer or Gift credential), not because of a list of paths on the account provider's trust mark ([Sub-spec 04 §6.5](/specs/04-openid-federation/#65-authorisation-of-an-assertion)).
 
 ## Where to go next
 

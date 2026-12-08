@@ -134,7 +134,7 @@ Present when the entity issues credentials via [OID4VCI](/docs/concepts/oid4vc/)
 }
 ```
 
-`jwt_vc_json-ld` is the OID4VCI format for a JSON-LD credential secured as a JWT, the spec's provisional securing mechanism ([02 §2.4](/specs/02-vc-data-model/#24-credential-format--securing-mechanism), consultation [Q20](/consultation/#q20-credential-format--securing-mechanism)). The Data Integrity alternative, which the current libraries implement, uses `ldp_vc` with the same `credential_definition`.
+`jwt_vc_json-ld` is the OID4VCI format for a JSON-LD credential secured as a JWT, the spec's provisional securing mechanism ([02 §2.4](/specs/02-vc-data-model/#24-credential-format--securing-mechanism), consultation [Q20](/consultation/#q20-credential-format--securing-mechanism)). The optional Data Integrity addition, which the current libraries implement, uses `ldp_vc` with the same `credential_definition`.
 
 ### `openid_relying_party`
 
@@ -236,7 +236,7 @@ Trust levels are canonical in [04 §8](/specs/04-openid-federation/#8-trust-leve
 | `account_provider` | Platform issuing user or organisation identifiers |
 | `assertion` | Credential level, not recorded in the federation: a credential whose `evidence` is a `UserAttestation` |
 
-The first three are recorded as `delegation.trust_level`. Conflict ordering is `root_issuer` > `trusted_proxy` > `account_provider` > `assertion`.
+The first three are recorded as `delegation.trust_level`. The reference composer's default conflict ordering is `root_issuer` > `trusted_proxy` > `account_provider` > `assertion`, then the later `validFrom` ([07 §7](/specs/07-state-assembly/#7-conflict-resolution)); PDTF does not prescribe it for relying parties.
 
 ## Entity:path format
 

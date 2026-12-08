@@ -4,11 +4,13 @@ description: "PDTF 2.0 specification document."
 ---
 
 
-**Version:** 0.3 (Draft)
-**Date:** 2 December 2026
+**Version:** 0.4 (Draft)
+**Date:** 8 December 2026
 **Author:** Ed Molyneux
 **Status:** Draft
 **Parent:** [00 — Architecture Overview](/specs/00-architecture-overview/)
+
+**Changes in v0.4:** New §6.5 states once how a person's assertion is authorised: by their relationship credential, not by the account provider's path list. §6.4 points to 07 §7 for the reference composer's conflict default. §5 and §10.1 describe trust-mark subjects and issuers by role, and no longer suggest that regulators have agreed to issue trust marks.
 
 ---
 
@@ -244,7 +246,7 @@ PDTF defines the following trust marks:
 | Trust Mark ID | Meaning | Typical Subject |
 |---------------|---------|-----------------|
 | `https://propdata.org.uk/trust-marks/pdtf-verified-issuer` | Authorised to issue PDTF VCs for specific entity:path combinations | Adapters, root issuers |
-| `https://propdata.org.uk/trust-marks/account-provider` | Authorised to issue user/organisation DIDs on behalf of people | The reference platform, LMS, wallet providers |
+| `https://propdata.org.uk/trust-marks/account-provider` | Authorised to issue user/organisation DIDs on behalf of people | Platforms that manage accounts for people and firms, wallet providers |
 | `https://propdata.org.uk/trust-marks/regulated-conveyancer` | SRA/CLC regulated conveyancing firm | Conveyancer organisations |
 
 ### 5.1 `pdtf-verified-issuer` Structure
@@ -371,7 +373,23 @@ function isPathAuthorised(entityType, dataPath, authorisedPaths):
 
 ### 6.4 Multiple Issuers Per Path
 
-Multiple issuers are permitted for the same entity:path — for example, competing search providers or valuers. The federation does not enforce exclusivity; state assembly (see [Sub-spec 07](/specs/07-state-assembly/)) merges credentials from multiple issuers for the same path using timestamp-ordered semantics.
+Multiple issuers are permitted for the same entity:path — for example, competing search providers or valuers. The federation does not enforce exclusivity; state assembly (see [Sub-spec 07](/specs/07-state-assembly/)) merges credentials from multiple issuers for the same path. How a conflict between them is resolved is not prescribed; the reference composer's default is stated in [07 §7](/specs/07-state-assembly/).
+
+### 6.5 Authorisation of an Assertion
+
+This is the single statement of how a credential at the `assertion` level (§8.4) is authorised. Other sub-specs ([02 §3.2.1](/specs/02-vc-data-model/), [07 §3.3](/specs/07-state-assembly/), [13 §3.1](/specs/13-reference-implementations/), [16 §9](/specs/16-framework-ontology/)) defer to it.
+
+An assertion is not authorised by `delegation.authorised_paths`. The account provider that issues it holds an `account-provider` Trust Mark, which carries no paths, and the statement is the person's, not the provider's. It is authorised instead by the **relationship** of the person who made the statement. A verifier accepts an assertion-level credential when all of the following hold:
+
+1. The issuer holds a valid `account-provider` Trust Mark.
+2. Its `UserAttestation` evidence names the person's DID as `source` ([02 §6.2](/specs/02-vc-data-model/)).
+3. When the credential was issued, that person held a relationship credential entitling them to make statements about the credential's subject:
+   - a seller holding a SellerCapacity on a Transaction, about the Property and Titles of that Transaction, such as the answers to the property information forms ([02 §3.4](/specs/02-vc-data-model/));
+   - a buyer on an Offer, about their own circumstances on that Offer ([02 §3.7a](/specs/02-vc-data-model/));
+   - a giftor, about their own Gift ([02 §3.6](/specs/02-vc-data-model/)).
+4. That relationship credential is itself valid under its own issuer rule ([16 §9](/specs/16-framework-ontology/)).
+
+No list of paths limits what a seller may state. A seller's statement on a path that an authorised issuer also populates is recorded, attributed to the seller, and at the `assertion` level. Under the reference composer's default it gives way to the higher trust level ([07 §7.2](/specs/07-state-assembly/)). A relationship that ends later does not withdraw a statement made while it held: the statement remains an attributable record of what the person said at the time.
 
 ---
 
@@ -485,6 +503,7 @@ A platform that issues user or organisation DIDs and is responsible for identity
 A person stating something as true, recorded against their verified identity. The TA6 / BASPI answers are the canonical case: whether the boiler has been serviced, whether there has been a boundary dispute. No registry holds these facts. Only the person can state them, and they carry liability for what they say.
 
 - **How it is identified.** A credential is at the `assertion` level when its `evidence` is a `UserAttestation` ([02 §6.2](/specs/02-vc-data-model/)). The issuer is an account provider acting for the person (02 §3.2.1), or in future the person's own wallet.
+- **How it is authorised.** By the person's relationship to the subject, not by authorised paths (§6.5).
 - **What it means.** It is a signed, attributable statement, not independent confirmation. Verifiers MUST NOT treat it as registry data.
 - **Why it is a level.** It is traceable to an identified individual and the liability that attaches to them. A physically signed form is not.
 - **Not a federation level.** It never appears as `delegation.trust_level`, and federation trust resolution never returns it (§7.1).
@@ -540,14 +559,14 @@ Reference implementations SHOULD ship with a bundled snapshot of the Trust Ancho
 
 ### 10.1 Phase 1
 
-The Trust Anchor is operated by the PDTF steward. This is the interim, project-led arrangement. Long-term governance is held open by consultation [Q6](/consultation/#q6-trust-anchor-governance).
+The Trust Anchor is operated by the platform operator, as the interim, project-led arrangement ([00 §6.5](/specs/00-architecture-overview/)). Long-term governance is held open by consultation [Q6](/consultation/#q6-trust-anchor-governance).
 
 | Role | Responsibility | Phase 1 Holder |
 |------|---------------|----------------|
 | Trust Anchor operator | Signs Entity Statements and Trust Marks; operates federation endpoints | The platform operator |
 | Trust Mark issuer (`pdtf-verified-issuer`) | Decides which adapters/issuers are accredited | The platform operator |
 | Trust Mark issuer (`account-provider`) | Accredits account providers | The platform operator |
-| Trust Mark issuer (`regulated-conveyancer`) | Issues conveyancer trust marks | The platform operator (interim), SRA/CLC (target) |
+| Trust Mark issuer (`regulated-conveyancer`) | Issues conveyancer trust marks | The platform operator (interim). Issuance by the regulators (SRA, CLC) is a possible target, not an arrangement either has agreed |
 
 ### 10.2 Accreditation Process
 

@@ -4,11 +4,13 @@ description: "PDTF 2.0 specification document."
 ---
 
 
-**Version:** 0.3 (Draft)
-**Date:** 5 December 2026
+**Version:** 0.4 (Draft)
+**Date:** 8 December 2026
 **Author:** Ed Molyneux
 **Status:** Draft
 **Parent:** [00 — Architecture Overview](/specs/00-architecture-overview/)
+
+**Changes in v0.4:** §1.1 separates the vendor-neutral key-management requirements from the reference deployment that §4 onwards describes. The Trust Anchor key is separate from the platform key (§5, §7.3, §7.4). User keys sign presentations, not form credentials. Data Integrity is described as an optional addition to `vc+jwt`.
 
 **Changes in v0.3:** The TitleCredential example in §8.3 used `issuanceDate`, from version 1.1 of the W3C data model; it now uses `validFrom` and carries `id` and `credentialSchema`. No normative change.
 
@@ -20,17 +22,19 @@ This specification defines how cryptographic keys are generated, stored, rotated
 
 - **Key algorithm selection** and rationale
 - **Key categories** — what keys exist and what they sign
-- **Key storage** — Google Cloud KMS architecture, project structure, and IAM
+- **Key storage** — key management service requirements, and the reference deployment's architecture, project structure and access control
 - **Key lifecycle** — generation, rotation, compromise response, and eventual decommissioning
 - **Signing and verification operations** — how VCs are signed and how signatures are verified
 - **Future wallet binding** — migration path from custodial to self-sovereign key management
 
 ### 1.1 Scope
 
+**Vendor neutrality.** The requirements in this sub-spec are that signing keys are generated and held in an HSM-backed key management service, are never exported, are used only through access control scoped to each signing identity, and that every signing operation is audit-logged. Any service that meets them conforms. Where this document names a particular cloud provider's services, project layout, regions or IAM permissions (§4 onwards), it is describing the reference deployment as an example, not a requirement of the architecture.
+
 This spec covers key management for **credential signing and verification only**. It does not cover:
 
 - TLS certificates for transport security
-- Firebase Auth tokens or session management
+- Platform authentication tokens or session management
 - API keys for adapter or MCP server authentication
 - Encryption keys (X25519 key agreement for VC envelope encryption) — deferred to Sub-spec 12. In Phase 1, the reference platform is the sole platform and VC encryption is not required. When multi-platform sync is introduced, X25519 key lifecycle management will be specified alongside the encryption model.
 
@@ -87,8 +91,8 @@ All cryptographic keys in PDTF 2.0 use **Ed25519** — the Edwards-curve Digital
 
 ### 2.3 Cryptosuite: eddsa-jcs-2022
 
-:::note[Data Integrity: a permitted alternative]
-The securing mechanism is stated once, in [02 §2.4](/specs/02-vc-data-model/): an enveloping JOSE signature (`vc+jwt`), provisional pending consultation [Q20](/consultation/#q20-credential-format--securing-mechanism). This cryptosuite belongs to Data Integrity, a permitted alternative ([02 §9.1](/specs/02-vc-data-model/)) and the form the current reference libraries implement. Under `vc+jwt` the same Ed25519 keys sign the JWS with `alg: EdDSA`, and everything in this sub-spec about key custody, rotation and KMS applies unchanged.
+:::note[Data Integrity: an optional addition]
+The securing mechanism is stated once, in [02 §2.4](/specs/02-vc-data-model/): an enveloping JOSE signature (`vc+jwt`), provisional pending consultation [Q20](/consultation/#q20-credential-format--securing-mechanism). Issuers MUST issue `vc+jwt`. This cryptosuite belongs to Data Integrity, which MAY be added alongside it ([02 §9.1](/specs/02-vc-data-model/)) and is the form the current reference libraries implement. Under `vc+jwt` the same Ed25519 keys sign the JWS with `alg: EdDSA`, and everything in this sub-spec about key custody, rotation and KMS applies unchanged.
 :::
 
 In the Data Integrity representation, PDTF 2.0 uses the **`eddsa-jcs-2022`** cryptosuite as defined in the [W3C Data Integrity EdDSA Cryptosuites specification](https://www.w3.org/TR/vc-di-eddsa/).
@@ -210,9 +214,9 @@ Status List credentials are themselves VCs — they must be signed. Status list 
 
 ---
 
-## 4. Google Cloud KMS Architecture
+## 4. Key Management Service — Reference Deployment
 
-All key material in PDTF 2.0 is stored in **Google Cloud KMS**. No private keys exist in application code, environment variables, configuration files, or any other location. This is a foundational security decision (D25).
+All key material in PDTF 2.0 is stored in an **HSM-backed key management service**. The reference deployment uses Google Cloud KMS, and the rest of this section describes it (§1.1). No private keys exist in application code, environment variables, configuration files, or any other location. This is a foundational security decision (D25).
 
 ### 4.1 Why Cloud KMS
 
@@ -380,20 +384,26 @@ Google Cloud KMS
 │   │
 │   ├── user-{uid-1}-key
 │   │   ├── DID: did:key:z6MkhR7...abc
-│   │   └── Signs: TA6/TA7/TA10 form VCs, consent VCs
+│   │   └── Signs: presentations (vp+jwt); form data is issued by the account provider (02 §3.2.1)
 │   │
 │   ├── user-{uid-2}-key
 │   │   ├── DID: did:key:z6MkpT9...def
-│   │   └── Signs: TA6/TA7/TA10 form VCs, consent VCs
+│   │   └── Signs: presentations (vp+jwt); form data is issued by the account provider (02 §3.2.1)
 │   │
 │   └── ... (one per onboarded user)
+│
+├── Trust Anchor Key
+│   │
+│   └── trust-anchor-key
+│       ├── Entity: https://propdata.org.uk (federation Trust Anchor)
+│       ├── Signs: Trust Anchor Entity Statements, subordinate statements, Trust Marks
+│       └── Role: federation root — kept separate from any platform's own key
 │
 └── Platform Key
     │
     └── pdtf-platform-key
         ├── DID: did:web:platform.example.com
-        ├── Signs: Trust Anchor Entity Statements, Trust Marks, platform attestations
-        └── Role: federation Trust Anchor (root — signs all subordinate statements)
+        └── Signs: platform attestations, Transaction DID documents, the platform's own credentials
 ```
 
 ### 5.2 Trust Chain
@@ -401,7 +411,7 @@ Google Cloud KMS
 The key hierarchy establishes a trust chain:
 
 ```
-Platform Key (did:web:platform.example.com)
+Trust Anchor Key (https://propdata.org.uk)
     │
     ├── Signs Trust Marks ──→ Adapter DIDs receive pdtf-verified-issuer Trust Marks
     │                  for specific entity:path combinations
@@ -416,7 +426,7 @@ Platform Key (did:web:platform.example.com)
             account provider's did:web (02 §3.2.1), verified via its Trust Mark
 ```
 
-**Note:** This is not a certificate chain in the X.509 sense. There's no chain-of-signatures from platform key down to adapter keys. Instead, trust is established by the OpenID Federation: the platform (as Trust Anchor) signs Subordinate Entity Statements and Trust Marks that declare which adapter DIDs are trusted for which credential types. Verification resolves the federation trust chain.
+**Note:** This is not a certificate chain in the X.509 sense. There's no chain-of-signatures from the Trust Anchor key down to adapter keys. Instead, trust is established by the OpenID Federation: the Trust Anchor signs Subordinate Entity Statements and Trust Marks that declare which adapter DIDs are trusted for which credential types. Verification resolves the federation trust chain.
 
 ---
 
@@ -458,7 +468,7 @@ Adapter keys are generated when a new trusted proxy adapter is provisioned.
 
 5. Issue a `pdtf-verified-issuer` Trust Mark and Subordinate Entity Statement for the adapter DID
    → Populate `delegation.authorised_paths` with the adapter's entity:path permissions
-   → Sign with platform (Trust Anchor) key
+   → Sign with the Trust Anchor key
 ```
 
 ### 6.2 User Key Generation
@@ -680,11 +690,13 @@ no longer controls (if the old key is disabled).
 - **Wallet migration (§10).** User transitions from custodial to self-sovereign — their wallet provides a new key, resulting in a new DID.
 - **Routine rotation.** Not recommended for `did:key` users due to the re-issuance cost. If periodic rotation is required, consider migrating the user to `did:web` (which supports in-place rotation).
 
-### 7.3 Platform Key Rotation
+### 7.3 Platform and Trust Anchor Key Rotation
+
+The platform key and the Trust Anchor key are separate keys ([00 §7.4](/specs/00-architecture-overview/)), so that the operator of a platform and the operator of the Trust Anchor can be different parties.
 
 Platform key rotation follows the same pattern as adapter key rotation (§7.1): new key version in KMS, updated DID document at `https://platform.example.com/.well-known/did.json`, old key retained in `verificationMethod`.
 
-**Additional consideration:** Federation Entity Statements and Trust Marks are signed by the platform key. After rotation, they must be re-signed with the new key version and republished. Verifiers should accept federation JWTs signed by any key version listed in the platform (Trust Anchor) DID document / JWKS.
+**Trust Anchor key rotation.** Federation Entity Statements and Trust Marks are signed by the Trust Anchor key. After rotation, they must be re-signed with the new key version and republished. Verifiers should accept federation JWTs signed by any key version listed in the Trust Anchor's JWKS.
 
 ### 7.4 Rotation Schedule
 
@@ -692,14 +704,15 @@ Platform key rotation follows the same pattern as adapter key rotation (§7.1): 
 |-------------|-----------------|--------------------|--------------------|
 | Adapter Keys | Annually | Immediate | No |
 | User Keys | Not recommended | Immediate | Yes (all credentials) |
-| Platform Key | Annually | Immediate | Federation Entity Statements + Trust Marks only |
+| Platform Key | Annually | Immediate | Platform attestations only |
+| Trust Anchor Key | Annually | Immediate | Federation Entity Statements + Trust Marks only |
 | Status Lists | Follows issuer key | Follows issuer key | Current status list VC (signed by issuer's key) |
 
 ---
 
 ## 8. Signing Operations
 
-This section defines how a Verifiable Credential is signed using the `eddsa-jcs-2022` cryptosuite and Google Cloud KMS. That is the Data Integrity alternative ([02 §9.1](/specs/02-vc-data-model/)), which the current reference libraries implement. Under `vc+jwt`, the provisional securing mechanism ([02 §2.4](/specs/02-vc-data-model/), [§9](/specs/02-vc-data-model/)), the KMS call is the same: an Ed25519 signature over the JWS signing input, in place of the JCS-canonicalised document.
+This section defines how a Verifiable Credential is signed using the `eddsa-jcs-2022` cryptosuite and Google Cloud KMS. That is the optional Data Integrity addition ([02 §9.1](/specs/02-vc-data-model/)), which the current reference libraries implement. Under `vc+jwt`, the provisional securing mechanism ([02 §2.4](/specs/02-vc-data-model/), [§9](/specs/02-vc-data-model/)), the KMS call is the same: an Ed25519 signature over the JWS signing input, in place of the JCS-canonicalised document.
 
 ### 8.1 Signing Flow
 
