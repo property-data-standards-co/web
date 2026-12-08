@@ -1,6 +1,6 @@
 ---
 title: "DID Methods"
-description: "Reference for did:key and did:web usage in PDTF"
+description: "Reference for did:web and did:key usage in PDTF"
 ---
 
 ## DID method selection
@@ -9,16 +9,17 @@ PDTF 2.0 uses three identifier families:
 
 | Family | Used for | Why |
 |---|---|---|
-| `did:key` | persons, provider-managed organisations | self-certifying, no hosting, derived directly from Ed25519 public key |
-| `did:web` | self-hosted organisations, transactions, trusted adapters | discoverable DID documents, service endpoints, key rotation |
+| `did:web` | persons and organisations hosted by their account provider (the default), self-hosted organisations, transactions, trusted adapters | discoverable DID documents, service endpoints, key rotation in place, custody stated in `controller` |
+| `did:key` | persons holding their own key | self-certifying, no hosting, derived directly from Ed25519 public key |
 | `urn:pdtf:*` | non-actor graph subjects | properties, titles, relationship entities, credentials, status resources |
 
 ## When to use which
 
 | Entity type | Identifier |
 |---|---|
-| Person | `did:key` |
-| Organisation, provider-managed | `did:key` |
+| Person, provider-hosted (default) | `did:web:{provider}:people:{opaque-id}` |
+| Person, self-custody | `did:key` |
+| Organisation, provider-managed | `did:web:{provider}:orgs:{opaque-id}` |
 | Organisation, self-hosted | `did:web:{domain}` |
 | Transaction | `did:web:{platform}:transactions:{id}` |
 | Trusted adapter | `did:web:{host}:{adapter}` |
@@ -30,7 +31,7 @@ PDTF 2.0 uses three identifier families:
 - no network resolution
 - Ed25519 only in PDTF 2.0
 - immutable, key rotation means new DID
-- suited to persons and provider-managed organisations
+- suited to a person holding their own key in a wallet
 
 ### Derivation
 
@@ -113,7 +114,11 @@ Ports are percent-encoded in the DID.
 | Pattern | Usage |
 |---|---|
 | `did:web:{firm-domain}` | self-hosted organisation identity |
-| `did:key:{...}` | provider-managed organisation identity |
+| `did:web:{provider}:orgs:{opaque-id}` | provider-managed organisation identity |
+
+### Hosted person and organisation pattern
+
+An account provider hosts the DIDs of the people and organisations it onboards under its own domain, such as `did:web:platform.example.com:people:4f7a2c91`, and holds their keys. Each DID document names the provider's own DID as `controller`, and the last path segment is opaque, never derived from a name or email address. The provider's `account-provider` trust mark lists the prefixes it hosts under in `delegation.hosted_dids`; a verifier checks both the prefix and the `controller` ([04 §5.4](/specs/04-openid-federation/#54-hosted-dids)). Moving provider is not defined beyond `alsoKnownAs` on the new DID ([03 §8.4](/specs/03-did-methods/#84-moving-account-provider)).
 
 ### Transaction pattern
 
@@ -262,6 +267,7 @@ Recommended process:
 | DID type | Suggested TTL |
 |---|---|
 | `did:key` | no cache required, deterministic |
+| person `did:web` | 1h |
 | organisation `did:web` | 24h |
 | transaction `did:web` | 1h |
 | adapter `did:web` | 24h |
@@ -279,9 +285,9 @@ On verification failure, resolvers should bypass cache and re-fetch once.
 
 | Question | Answer |
 |---|---|
-| Can a person use `did:web`? | Not in PDTF 2.0, persons use `did:key`. |
-| Does a person's `did:key` sign their assertions? | No. The platform signs under its own `did:web` as account provider; the person's key is in `evidence` and `cnf`, and signs presentations. This is provisional ([02 §3.2.1](/specs/02-vc-data-model/#321-issuer-of-a-persons-assertion), consultation [Q4](/consultation/#q4-the-consumer-wallet-gap)). |
-| Can an organisation use `did:key`? | Yes, provider-managed is the default/common case. |
+| Can a person use `did:web`? | Yes, and by default they do: a `did:web` their account provider hosts. A person holding their own key may use `did:key`. |
+| Who signs a person's assertions? | The person is the issuer, under their own DID. Where the account provider hosts it, the provider signs with the key it holds for the person, and the DID document says so. This is provisional ([02 §3.2.1](/specs/02-vc-data-model/#321-issuer-of-a-persons-assertion), consultation [Q4](/consultation/#q4-the-consumer-wallet-gap)). |
+| Can an organisation use `did:key`? | No. A provider-managed organisation has a `did:web` under the provider's domain. |
 | Can an organisation use `did:web`? | Yes, when self-hosting and direct control are desired. |
 | Why do transactions use `did:web`? | They need discoverable API and MCP endpoints. |
 | Why do properties use URNs, not DIDs? | They are credential subjects, not actors. |

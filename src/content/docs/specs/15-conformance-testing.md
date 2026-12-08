@@ -5,11 +5,13 @@ description: "PDTF 2.0 conformance levels, test vectors, and interop protocols."
 
 # 15 Conformance Testing
 
-**Version:** 0.4 (Draft)
+**Version:** 0.5 (Draft)
 **Date:** 8 December 2026
 **Author:** Ed Molyneux
 
 **Parent:** [00 — Architecture Overview](/specs/00-architecture-overview/)
+
+**Changes in v0.5:** Level 1 checks the access policy, and evidence where it is required; Level 2 checks composition against the access policy, including `recipients`.
 
 **Changes in v0.4:** Level 2 records every credential that loses a conflict in the provenance. Once `vc+jwt` vectors are published, a Level 1 claim requires them.
 
@@ -25,7 +27,7 @@ Implementations can claim conformance at different levels depending on their sco
 The minimum implementation needed by a consumer (e.g. a lender portal or conveyancing CMS) to trust a single PDTF credential.
 
 To claim Level 1, an implementation MUST correctly process all Level 1 test vectors, which cover:
-- Credential format validation
+- Credential format validation, including the single `PdtfAccessPolicy` `termsOfUse` entry, and `evidence` wherever the issuer is not the source of the claims ([02 §6.1, §7.1](/specs/02-vc-data-model/))
 - DID resolution (`did:key` and `did:web`)
 - Signature verification for the securing mechanism stated in [02 §2.4](/specs/02-vc-data-model/): `vc+jwt` (issuer JWS, `typ` and `cty` checks, `kid` resolution against `assertionMethod`), and holder binding through a `vp+jwt` presentation with `cnf`, nonce and audience
 - Context and schema integrity: `@context` and `credentialSchema` checked against the approved, digest-pinned set ([02 §10](/specs/02-vc-data-model/))
@@ -44,6 +46,7 @@ To claim Level 2, an implementation MUST pass Level 1, plus all Level 2 test vec
 - Schema-driven dependency pruning (e.g. stripping stale branches when discriminators change)
 - Overlapping credentials across multiple issuers
 - Conflict recording: every credential that loses a conflict is retained in the provenance ([07 §7.5](/specs/07-state-assembly/))
+- Access policy: a requester's view is composed only from credentials it may see, including `recipients`, and each path carries its access policy in the provenance ([02 §7.5, §7.7](/specs/02-vc-data-model/), [07 §4.5](/specs/07-state-assembly/))
 
 ### Level 3: Dual-State Extraction
 Required for platforms that bridge PDTF 2.0 verifiable credentials to legacy PDTF v1/v3 JSON structures.

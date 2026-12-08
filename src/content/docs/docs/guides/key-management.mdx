@@ -193,7 +193,7 @@ All providers implement the same `KeyProvider` interface. Your signing code does
 | `platform` | Signs platform-level credentials | Transaction lifecycle events |
 | `organisation` | Organisation identity key | `did:web:platform.example.com` anchor |
 
-When a person asserts something through a platform (for example, a seller's property information), the platform issues and signs the credential under its own `did:web` with a `platform` key. The person's `did:key` goes in `evidence` and, where holder-bound, `cnf` ([02 §3.2.1](/specs/02-vc-data-model/#321-issuer-of-a-persons-assertion)).
+When a person asserts something through a platform (for example, a seller's property information), the credential is issued under the person's DID, a `did:web` the platform hosts for them, and signed with the key the platform holds for that person, not with the `platform` key. The same key is the `cnf` key where the credential is holder-bound ([02 §3.2.1](/specs/02-vc-data-model/#321-issuer-of-a-persons-assertion)).
 
 ---
 

@@ -15,7 +15,7 @@ The result: property data that is independently verifiable, portable between sys
 |--------|-------------------|-----------|
 | **Data model** | Monolithic `pdtf-transaction.json` (~4,000 paths) | Entity graph: 10 distinct entities |
 | **Claims** | OpenID Connect verified claims with pathKey:value REPLACE semantics | W3C Verifiable Credentials with sparse objects |
-| **Identity** | Platform account identifiers, no universal identifiers | DIDs: `did:key` (users), `did:web` (transactions, adapters) |
+| **Identity** | Platform account identifiers, no universal identifiers | DIDs: `did:web` (users, organisations, transactions, adapters), `did:key` for users holding their own key |
 | **Entity identifiers** | Internal database document IDs | URNs: `urn:pdtf:titleNumber:{value}`, `urn:pdtf:uprn:{value}` |
 | **Verification** | Trust the platform serving the data | Cryptographic proof — verify the signature, not the intermediary |
 | **Provenance** | OIDC-derived evidence schema (deeply nested) | Simpler evidence model reflecting actual usage patterns |
@@ -32,7 +32,7 @@ PDTF 2.0 decomposes the monolithic property data pack into ten distinct entities
 | **Transaction** | `did:web` | Sale metadata, status, milestones, financial context. The root of the graph. |
 | **Property** | `urn:pdtf:uprn:{uprn}` | Physical property: address, features, energy, environmental data. Everything in the "logbook". |
 | **Title** | `urn:pdtf:titleNumber:{number}` | Legal title: register extract, ownership type, leasehold terms, encumbrances. |
-| **Person** | `did:key` | Natural person: name, contact details, verification status. Role-free. |
+| **Person** | `did:web` (provider-hosted) or `did:key` | Natural person: name, contact details, verification status. Role-free. |
 | **Organisation** | `did:web` | Legal entity: law firm, estate agency, lender. |
 | **SellerCapacity** | URN (generated) | The capacity in which a Person or Organisation sells. Implies the Seller role. Revocable. |
 | **Offer** | URN (generated) | A buyer's offer: amount, status, conditions. Implies the Buyer role. |
@@ -71,8 +71,8 @@ The PDTF schemas are proposed for PDTF's entities, not required: work is under w
 
 PDTF 2.0 uses two DID methods:
 
-- **`did:key`** — for individual persons. Derived from a cryptographic key pair, self-certifying, no external resolution needed. Ideal for users who don't control a web domain.
-- **`did:web`** — for organisations, transactions, and adapters. Resolves to a DID document hosted at a well-known URL. Provides service endpoints for API access.
+- **`did:web`** — for persons and organisations, hosted by their account provider, which holds the key and is named as `controller` in the DID document; for self-hosted organisations, transactions, and adapters. Resolves to a DID document over HTTPS. Provides service endpoints for API access.
+- **`did:key`** — for a person holding their own key in a wallet. Self-certifying, no external resolution needed.
 
 Each entity type has a specific identifier scheme:
 
@@ -81,7 +81,7 @@ Each entity type has a specific identifier scheme:
 | Transaction | `did:web:example.com:transactions:{id}` |
 | Property | `urn:pdtf:uprn:{uprn}` |
 | Title | `urn:pdtf:titleNumber:{number}` |
-| Person | `did:key:z6Mkh...` |
+| Person | `did:web:platform.example.com:people:4f7a2c91` |
 | Organisation | `did:web:smithandco.law` |
 
 [Read the DID methods specification →](/specs/03-did-methods/)

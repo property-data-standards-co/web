@@ -4,9 +4,13 @@ description: "PDTF 2.0 specification document."
 ---
 
 
-**Version:** 0.5 (Draft)
+**Version:** 0.7 (Draft)
 **Date:** 8 December 2026
 **Author:** Ed Molyneux
+
+**Changes in v0.7:** Persons hold a `did:web` hosted by their account provider, which holds the key, and a person's statements are issued under that DID; `did:key` remains for a person holding their own key. Provider-managed organisations follow the same model (§5.1, §7.1, §7.4, §7.5, §12.5; working assumption in 02 §3.2.1).
+
+**Changes in v0.6:** Q4.2 notes the two new access mechanisms in 02: named recipients (§7.7) and reliance credentials (§7.8).
 
 **Changes in v0.5:** Q1.1 (claims merge strategy) is resolved: MERGE with schema-driven dependency pruning (§4.3, §14.1). Q1.2 adds a SHOULD to split data of different confidentiality classes into separate credentials. Q1.3 states that PDTF does not prescribe conflict resolution and points to the reference composer's default in 07 §7. Q8.1 records that issuers MUST issue `vc+jwt`, with Data Integrity optional alongside (§4.4). §11 describes existing data hubs by role rather than by name, and planned sub-specs 09 and 10 are renamed to match. Key management is described in vendor-neutral terms (§7), with the Trust Anchor key separate from the platform key. §3 lists PropertyTitleLink among the relationship credentials, and SellerCapacity is issued by the seller's account provider (§3.7). §12.4 no longer asserts the data-protection status of a platform that cannot decrypt.
 
@@ -36,7 +40,7 @@ This document is the master reference for the PDTF 2.0 implementation. It links 
 |--------|-------------------|-----------|
 | **Data model** | Monolithic `pdtf-transaction.json` (~4,000 paths) | Entity graph: Transaction, Property, Title, Person, Organisation, plus role-embodying relationship credentials SellerCapacity, Offer, Gift, Representation, TransactionRole, and the standing PropertyTitleLink |
 | **Claims** | OpenID Connect verified claims with pathKey:value REPLACE semantics | W3C Verifiable Credentials with sparse objects, issued via OID4VCI |
-| **Identity** | Platform account identifiers, no universal identifiers | DIDs (`did:key` for persons, `did:web` for organisations) within a governed OpenID Federation |
+| **Identity** | Platform account identifiers, no universal identifiers | DIDs (`did:web` for persons, organisations and transactions, hosted by account providers where they hold the key; `did:key` for a person holding their own) within a governed OpenID Federation |
 | **Entity identifiers** | Internal database document IDs | URNs: `urn:pdtf:titleNumber:{value}`, `urn:pdtf:uprn:{value}` |
 | **Verification** | Trust the platform serving the data | Cryptographic proof — verify the credential signature, check issuer trust via federation chain |
 | **Credential exchange** | Platform-specific API calls | OID4VCI (issuance) + OID4VP (presentation) — standard protocols |
@@ -59,7 +63,7 @@ The key shift is not "OIDC → DIDs" but **"platform-bound claims → portable c
 | **Transaction** | `did:web` | `v4/Transaction.json` | The intent to sell. Metadata, status, dates, and financial context (`saleContext`). References one Property and one or more Titles. One Property per Transaction is a provisional working assumption ([01 §9.1 Q2](/specs/01-entity-graph/), consultation [Q11](/consultation/#q11-single-property-multiple-titles)). DID document hosts service endpoints. |
 | **Property** | `urn:pdtf:uprn:{uprn}` | `v4/Property.json` | The physical land and buildings. Physical facts, construction, energy, environmental. Governed by the "logbook test" — only facts that survive the transaction belong here. |
 | **Title** | `urn:pdtf:titleNumber:{number}` | `v4/Title.json` | The legal right. Legal boundary, registered owner, tenure, charges. |
-| **Person** | `did:key` | `v4/Person.json` | A natural person (seller, buyer). |
+| **Person** | `did:web` (provider-hosted) or `did:key` | `v4/Person.json` | A natural person (seller, buyer). |
 | **Organisation** | `did:web` | `v4/Organisation.json` | A company (conveyancer, estate agent, lender). Includes regulatory IDs (SRA, Companies House). Outside the v3 round trip: a participant's firm is on the Transaction roster, and the DID resolves to the Organisation. |
 
 ### 3.2 Relationship Credentials (Thin Assertions)
@@ -113,7 +117,7 @@ Transaction (did:web:platform.example.com:transactions:*)
     ├── titlesToBeSold → Title[] (urn:pdtf:titleNumber:* OR urn:pdtf:unregisteredTitle:*)
     │                     (ordered; selected from the titles linked to the property)
     │
-    ├── participants[] → Person (did:key:*) / Organisation (did:web:*)
+    ├── participants[] → Person (did:web:* or did:key:*) / Organisation (did:web:*)
     │     └── ROSTER: DID, local id, firm. No roles.
     │
     │   relationship credentials, each referencing the Transaction:
@@ -370,8 +374,8 @@ DIDs serve as identifiers for organisations, persons, and transactions within th
 
 | Entity             | DID Method           | Example                                           | Resolution                                                                                     |
 |--------------------|----------------------|---------------------------------------------------|------------------------------------------------------------------------------------------------|
-| Persons            | `did:key`            | `did:key:z6Mkh...abc`                             | Self-resolving from public key, no hosting needed                                              |
-| Organisations      | `did:key` or `did:web` | `did:key:z6Mkf...xyz` or `did:web:smithandjones.co.uk` | `did:key` when managed by an account provider (the default, [03 D35](/specs/03-did-methods/)); `did:web` when self-hosting identity |
+| Persons            | `did:web` or `did:key` | `did:web:platform.example.com:people:4f7a2c91` or `did:key:z6Mkh...abc` | `did:web` hosted by the person's account provider, which holds the key (the default); `did:key`, self-resolving, for a person holding their own key. Working assumption in [02 §3.2.1](/specs/02-vc-data-model/), provisional, consultation Q4 |
+| Organisations      | `did:web`            | `did:web:platform.example.com:orgs:a81f03b7` or `did:web:smithandjones.co.uk` | Under the account provider's domain when it manages the firm (the default, [03 D35](/specs/03-did-methods/)); at the firm's own domain when self-hosting identity |
 | Transactions       | `did:web`            | `did:web:platform.example.com:transactions:abc123`         | Hosted DID document at `https://platform.example.com/transactions/abc123/did.json`                      |
 | Trusted Adapters   | `did:web`            | `did:web:adapters.propdata.org.uk:hmlr`           | Hosted DID document with service endpoints for VC requests + federation entity configuration   |
 
@@ -609,7 +613,7 @@ EBSI's Root-TAO/TAO hierarchy is conceptually elegant — trust chains are VCs a
 
 - **An HSM-backed key management service** for all key storage in production ([06](/specs/06-key-management/) documents the reference deployment)
 - **Ed25519** key algorithm (expressed as JWK in federation metadata and DID documents)
-- One key per user (generates their `did:key` identity)
+- One key per user, held by their account provider and listed in the person's hosted `did:web` document ([02 §3.2.1](/specs/02-vc-data-model/))
 - One key per adapter (for signing VCs and federation entity configuration)
 - One key for the trust anchor (for signing trust marks and subordinate entity statements), and a separate key for the platform operator's own identity (§7.4)
 
@@ -675,9 +679,10 @@ Key management service (HSM-backed)
 │   └── ea-flood-proxy-key → did:web:adapters.propdata.org.uk:ea-flood
 │   (Each signs: VCs, entity configuration, status lists)
 │
-├── User Keys (did:key, per-user)
-│   ├── user-{uid}-key → did:key:z6Mkh...abc
-│   └── ...
+├── User and Organisation Keys (hosted did:web, per account)
+│   ├── user-{uid}-key → did:web:platform.example.com:people:{opaque-id}
+│   ├── org-{oid}-key → did:web:platform.example.com:orgs:{opaque-id}
+│   (Each signs: the person's or firm's own credentials and presentations)
 │
 └── Platform Key (platform operator identity)
     └── pdtf-platform-key → did:web:platform.example.com
@@ -692,12 +697,12 @@ To solve this while retaining cryptographic provenance, PDTF platforms use a **C
 1. **Onboarding & IDV:** The platform performs AML/ID checks and issues an Identity VC for the user.
 2. **Key Provisioning:** The platform generates a unique, secure enclave key pair (e.g. in Cloud KMS) for that specific user.
 3. **Session Binding:** When the user logs into the web portal, their session is securely bound to that cloud wallet key.
-4. **Seamless Issuance:** As the user fills out forms, the platform issues each assertion as a credential under its own `did:web`. It records the user's `did:key` in `evidence` and, where the credential is holder-bound, in `cnf`. The working assumption is stated in [02 §3.2.1](/specs/02-vc-data-model/); it is provisional, consultation Q4.
+4. **Seamless Issuance:** As the user fills out forms, the platform issues each assertion as a credential under the user's own DID, a `did:web` it hosts, signing with the user's KMS key. The DID document names the platform as `controller`, so the custody is on the record. The working assumption is stated in [02 §3.2.1](/specs/02-vc-data-model/); it is provisional, consultation Q4.
 5. **Presentation:** The platform uses the user's KMS key to sign the presentation (`vp+jwt`). It delivers the assertions plus the Identity VC to the verifier (e.g. the buyer's conveyancer) through OID4VP.
 
-To the verifier, this looks exactly like a standard OpenID presentation from a personal digital wallet. They receive cryptographic proof that an accredited account provider recorded the assertion from that verified person, and that the person's key controls the presentation. To the user, it feels like a normal web application.
+To the verifier, this looks exactly like a standard OpenID presentation from a personal digital wallet. They receive a credential signed under the person's DID, a DID document showing that an accredited account provider holds the key, and proof that the same key controls the presentation. To the user, it feels like a normal web application.
 
-**Future migration to BYOW:** When government or ecosystem wallets (e.g. GOV.UK Wallet, EUDI) become mainstream, users can choose to "Bring Your Own Wallet" (BYOW). They authenticate via OID4VP and sign a finalised document at the end of the process using their own device key. At that point 02 §3.2.1 is revisited, and a person MAY issue directly. The underlying PDTF architecture and verification logic does not need to change to support this migration.
+**Future migration to BYOW:** When government or ecosystem wallets (e.g. GOV.UK Wallet, EUDI) become mainstream, users can choose to "Bring Your Own Wallet" (BYOW). They authenticate via OID4VP and sign a finalised document at the end of the process using their own device key. A person holding their own key MAY already issue directly under a `did:key` (02 §3.2.1). The verification logic is the same in both cases: the issuer is the person's DID, and only who holds the key differs. Moving between account providers is not defined beyond a passing provision for `alsoKnownAs` ([03 §8.4](/specs/03-did-methods/)).
 
 ---
 
@@ -905,7 +910,7 @@ Access to transaction data requires proof that the requester is a participant. A
 In Phase 1, the account provider holds the user's private key in its key management service. Authentication works via OAuth + OID4VP:
 
 1. **Agent/client authenticates** via FAPI 2.0 flow with the account provider
-2. **Account provider verifies** the user's identity and maps to their `did:key`
+2. **Account provider verifies** the user's identity and maps to their DID
 3. **Account provider constructs a Verifiable Presentation (VP)** on behalf of the user using their KMS-held key — the VP contains the user's participation credential(s)
 4. **PDTF service verifies** the VP via OID4VP, confirms participation credential validity and federation trust chain, grants access
 
@@ -992,8 +997,8 @@ Not all VCs need encryption. The encryption model follows the `termsOfUse` confi
 
 X25519 key agreement keys are derived alongside Ed25519 signing keys:
 
-- **`did:key` (Persons, managed Organisations):** The Ed25519 private key is converted to an X25519 private key using the birational map (RFC 7748 §6.1). The `did:key` document implicitly includes both verification and key agreement methods.
-- **`did:web` (self-hosting Organisations, Transactions):** The DID document explicitly lists both an `Ed25519VerificationKey2020` (for signing) and an `X25519KeyAgreementKey2020` (for encryption) in `verificationMethod`, with the latter referenced from `keyAgreement`.
+- **`did:key` (self-custody Persons):** The Ed25519 private key is converted to an X25519 private key using the birational map (RFC 7748 §6.1). The `did:key` document implicitly includes both verification and key agreement methods.
+- **`did:web` (provider-hosted Persons and Organisations, self-hosting Organisations, Transactions):** The DID document explicitly lists both an `Ed25519VerificationKey2020` (for signing) and an `X25519KeyAgreementKey2020` (for encryption) in `verificationMethod`, with the latter referenced from `keyAgreement`.
 
 *(Full spec: `papers/pdtf-v2/11-api-design.md` — TODO, `papers/pdtf-v2/12-adapter-access-control.md` — TODO)*
 
@@ -1089,8 +1094,8 @@ All architectural decisions made through v0.4 of this document are baked into th
 | Q1.3 | Multi-credential merge conflicts | PDTF does not prescribe how a relying party resolves conflicting claims. Every contributing credential remains available for inspection, and a verifier may apply its own policy (trust level weighting, recency, source preference). The reference composer's default is stated once, in [07 §7](/specs/07-state-assembly/): higher trust level first, then the later `validFrom`. | Dec 2026 |
 | Q2.2 | Trust-level conflict visibility | How a conflict is shown is a verifier and interface concern. A Level 2 composer records every credential that loses a conflict in the provenance ([07 §7.5](/specs/07-state-assembly/); [15](/specs/15-conformance-testing/)), and trust levels and sources travel in the credentials, so consumers can surface conflicts however they wish. | Dec 2026 |
 | Q3.3 | Credential `id` required | Yes — every credential MUST include an `id` for deduplication during state assembly. Privacy implications of credential correlation are secondary to assembly determinism. Format: `urn:pdtf:vc:{uuid}`. | Apr 2026 |
-| Q4.1 | Organisation DID hosting for small firms | Both self-hosted `did:web` and orchestrator-hosted DIDs are supported. In Phase 1 and beyond, small firms are expected to use orchestrator-hosted identities — orchestrators provide the account and auth UX firms already rely on, and manage DIDs on their behalf. | Apr 2026 |
-| Q4.2 | Lender access pattern | **Revised Oct 2026 (D32).** Lenders are parties to the transaction: added to the roster and issued a TransactionRoleCredential (`role: "Lender"`) per application (see sub-spec 02 §3.7). Restricted data requires a relationship credential on the transaction (SellerCapacity / Offer / Representation / TransactionRole), composed with `termsOfUse.roleRestrictions`. The earlier DelegatedConsentCredential, which carried an access `scope` and expiry, is withdrawn as an entity; whether a scoped consent credential should be layered on top for finer-grained access is an open consultation question. No role-based lender pooling. | Oct 2026 |
+| Q4.1 | Organisation DID hosting for small firms | Both self-hosted `did:web` and orchestrator-hosted DIDs are supported. In Phase 1 and beyond, small firms are expected to use orchestrator-hosted identities — orchestrators provide the account and auth UX firms already rely on, and host their DIDs under the provider's domain, holding the keys ([03 D35](/specs/03-did-methods/), revised Dec 2026). | Apr 2026 |
+| Q4.2 | Lender access pattern | **Revised Oct 2026 (D32).** Lenders are parties to the transaction: added to the roster and issued a TransactionRoleCredential (`role: "Lender"`) per application (see sub-spec 02 §3.7). Restricted data requires a relationship credential on the transaction (SellerCapacity / Offer / Representation / TransactionRole), composed with `termsOfUse.roleRestrictions`. The earlier DelegatedConsentCredential, which carried an access `scope` and expiry, is withdrawn as an entity; whether a scoped consent credential should be layered on top for finer-grained access is an open consultation question. A credential can now be restricted to named parties with `termsOfUse.recipients` (02 §7.7), and a lender that must rely on a check requests a reliance credential addressed to it (02 §7.8). No role-based lender pooling. | Oct 2026 |
 | Q5.2 | Multiple issuers per path | Permitted and expected. Multiple commercial search providers, valuation services, and similar will legitimately issue credentials against the same entity:path combinations. Trust marks do not enforce exclusivity. | Apr 2026 |
 | Q6.1–Q6.3 | Migration strategy | Migration proceeds by running PDTF v1 and v2 operations in parallel. New transactions start on v2; in-flight transactions continue on v1 until they close. When all active transactions support v2 output, v1 is retired. State assembly supports both formats throughout the overlap. | Apr 2026 |
 

@@ -25,8 +25,8 @@ The graph is **transaction-centric**. A transaction references exactly one prope
 - **Transaction**: the root of the graph, identified by `did:web`. Carries the sale's status, milestones, offers, enquiries and an ordered roster of parties.
 - **Property**: enduring physical-property facts, identified by `urn:pdtf:uprn:{uprn}`
 - **Title**: legal title facts, identified by `urn:pdtf:titleNumber:{number}` or an unregistered-title URN
-- **Person**: a natural person, identified by a `did:key` that is stable across transactions
-- **Organisation**: a firm or company, identified by `did:key` (provider-managed) or `did:web` (self-hosted)
+- **Person**: a natural person, identified by a DID that is stable across transactions: by default a `did:web` hosted by their account provider, or a `did:key` if they hold their own key
+- **Organisation**: a firm or company, identified by a `did:web` under its account provider's domain (provider-managed) or at its own domain (self-hosted)
 
 ### Relationship credentials
 

@@ -4,11 +4,15 @@ description: "PDTF 2.0 specification document."
 ---
 
 
-**Version:** 0.3 (Draft)
+**Version:** 0.5 (Draft)
 **Date:** 8 December 2026
 **Author:** Ed Molyneux
 **Status:** Draft
 **Parent:** [00 — Architecture Overview](/specs/00-architecture-overview/)
+
+**Changes in v0.5:** Stage 4 checks a hosted issuer DID against the account provider's `delegation.hosted_dids` and the DID document's `controller`, replacing the managed-organisations lookup.
+
+**Changes in v0.4:** The builder requires `termsOfUse`, and evidence unless the issuer is the source of the claims (§5.3), and Stage 1 checks for them. The builder example uses a defined evidence type.
 
 **Changes in v0.3:** The reference libraries move to `vc+jwt` for issuing and verifying, with Data Integrity as the optional addition (§3). Stage 4 authorises assertions by relationship.
 
@@ -112,13 +116,13 @@ The validator executes a sequential pipeline. Each stage can short-circuit on fa
 The pipeline below describes what `@pdtf/vc-validator` implements today: Data Integrity (`eddsa-jcs-2022`) and Bitstring Status List. The securing mechanism is stated once, in [02 §2.4](/specs/02-vc-data-model/): an enveloping JOSE signature (`vc+jwt`), provisional pending consultation [Q20](/consultation/#q20-credential-format--securing-mechanism). Issuers MUST issue `vc+jwt` and MAY add Data Integrity alongside ([02 §9.1](/specs/02-vc-data-model/)). The libraries therefore move to `vc+jwt` for issuing and verifying, and keep the Data Integrity pipeline below as the optional addition; `vc+jwt` support is still to be built. The revocation mechanism is stated in [14 §1](/specs/14-credential-revocation/).
 :::
 
-**Stage 1 — Structure Validation.** Validates the VC JSON against W3C VC Data Model 2.0 structure and PDTF-specific requirements: `@context` includes the PDTF context URL, `type` includes a recognised PDTF credential type, `credentialSubject` conforms to the entity schema, and, for a credential secured by Data Integrity, `proof` is present with a supported cryptosuite. A credential secured as `vc+jwt` carries no `proof` ([02 §9](/specs/02-vc-data-model/)).
+**Stage 1 — Structure Validation.** Validates the VC JSON against W3C VC Data Model 2.0 structure and PDTF-specific requirements: `@context` includes the PDTF context URL, `type` includes a recognised PDTF credential type, `credentialSubject` conforms to the entity schema, exactly one `PdtfAccessPolicy` is present, and evidence is present unless the issuer is the source of the claims ([02 §6.1, §7.1](/specs/02-vc-data-model/)), and, for a credential secured by Data Integrity, `proof` is present with a supported cryptosuite. A credential secured as `vc+jwt` carries no `proof` ([02 §9](/specs/02-vc-data-model/)).
 
 **Stage 2 — Issuer DID Resolution.** Resolves the `issuer` field using the configured `@pdtf/did-resolver` instance. Extracts the verification method matching the proof's `verificationMethod` reference.
 
 **Stage 3 — Signature Verification.** Canonicalises the credential using JCS (RFC 8785), then verifies the `eddsa-jcs-2022` proof against the resolved public key.
 
-**Stage 4 — Federation Lookup.** Resolves the issuer's trust chain via OpenID Federation to the PDTF Trust Anchor, verifies the `pdtf-verified-issuer` Trust Mark, and confirms its `delegation.authorised_paths` covers the specific `entity:path` combination claimed by the credential. An `assertion`-level credential is checked instead against the attesting person's relationship to the subject ([04 §6.5](/specs/04-openid-federation/)). When verifying a credential issued by or about an Organisation with a `did:key` identifier, the validator MUST consult the relevant `account-provider` Trust Mark's `delegation.managed_organisations` document to confirm the `did:key` is managed by a trusted provider.
+**Stage 4 — Federation Lookup.** Resolves the issuer's trust chain via OpenID Federation to the PDTF Trust Anchor, verifies the `pdtf-verified-issuer` Trust Mark, and confirms its `delegation.authorised_paths` covers the specific `entity:path` combination claimed by the credential. An `assertion`-level credential is checked instead against the attesting person's relationship to the subject ([04 §6.5](/specs/04-openid-federation/)). When the issuer is a DID hosted by an account provider, the validator MUST confirm that it falls under a prefix in that provider's `account-provider` Trust Mark `delegation.hosted_dids` and that its DID document names the provider as `controller` ([04 §5.4](/specs/04-openid-federation/)).
 
 **Stage 5 — Expiry Check.** Validates `validFrom` ≤ now ≤ `validUntil` (if present). Configurable clock skew tolerance (default: 60 seconds).
 
@@ -439,8 +443,8 @@ interface BuildCredentialOptions {
   issuer: string;
   subject: string;
   claims: Record<string, unknown>;
-  evidence?: Evidence[];
-  termsOfUse?: TermsOfUse[];
+  evidence?: Evidence[];    // Required unless the issuer is the source of the claims (02 §6.1)
+  termsOfUse: TermsOfUse;   // Required, one PdtfAccessPolicy (02 §7.1)
   status?: CredentialStatusConfig;
   validFrom?: string;       // Defaults to now
   validUntil?: string;      // If omitted, no expiry
@@ -479,10 +483,15 @@ const credential = await builder.buildCredential({
     },
   },
   evidence: [{
-    type: 'DataRetrievalEvidence',
+    type: 'ElectronicRecord',
     source: 'https://epc.opendatacommunities.org/api/v1/...',
     retrievedAt: '2026-03-24T12:00:00Z',
   }],
+  termsOfUse: {
+    type: 'PdtfAccessPolicy',
+    confidentiality: 'public',
+    pii: false,
+  },
   status: {
     statusListCredential: 'https://platform.example.com/.well-known/status/1',
     statusListIndex: 42,

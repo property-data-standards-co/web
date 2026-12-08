@@ -163,7 +163,7 @@ PDTF supports **custodial cloud wallets** — server-side wallets operated by pl
 
 ```
 1. Seller logs into the platform and completes their TA6 form
-2. The platform issues and signs the TA6 credential as the seller's account provider, and its custodial wallet holds it
+2. The TA6 credential is issued under the seller's DID, hosted by the platform as their account provider, which signs with the key it holds for the seller; the platform's custodial wallet holds the credential
 3. Buyer's conveyancer requests the TA6 via OID4VP
 4. The platform wallet checks the seller's consent settings
 5. If consented, the wallet creates a presentation, signed with the seller's custodial key, and returns it

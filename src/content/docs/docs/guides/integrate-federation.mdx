@@ -149,7 +149,7 @@ The primary operation is checking whether an issuer is authorised for specific c
 
 If any step fails, the issuer is not trusted for those paths. Exclude the credential: there is no fallback trust level ([07 §3.3](/specs/07-state-assembly/#33-pre-assembly-filtering)).
 
-The trust level comes from the Trust Mark's `delegation.trust_level`: `root_issuer`, `trusted_proxy` or `account_provider`. Federation resolution never returns the fourth level, `assertion`, which applies to a credential whose `evidence` is a `UserAttestation` ([04 §8](/specs/04-openid-federation/#8-trust-levels)).
+The trust level comes from the Trust Mark's `delegation.trust_level`: `root_issuer`, `trusted_proxy` or `account_provider`. Federation resolution never returns the fourth level, `assertion`, which applies to a credential issued under a person's DID ([04 §8](/specs/04-openid-federation/#8-trust-levels)).
 
 :::note[Provisional]
 The trust mark catalogue is provisional, pending consultation [Q7](/consultation/#q7-trust-mark-granularity). It has three marks: `pdtf-verified-issuer`, `account-provider` and `regulated-conveyancer`. Data-category authority is expressed by `delegation.authorised_paths` inside `pdtf-verified-issuer`, not by a mark per category ([04 §5](/specs/04-openid-federation/#5-trust-marks)). Trust marks are short-lived (days, not years).

@@ -14,8 +14,8 @@ This split makes it clear which identifiers must resolve to keys and endpoints, 
 
 PDTF uses:
 
-- `did:key` for **persons** (simple, no hosting). A person's key binds them to credentials and signs their presentations. Under the current working assumption, credentials recording what a person asserts are issued by their account provider ([02 §3.2.1](/specs/02-vc-data-model/), consultation [Q4](/consultation/#q4-the-consumer-wallet-gap)).
-- `did:key` or `did:web` for **organisations** (provider-managed vs self-hosted).
+- `did:web` for **persons**, hosted by their account provider, which holds the key and signs the person's statements under the person's DID; `did:key` for a person holding their own key. Under the current working assumption, credentials recording what a person asserts are issued under that DID ([02 §3.2.1](/specs/02-vc-data-model/), consultation [Q4](/consultation/#q4-the-consumer-wallet-gap)).
+- `did:web` for **organisations**, under the account provider's domain (provider-managed) or the firm's own (self-hosted).
 - `did:web` for **transactions** and most **public services**, because they need discoverable HTTPS endpoints.
 
 A DID’s DID document binds signatures to keys. In practice, verifiers check that the signing key is listed under `assertionMethod`: the JWS `kid` under `vc+jwt`, or `proof.verificationMethod` under the optional Data Integrity addition.

@@ -22,7 +22,7 @@ Five entities carry data. Five are **relationship credentials**: thin, signed as
 | **Transaction** | `did:web:host:transactions:{id}` | This particular sale: status, milestones, offers, enquiries, contracts, chain position, and the roster of parties |
 | **Property** | `urn:pdtf:uprn:{uprn}` | The physical property: address, features, energy performance, environmental data, legal disclosures |
 | **Title** | `urn:pdtf:titleNumber:{number}` | The legal title: register extract, tenure, leasehold terms, encumbrances |
-| **Person** | `did:key:z6Mkh...` | A natural person: name, contact details, verification status. Role-free. |
+| **Person** | `did:web:platform.example.com:people:4f7a2c91` | A natural person: name, contact details, verification status. Role-free. |
 | **Organisation** | `did:web:smithandco.law` | A legal entity: law firm, estate agency, lender |
 | **SellerCapacity** | `urn:pdtf:capacity:{id}` | The capacity in which a person or organisation sells (legal owner, executor, attorney…). Implies the Seller role. |
 | **Offer** | `urn:pdtf:offer:{id}` | An offer to buy: amount, status, conditions, buyer circumstances. Implies the Buyer role. |
@@ -157,7 +157,7 @@ A Person entity represents a natural person. Critically, it is **role-free**. A 
 - Referenced by a **Gift** → they're gifting funds
 - Referenced by a **Representation** as the representative → they've been instructed; as the represented party → they've instructed someone
 
-A Person's `did:key` is minted once and is stable **across** transactions. Someone selling one property and buying another appears in two transactions as the same subject: one wallet, accumulating credentials, not one identity per participation.
+A Person's DID is minted once and is stable **across** transactions. Someone selling one property and buying another appears in two transactions as the same subject: one wallet, accumulating credentials, not one identity per participation.
 
 ### Organisation
 
@@ -173,7 +173,7 @@ SellerCapacity is a **thin credential** — a signed assertion of the capacity i
 {
   "credentialSubject": {
     "id": "urn:pdtf:capacity:abc123",
-    "seller": "did:key:z6MkhSellerDID",
+    "seller": "did:web:platform.example.com:people:4f7a2c91",
     "transaction": "did:web:platform.example.com:transactions:tx-789",
     "sellersCapacity": { "capacity": "Legal Owner" },
     "dateBecameOwnerOrAuthority": "2014-06-01"
@@ -193,7 +193,7 @@ An Offer links a buyer to a Transaction. It captures offer amount, currency, sta
 {
   "credentialSubject": {
     "id": "urn:pdtf:offer:off-j1k2l3",
-    "buyer": "did:key:z6MkhBuyerDID",
+    "buyer": "did:web:platform.example.com:people:9b3e6d20",
     "transaction": "did:web:platform.example.com:transactions:tx-789",
     "offerId": "o1",
     "amount": 450000,
@@ -213,7 +213,7 @@ A Gift records that a person is contributing funds towards a purchase: the terms
 {
   "credentialSubject": {
     "id": "urn:pdtf:gift:g1",
-    "donor": "did:key:z6MkhParentDID",
+    "donor": "did:web:platform.example.com:people:c25d8e14",
     "transaction": "did:web:platform.example.com:transactions:tx-789",
     "offerId": "o1",
     "giftDetails": { "repayable": false, "confersBeneficialInterest": false }
@@ -231,8 +231,8 @@ Representation is a thin credential that records one party being instructed by a
 {
   "credentialSubject": {
     "id": "urn:pdtf:representation:def456",
-    "representative": "did:key:z6MkhConveyancerDID",
-    "representedParty": "did:key:z6MkhSellerDID",
+    "representative": "did:web:platform.example.com:people:e18a5b37",
+    "representedParty": "did:web:platform.example.com:people:4f7a2c91",
     "role": "Seller's Conveyancer",
     "transaction": "did:web:platform.example.com:transactions:tx-789"
   }

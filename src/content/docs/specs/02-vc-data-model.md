@@ -4,11 +4,17 @@ description: "PDTF 2.0 specification document."
 ---
 
 
-**Version:** 0.6 (Draft)
+**Version:** 0.9 (Draft)
 **Date:** 8 December 2026
 **Author:** Ed Molyneux
 **Status:** Draft
 **Parent:** [00 — Architecture Overview](/specs/00-architecture-overview/)
+
+**Changes in v0.9:** The §10.8 context excerpt adds `recipients`, `relyingParty` and `relianceTerms` (§7.7, §7.8). §7.8 is held open by the new consultation Q23.
+
+**Changes in v0.8:** §3.2.1 revises the working assumption: a person's statement is issued under the person's own DID, by default a `did:web` hosted by their account provider, which holds the key and is named as `controller`; `did:key` remains for self-custody, and SellerCapacity stays provider-issued. The Representation, Gift and Offer examples and the seller-attested PropertyCredential are issued under the person's DID, and the examples use hosted DIDs for people. §6.1 no longer requires `UserAttestation` on a person's statement. §8.3 lets an account provider sign status lists for the DIDs it hosts.
+
+**Changes in v0.7:** Evidence is required whenever the issuer passes on claims it did not originate, and optional for a primary source signing its own records. It describes the whole credential, and source documents are never required (§6.1; resolves §13.1 Q4). `termsOfUse` is required: exactly one `PdtfAccessPolicy`, with no defaults by type (§7.1; resolves §13.1 Q3). New §7.7: `recipients` restricts a credential to named DIDs, narrowing any confidentiality level. New §7.8, proposed: a shared credential is for information only, and reliance is offered by issuing a credential to a named `relyingParty`, with an identity-check example. Examples missing evidence or `termsOfUse` are completed.
 
 **Changes in v0.6:** Issuers MUST issue `vc+jwt`; Data Integrity MAY be added alongside it but never replaces it (§2.4, §9.1, §13.4). The inline examples now show the credential document as the `vc+jwt` payload; §9.2 keeps one Data Integrity example. D5 is decided: MERGE with schema-driven dependency pruning (§5.7). §7.3 states why a register extract is `transactionParticipants` rather than `public`. §6.6.1 makes a document's classification issuer-set and no looser than the credential's. §7.5 corrects the prospective buyer's view. §3.2.1 adds SellerCapacity and the authorisation rule for a person's assertions (04 §6.5).
 
@@ -161,7 +167,7 @@ Each entity type in the PDTF entity graph (see [01 — Entity Graph](/specs/01-e
 | `TransactionRoleCredential` | TransactionRole | `urn:pdtf:role:{id}` | Platform | Participant DID, role, where no more specific relationship applies |
 | `PropertyTitleLinkCredential` | PropertyTitleLink | `urn:pdtf:propertyTitleLink:{id}` | HMLR (registered title) / seller's conveyancer (unregistered land) | Standing UPRN↔title link with its basis (register dataset and as-of date, or epitome of title). References no Transaction; implies no role (01 D34, §4.2.1) |
 | `TransactionCredential` | Transaction | `did:web:...` | Platform | Transaction metadata, status, milestones, financial context |
-| `IdentityBindingCredential` | Person | `did:key:...` (the Person's DID) | Account provider | Binds the Person's DID to an identity credential in another format, by reference, on the basis of an identity check the issuer procured (§3.9, §15.3) |
+| `IdentityBindingCredential` | Person | The Person's DID (§3.2.1) | Account provider | Binds the Person's DID to an identity credential in another format, by reference, on the basis of an identity check the issuer procured (§3.9, §15.3) |
 
 ### 3.2 PropertyCredential
 
@@ -252,7 +258,7 @@ Each entity type in the PDTF entity graph (see [01 — Entity Graph](/specs/01-e
 
 The JWS protected header carries `"typ": "vc+jwt"`, `"cty": "vc"`, the `alg` and a `kid` naming the issuer's key in its DID document (§9).
 
-**Seller-attested PropertyCredential (heating)**, as a credential document. The platform issues it, the seller's DID is in `evidence`, and it is not holder-bound (see the issuer note below):
+**Seller-attested PropertyCredential (heating)**, as a credential document. The seller issues it under the DID their account provider hosts, and the provider signs with the key it holds for the seller (§3.2.1). The optional `UserAttestation` records the form completed. It is not holder-bound:
 
 ```json
 {
@@ -262,7 +268,7 @@ The JWS protected header carries `"typ": "vc+jwt"`, `"cty": "vc"`, the `alg` and
   ],
   "id": "urn:pdtf:vc:3f9c2a71-5d4e-4b8a-9c1f-7e6d5a4b3c2d",
   "type": ["VerifiableCredential", "PropertyCredential"],
-  "issuer": "did:web:platform.example.com",
+  "issuer": "did:web:platform.example.com:people:4f7a2c91",
   "validFrom": "2026-03-20T14:30:00Z",
   "credentialSchema": {
     "id": "https://trust.propdata.org.uk/schemas/v4/Property.json",
@@ -290,7 +296,7 @@ The JWS protected header carries `"typ": "vc+jwt"`, `"cty": "vc"`, the `alg` and
   },
   "evidence": [{
     "type": "UserAttestation",
-    "source": "did:key:z6MkhSellerAbc123",
+    "source": "did:web:platform.example.com:people:4f7a2c91",
     "attestedAt": "2026-03-20T14:30:00Z",
     "method": "BASPI form completion"
   }],
@@ -305,21 +311,37 @@ The JWS protected header carries `"typ": "vc+jwt"`, `"cty": "vc"`, the `alg` and
 #### 3.2.1 Issuer of a person's assertion
 
 :::caution[Working assumption: provisional, consultation Q4 and §13.3 Q10]
-This is the single statement of who issues a credential that records a person's assertion. Other sub-specs (00 §7.5, 06 §3.2, 07 §4.2) and the documentation defer to it. It is held open by consultation [Q4](/consultation/#q4-the-consumer-wallet-gap) and by §13.3 Q10.
+This is the single statement of who issues a credential that records a person's assertion, and of the DID a person or firm holds. Other sub-specs (00 §5.1 and §7.5, 03 §4, 04 §6.5, 06 §3.2, 07 §4.2) and the documentation defer to it. It is held open by consultation [Q4](/consultation/#q4-the-consumer-wallet-gap) and by §13.3 Q10.
 :::
 
-When a person asserts something through a platform, the **platform issues and signs the credential under its own `did:web`**, acting as the person's account provider. Examples are a seller completing BASPI, a seller instructing a conveyancer, and a buyer making an offer. This covers the seller-attested PropertyCredential above, the SellerCapacity credential (§3.4), and the Offer, Gift and Representation credentials (§3.5–3.7a).
+When a person asserts something through a platform, **the person is the issuer**, under a DID their account provider hosts for them, and **the account provider holds the key and signs on the person's behalf**. Examples are a seller completing BASPI, a seller instructing a conveyancer, and a buyer making an offer. This covers the seller-attested PropertyCredential above, and the Offer, Gift and Representation credentials (§3.5–3.7a). The SellerCapacity credential (§3.4) is not a person's assertion: the account provider issues it under its own DID, because it records the provider's check of the person against the register.
 
-- The person's `did:key` is recorded in `evidence` as the `UserAttestation` `source`. Where the relationship needs it, it is also a subject claim, such as `seller` or `representedParty`.
-- Where a credential is holder-bound, the person's key is the `cnf` key. The person's custodial key then proves possession at presentation by signing the presentation (§9). The person's key signs presentations, not the credential.
-- Verifiers treat the credential at the `assertion` trust level ([04 §8.4](/specs/04-openid-federation/)) because its evidence is a `UserAttestation`. It is not independent confirmation.
-- Verifiers authorise it by the person's relationship to the subject, such as the seller's SellerCapacity, not by the account provider's authorised paths ([04 §6.5](/specs/04-openid-federation/)).
+**The person's DID.** By default it is a `did:web` under the account provider's domain, such as `did:web:platform.example.com:people:4f7a2c91`, resolving to `https://platform.example.com/people/4f7a2c91/did.json` ([03 §4.1](/specs/03-did-methods/)). Its DID document:
+
+- names the account provider's own DID as `controller`, so that custody is visible to any verifier rather than hidden behind the signature;
+- lists the key the provider holds for the person, in its key management system ([06 §10](/specs/06-key-management/)), as both `assertionMethod` and `authentication`;
+- carries no personal data. The final path segment MUST be an opaque identifier, never a name, email address or other attribute of the person. Whether a verifier can learn who the DID belongs to is then a matter of access policy (§7) and of the IdentityBindingCredential (§3.9), not of the identifier.
+
+A firm onboarded by an account provider is handled the same way, under a path such as `did:web:platform.example.com:orgs:a81f03b7` ([03 §4.2.1](/specs/03-did-methods/)). A firm that runs its own infrastructure uses a `did:web` at its own domain instead ([03 §4.2.2](/specs/03-did-methods/)).
+
+A person who holds their own key, in a wallet they control, MAY use a `did:key` and issue directly. Nothing in this section depends on custody: the rules below apply to any DID that a person controls.
+
+**Consequences for issuance and verification:**
+
+- The `issuer` is the person's DID, and the credential is signed with the key in that DID's document. The issuer is the source of the claims, so `UserAttestation` evidence is optional (§6.1). An issuer MAY still include it to record the method, such as the form completed, with the issuer's own DID as `source`.
+- Where the relationship needs it, the person's DID is also a subject claim, such as `seller` or `representedParty`. Where a credential is holder-bound, the person's key is the `cnf` key, and the same key signs the presentation (§9).
+- Verifiers treat the credential at the `assertion` trust level ([04 §8.4](/specs/04-openid-federation/)). A person's statement is not independent confirmation, whoever holds the key.
+- Verifiers authorise it by the person's relationship to the subject, such as the seller's SellerCapacity, not by the account provider's authorised paths ([04 §6.5](/specs/04-openid-federation/)). They establish that the DID is hosted by a trust-marked account provider from the DID's prefix and its document's `controller` ([04 §5.4](/specs/04-openid-federation/)).
+- The account provider issues status lists for the credentials its hosted DIDs issue (§8.3), so that a person does not run one of their own.
 
 **Why:**
-- The issuer's authority resolves through the federation: the platform holds an `account-provider` Trust Mark ([04 §5.2](/specs/04-openid-federation/)). A person's `did:key` has no Entity Configuration.
-- The signature records honestly who signed, which addresses the concern in §13.3 Q10.
+- The signature identifies the person who made the statement, and the DID document states who holds the key. Both facts are on the record, which addresses the concern in §13.3 Q10 without a counter-signature.
+- A `did:web` under the provider's domain resolves through infrastructure the provider already runs, and links the person to a provider that carries an `account-provider` Trust Mark ([04 §5.2](/specs/04-openid-federation/)). A custodial `did:key` gives a verifier no route to who holds it.
+- The same model serves a wallet later: when a person holds their own key, they issue under it, and verifiers apply the same rules.
 
-When people hold wallet keys (consultation Q4, D14), a person MAY issue directly under their own DID, and this section will be revised.
+**Costs, stated first.** The key that signs is the provider's to use, so a compromised or dishonest provider can sign as any person it hosts. The `controller` entry makes that dependence visible; it does not remove it. A hosted DID is also tied to the provider's domain: if a person moves provider, their earlier credentials still name the old DID, which must keep resolving for as long as those credentials are relied on.
+
+**Moving provider.** People rarely change account provider during a transaction, and this specification does not define a migration protocol. Where it happens, the new DID document lists the old DID in `alsoKnownAs`, and the old provider MAY issue a `DidSuccession` credential linking the two ([03 §8](/specs/03-did-methods/)). Portability by method, such as a DID that survives a change of host, is left open with consultation Q4.
 
 ### 3.3 TitleCredential
 
@@ -442,7 +464,7 @@ When people hold wallet keys (consultation Q4, D14), a person MAY issue directly
   "validFrom": "2026-03-18T09:00:00Z",
   "credentialSubject": {
     "id": "urn:pdtf:capacity:7c9e6679-7425-40de-944b-e07fc1f90ae7",
-    "seller": "did:key:z6MkhSellerAbc123",
+    "seller": "did:web:platform.example.com:people:4f7a2c91",
     "transaction": "did:web:platform.example.com:transactions:tx-789",
     "sellersCapacity": { "capacity": "Legal Owner" },
     "dateBecameOwnerOrAuthority": "2014-06-01"
@@ -499,7 +521,7 @@ This separation means the capacity can be revoked (sale completes, a personal re
 
 **Subject ID:** `urn:pdtf:representation:{id}` — a generated URN for this representation.
 
-**Issuer:** The platform, for the party granting the authority (working assumption, §3.2.1). The `issuer` is `did:web:platform.example.com`, and the `evidence` records the instructing person's DID and their explicit instruction.
+**Issuer:** The party granting the authority, under their own DID, signed by their account provider with the key it holds for them (working assumption, §3.2.1). The `issuer` is the instructing person's DID, which is also `representedParty`.
 
 **Key design decision (D33):** One credential per **(representative, represented party)** pair. A conveyancer instructed jointly by two sellers holds two, each presentable or revocable on its own. A separated couple instructing their own conveyancers yields one each. The retainer is with the client, so `representedParty` is a person or organisation, never an offer — a prospective buyer with no offer yet can still be represented. The representative's firm is recorded on the Transaction roster, not here, because where someone works does not stop being true when a representation ends; the professional duty, PI insurance and regulatory obligations are resolved through that firm.
 
@@ -511,21 +533,15 @@ This separation means the capacity can be revoked (sale completes, a personal re
   ],
   "type": ["VerifiableCredential", "RepresentationCredential"],
   "id": "urn:pdtf:vc:80291630-5bfb-5c62-8273-32ea1924dd5c",
-  "issuer": "did:web:platform.example.com",
+  "issuer": "did:web:platform.example.com:people:4f7a2c91",
   "validFrom": "2026-03-15T11:00:00Z",
   "credentialSubject": {
     "id": "urn:pdtf:representation:a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d",
-    "representative": "did:key:z6MkhConveyancerDef456",
-    "representedParty": "did:key:z6MkhSellerAbc123",
+    "representative": "did:web:platform.example.com:people:e18a5b37",
+    "representedParty": "did:web:platform.example.com:people:4f7a2c91",
     "role": "Seller's Conveyancer",
     "transaction": "did:web:platform.example.com:transactions:tx-789"
   },
-  "evidence": [{
-    "type": "UserAttestation",
-    "source": "did:key:z6MkhSellerAbc123",
-    "attestedAt": "2026-03-15T10:55:00Z",
-    "method": "Platform instruction flow"
-  }],
   "termsOfUse": [{
     "type": "PdtfAccessPolicy",
     "confidentiality": "roleRestricted",
@@ -563,7 +579,7 @@ This separation means the capacity can be revoked (sale completes, a personal re
 
 **Subject ID:** `urn:pdtf:gift:{id}` — a generated URN for this gift.
 
-**Issuer:** The platform on behalf of the giftor.
+**Issuer:** The giftor, under their own DID (§3.2.1). The `issuer` is also `donor`.
 
 The giftor's link to the offer lives here (`offerId`) rather than on the Offer, so that an OfferCredential always identifies a buyer.
 
@@ -575,11 +591,11 @@ The giftor's link to the offer lives here (`offerId`) rather than on the Offer, 
   ],
   "type": ["VerifiableCredential", "GiftCredential"],
   "id": "urn:pdtf:vc:0bbdea5e-1ee4-59de-8973-f9171c355cfd",
-  "issuer": "did:web:platform.example.com",
+  "issuer": "did:web:platform.example.com:people:c25d8e14",
   "validFrom": "2026-03-22T16:00:00Z",
   "credentialSubject": {
     "id": "urn:pdtf:gift:b2c3d4e5-f6a7-4b8c-9d0e-1f2a3b4c5d6e",
-    "donor": "did:key:z6MkhParentPqr456",
+    "donor": "did:web:platform.example.com:people:c25d8e14",
     "transaction": "did:web:platform.example.com:transactions:tx-789",
     "offerId": "o1",
     "giftDetails": {
@@ -592,12 +608,6 @@ The giftor's link to the offer lives here (`offerId`) rather than on the Offer, 
       "willOccupyProperty": false
     }
   },
-  "evidence": [{
-    "type": "UserAttestation",
-    "source": "did:key:z6MkhParentPqr456",
-    "attestedAt": "2026-03-22T15:50:00Z",
-    "method": "Gift declaration flow"
-  }],
   "termsOfUse": [{
     "type": "PdtfAccessPolicy",
     "confidentiality": "roleRestricted",
@@ -653,6 +663,12 @@ This is how a lender becomes a party to the transaction (Q4.2 in 00). It asserts
     "role": "Lender",
     "transaction": "did:web:platform.example.com:transactions:tx-789"
   },
+  "evidence": [{
+    "type": "UserAttestation",
+    "source": "did:web:platform.example.com:people:9b3e6d20",
+    "attestedAt": "2026-03-22T15:55:00Z",
+    "method": "Lender added to the transaction at the buyer's request"
+  }],
   "termsOfUse": [{
     "type": "PdtfAccessPolicy",
     "confidentiality": "roleRestricted",
@@ -687,7 +703,7 @@ This is how a lender becomes a party to the transaction (Q4.2 in 00). It asserts
 
 **Subject ID:** `urn:pdtf:offer:{id}` — a generated URN for this offer.
 
-**Issuer:** The platform on behalf of the buyer. Future: buyer signs directly with wallet-held key.
+**Issuer:** The buyer, under their own DID (§3.2.1): hosted by their account provider by default, or a `did:key` in a wallet they hold. The `issuer` is also `buyer`.
 
 ```json
 {
@@ -697,11 +713,11 @@ This is how a lender becomes a party to the transaction (Q4.2 in 00). It asserts
   ],
   "type": ["VerifiableCredential", "OfferCredential"],
   "id": "urn:pdtf:vc:96b4604c-26f1-51f6-92e3-2dec2c11bedc",
-  "issuer": "did:web:platform.example.com",
+  "issuer": "did:web:platform.example.com:people:9b3e6d20",
   "validFrom": "2026-03-20T09:30:00Z",
   "credentialSubject": {
     "id": "urn:pdtf:offer:c3d4e5f6-a7b8-4c9d-8e1f-2a3b4c5d6e7f",
-    "buyer": "did:key:z6MkhBuyerXyz789",
+    "buyer": "did:web:platform.example.com:people:9b3e6d20",
     "transaction": "did:web:platform.example.com:transactions:tx-789",
     "offerId": "o1",
     "amount": 450000,
@@ -717,12 +733,6 @@ This is how a lender becomes a party to the transaction (Q4.2 in 00). It asserts
       "dependentOnSale": false
     }
   },
-  "evidence": [{
-    "type": "UserAttestation",
-    "source": "did:key:z6MkhBuyerXyz789",
-    "attestedAt": "2026-03-20T09:25:00Z",
-    "method": "Offer submission"
-  }],
   "termsOfUse": [{
     "type": "PdtfAccessPolicy",
     "confidentiality": "roleRestricted",
@@ -795,11 +805,17 @@ This is how a lender becomes a party to the transaction (Q4.2 in 00). It asserts
     "property": "urn:pdtf:uprn:100023456789",
     "titlesToBeSold": ["urn:pdtf:titleNumber:AB12345"],
     "participants": [
-      { "participant": "did:key:z6MkhSellerAbc123", "participantId": "s1" },
-      { "participant": "did:key:z6MkhBuyerXyz789", "participantId": "b1" },
-      { "participant": "did:key:z6MkhConveyancerDef456", "participantId": "c1", "organisation": "Smith & Co Law", "organisationReference": "SC/2026/118" }
+      { "participant": "did:web:platform.example.com:people:4f7a2c91", "participantId": "s1" },
+      { "participant": "did:web:platform.example.com:people:9b3e6d20", "participantId": "b1" },
+      { "participant": "did:web:platform.example.com:people:e18a5b37", "participantId": "c1", "organisation": "Smith & Co Law", "organisationReference": "SC/2026/118" }
     ]
   },
+  "evidence": [{
+    "type": "UserAttestation",
+    "source": "did:web:platform.example.com:people:4f7a2c91",
+    "attestedAt": "2026-03-10T11:58:00Z",
+    "method": "Transaction created and sale context completed by the seller"
+  }],
   "termsOfUse": [{
     "type": "PdtfAccessPolicy",
     "confidentiality": "roleRestricted",
@@ -830,9 +846,9 @@ The binding mechanisms are stated in §15.3. This section defines the credential
 
 **Purpose:** Records an account provider's assertion that the person it knows by a PDTF DID is the person identified by an identity credential in another format, such as an ISO/IEC 18013-5 mobile driving licence or an identity credential from a certified digital verification service. The issuer makes the assertion because it holds that person's account and procured the identity check for them.
 
-**Subject ID:** The Person's DID, normally the `did:key` the account provider manages for them.
+**Subject ID:** The Person's DID, normally the `did:web` the account provider hosts for them (§3.2.1).
 
-**Issuer:** The account provider holding the person's account: the platform that manages the person's key ([06 §10](/specs/06-key-management/)) and recorded the person's assertions under §3.2.1. It holds the `account-provider` Trust Mark, and its `delegation.identity_verification` states the identity checks it performs ([04 §8.3](/specs/04-openid-federation/)). The credential carries the `account_provider` trust level.
+**Issuer:** The account provider holding the person's account: the platform that hosts the person's DID, holds its key ([06 §10](/specs/06-key-management/)) and signs the person's assertions under §3.2.1. It holds the `account-provider` Trust Mark, and its `delegation.identity_verification` states the identity checks it performs ([04 §8.3](/specs/04-openid-federation/)). The credential carries the `account_provider` trust level.
 
 **What it does not carry:** the identity attributes themselves. The credential names the identity credential's type, format and issuer, gives a reference to it, and lists which attributes were matched, by name only. A verifier that needs a name or date of birth requests the identity credential, or relies on the binding and its evidence where its own obligations allow.
 
@@ -874,7 +890,7 @@ The binding mechanisms are stated in §15.3. This section defines the credential
   "validFrom": "2026-11-18T09:42:00Z",
   "validUntil": "2027-11-18T09:42:00Z",
   "credentialSubject": {
-    "id": "did:key:z6MkhSellerAbc123",
+    "id": "did:web:platform.example.com:people:4f7a2c91",
     "boundIdentity": {
       "credentialType": "org.iso.18013.5.1.mDL",
       "format": "mso_mdoc",
@@ -933,7 +949,7 @@ The `credentialSubject.id` field identifies the entity the credential makes asse
 | RepresentationCredential | `urn:pdtf:representation:{id}` | `urn:pdtf:representation:a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d` |
 | TransactionRoleCredential | `urn:pdtf:role:{id}` | `urn:pdtf:role:d4e5f6a7-b8c9-4d0e-9f2a-3b4c5d6e7f8a` |
 | TransactionCredential | `did:web:{host}:transactions:{id}` | `did:web:platform.example.com:transactions:tx-789` |
-| IdentityBindingCredential | the Person's DID | `did:key:z6MkhSellerAbc123` |
+| IdentityBindingCredential | the Person's DID | `did:web:platform.example.com:people:4f7a2c91` |
 
 ### 4.2 Sparse Object Model
 
@@ -1179,6 +1195,15 @@ The cost falls on the composer, which must read the schema's discriminators. The
 
 **Decision D6:** The current OIDC-derived evidence schema is deeply nested and over-specified for actual usage patterns. PDTF 2.0 simplifies evidence to four types that reflect how property data is actually sourced.
 
+**When evidence is required.** Evidence records how an issuer obtained claims it did not originate. It is therefore required whenever the issuer is not itself the source of the claims, and optional when it is:
+
+- **The issuer is the source.** A primary source signing claims from its own records, such as the land registry signing a title it registers, MAY omit `evidence`. Its signature, and its `root_issuer` trust level ([04 §8](/specs/04-openid-federation/)), are the provenance. The same holds for a person's statement issued under the person's own DID (§3.2.1), whoever holds the key: it MAY carry a `UserAttestation` naming the issuer as `source`, to record the method.
+- **The issuer passes on someone else's claims.** The credential MUST carry at least one evidence item saying where and how the claims were obtained. This covers an adapter issuing for a source (`ElectronicRecord`, `DocumentExtraction`), an account provider issuing under its own DID on the strength of what a person told it (`UserAttestation`, as on SellerCapacity), and checks performed by a professional or a verification service (`ProfessionalVerification`, `IdentityCheck`). What identifies a person's statement as an assertion is its issuer, not its evidence ([04 §6.5, §8.4](/specs/04-openid-federation/)).
+
+Evidence is machine-readable: its `source` is a hostname or a DID, not a person's name. A source document (§6.6), such as a PDF of the register, is never required. A signed credential from the source does not need one to be trusted.
+
+Evidence applies to the credential as a whole, not to individual fields. Where parts of the data were obtained differently, for example some fetched from a register and some declared by the seller, the issuer MUST put them in separate credentials, each with its own evidence. This follows the same rule as confidentiality classes (00 Q1.2): a credential is the unit of evidence, of access policy and of revocation. Status list credentials (§8) are exempt. This resolves §13.1 Q4.
+
 The current v1 evidence model inherits from OpenID Connect's `verification.evidence[]` structure, which was designed for identity verification (vouching, documents, electronic records). Property data sourcing has different patterns — API fetches, PDF extraction, seller forms, professional checks — and needs a simpler model that captures provenance without the OIDC baggage.
 
 ### 6.2 Evidence Types
@@ -1252,7 +1277,7 @@ All evidence types share:
 ```json
 {
   "type": "UserAttestation",
-  "source": "did:key:z6MkhSellerAbc123",
+  "source": "did:web:platform.example.com:people:4f7a2c91",
   "attestedAt": "2026-03-20T14:30:00Z",
   "method": "BASPI form completion",
   "formType": "BASPI",
@@ -1451,7 +1476,7 @@ The current OIDC-derived evidence types map as follows:
 
 ### 7.1 PdtfAccessPolicy
 
-Every PDTF credential SHOULD include a `termsOfUse` entry defining its access policy. The `PdtfAccessPolicy` type carries the same semantics as the current v1 `terms_of_use` but in a cleaner structure aligned with W3C VC `termsOfUse`.
+Every PDTF credential MUST include exactly one `termsOfUse` entry of type `PdtfAccessPolicy`, defining its access policy. There is no default by credential type: an issuer states the policy on every credential, so that the policy always travels with the data and is covered by the issuer's signature. Status list credentials (§8) are exempt, because they are public by construction. The `PdtfAccessPolicy` type carries the same semantics as the current v1 `terms_of_use` but in a cleaner structure aligned with W3C VC `termsOfUse`. This resolves §13.1 Q3.
 
 ```json
 {
@@ -1476,6 +1501,9 @@ Every PDTF credential SHOULD include a `termsOfUse` entry defining its access po
 | `confidentiality` | enum | Required | `public`, `transactionParticipants`, `roleRestricted`, `partyOnly` | Access tier (§7.3) |
 | `pii` | boolean | Required | `true`, `false` | Whether the data contains personally identifiable information |
 | `roleRestrictions` | string[] | Conditional | Role identifiers (§7.4) | Required when confidentiality is `roleRestricted`; omitted otherwise |
+| `recipients` | DID string[] | Optional | DIDs | Narrows access to the listed DIDs, on top of `confidentiality` (§7.7). MUST NOT be used with `public` |
+| `relyingParty` | DID string | Optional | One DID | The party this credential was issued to rely on (§7.8). When present, it MUST also be listed in `recipients`. Absent: the credential is shared for information only |
+| `relianceTerms` | URI | Optional | | Where the terms on which `relyingParty` may rely are published. Only with `relyingParty` |
 
 ### 7.3 Confidentiality Levels
 
@@ -1532,6 +1560,7 @@ When a requester queries transaction state (either via the API or through the gr
    - If `confidentiality` is `roleRestricted` → include if the requester has at least one role listed in `roleRestrictions`
    - If `confidentiality` is `partyOnly` → include only if the requester is the party the data concerns
    - Otherwise → exclude the credential from the response
+   - Then, if `recipients` is present → keep the credential only if the requester has proved control of one of the listed DIDs (§7.7)
 
 3. **Assemble filtered state** — compose state only from included credentials.
 
@@ -1564,6 +1593,104 @@ The `pii` flag enables additional processing:
 - **Export:** PII-flagged credentials must be excluded from anonymised datasets.
 
 The `pii` flag is informational — it doesn't affect access control (that's `confidentiality` + `roleRestrictions`). It affects how the data is handled after access is granted.
+
+### 7.7 Named Recipients
+
+:::caution[Working assumption: provisional, consultation Q17]
+The `recipients` field is part of the classification vocabulary stated in §7.2 and is held open with it by consultation [Q17](/consultation/#q17-intent-based-access-control).
+:::
+
+A role restriction says *which kind* of party may see a credential. Some credentials are meant for particular parties only: a check commissioned by one lender, or a credential issued for one party to rely on (§7.8). `recipients` lists the DIDs of those parties.
+
+- `recipients` **narrows**; it never widens. A requester must satisfy the `confidentiality` level and `roleRestrictions` first, and then also prove control of one of the listed DIDs. It does so by presenting with a holder-signed `vp+jwt` (§9), or by authenticating as that DID to the platform serving the credential.
+- `recipients` MUST NOT be combined with `public`, because a public credential has no requester to check.
+- A platform or hub that holds the credential for others MUST NOT serve it to anyone outside `recipients`, even another party on the transaction with a matching role.
+- Under envelope encryption ([00 §12.4](/specs/00-architecture-overview/)), the recipient DIDs are the JWE recipients, so the list is enforced cryptographically as well as by filtering.
+- A person's DID in `recipients` is personal data, so a credential that lists one SHOULD set `pii: true`.
+
+### 7.8 Reliance
+
+:::caution[Working assumption: provisional, consultation Q23]
+This section is a proposal in this draft, held open by consultation [Q23](/consultation/#q23-reliance-on-shared-credentials). It defines a mechanism only. Who may rely on what, and with what liability, is a legal matter outside this specification.
+:::
+
+PDTF distinguishes **sharing a fact** from **offering reliance on it**.
+
+**Shared for information.** A credential without `relyingParty` is shared for information. Every party its `termsOfUse` admits can read it and verify that it is genuine, unrevoked and from an issuer authorised for it. PDTF attaches no reliance to it. Receiving or holding a copy does not make a party one that the issuer has agreed to stand behind, whatever the credential says about the subject. Whether anyone may rely on it, and on what terms, is between that party and the issuer, outside PDTF.
+
+**Issued for reliance.** A party that wants to place legal reliance on a check asks the provider of the check for a **reliance credential** addressed to it. The provider:
+
+- issues a new credential with the same subject and claims, with its own `id`, `validFrom`, evidence and status entry;
+- sets `relyingParty` to the requesting party's DID, after the requester has proved control of it, and lists that DID in `recipients`;
+- MAY state the terms of reliance in `relianceTerms`;
+- MAY charge for it. Any charge is commercial, and outside this specification.
+
+A verifier treats a credential as issued for its own reliance only if `relyingParty` is its own DID. Any other credential, including a reliance credential addressed to someone else, is information to that verifier. A reliance credential is revoked on its own status entry, so the provider can withdraw reliance from one party without affecting the shared copy or other parties.
+
+**Why reissue rather than record.** A single credential passed from party to party leaves open who may rely on it, on what terms, and from when. A credential made out to one party answers all three on its face. It is also the record that reliance was offered: the provider knows who relies on its check because it issued the credential to them. No separate receipt from the relying party is needed, so PDTF defines none.
+
+**Examples.**
+
+- *Identity.* An account provider's `IdentityBindingCredential` (§3.9) is shared for information with the parties to the transaction, so each can see that the seller's identity has been checked. A lender that must rely on the check for its own obligations requests a reliance credential from the provider, addressed to the lender's DID, under the provider's published terms.
+- *Source of funds.* A buyer's source-of-funds check can be shared in the same way, with the buyer's conveyancer and the lender each requesting their own reliance credential from the check provider. PDTF does not yet define a source-of-funds credential type; one will follow once its fields are agreed.
+
+**Example: a reliance credential.** The lender `did:web:bigbank.co.uk` has asked the account provider for reliance on the seller's identity check (§3.9). The claims and evidence are those of the shared credential; the identifier, dates, status entry and `termsOfUse` are its own:
+
+```json
+{
+  "@context": [
+    "https://www.w3.org/ns/credentials/v2",
+    "https://trust.propdata.org.uk/ns/pdtf/v2"
+  ],
+  "id": "urn:pdtf:vc:9c4d2e61-0b7a-4f3c-8e1d-2a6b5c4d3e2f",
+  "type": ["VerifiableCredential", "IdentityBindingCredential"],
+  "issuer": "did:web:platform.example.com",
+  "validFrom": "2026-12-02T14:05:00Z",
+  "validUntil": "2027-11-18T09:42:00Z",
+  "credentialSubject": {
+    "id": "did:web:platform.example.com:people:4f7a2c91",
+    "boundIdentity": {
+      "credentialType": "org.iso.18013.5.1.mDL",
+      "format": "mso_mdoc",
+      "issuer": "C=GB, CN=Example Driving Licence IACA",
+      "reference": "sha-256:Xq2v9cM1bQ7pY4tL0eR8wZ3kN6hJ5gF2dS1aP9oI7uE",
+      "basis": "procuredCheck",
+      "matchedAttributes": ["family_name", "given_name", "birth_date"]
+    }
+  },
+  "credentialSchema": {
+    "id": "https://trust.propdata.org.uk/schemas/v4/IdentityBinding.json",
+    "type": "JsonSchema"
+  },
+  "evidence": [{
+    "type": "IdentityCheck",
+    "source": "did:web:verifier.example.org",
+    "verifiedAt": "2026-11-18T09:41:37Z",
+    "method": "Mobile driving licence presented to a certified digital verification service",
+    "trustFramework": "UK digital identity and attributes trust framework",
+    "assuranceLevel": "GPG 45 medium confidence",
+    "checkReference": "chk-20261118-77f3"
+  }],
+  "termsOfUse": [{
+    "type": "PdtfAccessPolicy",
+    "confidentiality": "roleRestricted",
+    "pii": true,
+    "roleRestrictions": ["Lender"],
+    "recipients": ["did:web:bigbank.co.uk"],
+    "relyingParty": "did:web:bigbank.co.uk",
+    "relianceTerms": "https://platform.example.com/terms/identity-reliance/v1"
+  }],
+  "credentialStatus": {
+    "id": "https://api.platform.example.com/status/identity/list-003#1907",
+    "type": "BitstringStatusListEntry",
+    "statusPurpose": "revocation",
+    "statusListIndex": "1907",
+    "statusListCredential": "https://api.platform.example.com/status/identity/list-003"
+  }
+}
+```
+
+Property data from a public register is normally shared for information only. A reliance credential adds most where a check has been performed for a party, and where a relying party has its own regulatory duty to have performed or relied on that check.
 
 ---
 
@@ -1605,7 +1732,7 @@ Every PDTF credential includes:
 
 ### 8.3 Status List Credentials
 
-Each issuer hosts one or more status lists, and each is **signed by the issuer** ([14 §4](/specs/14-credential-revocation/)). A status list is a Bitstring Status List credential, itself a VC, secured as `vc+jwt` like any other PDTF credential. The example below is its credential document, the JWS payload:
+Each issuer hosts one or more status lists, and each is **signed by the issuer** ([14 §4](/specs/14-credential-revocation/)). For credentials issued under a DID an account provider hosts (§3.2.1), the provider issues the status list under its own DID; a verifier accepts it when the provider's DID is the `controller` of the credential issuer's DID document. A status list is a Bitstring Status List credential, itself a VC, secured as `vc+jwt` like any other PDTF credential. The example below is its credential document, the JWS payload:
 
 ```json
 {
@@ -1737,16 +1864,22 @@ Decoded payload:
   }],
   "credentialSubject": {
     "id": "urn:pdtf:capacity:7c9e6679-7425-40de-944b-e07fc1f90ae7",
-    "seller": "did:key:z6Mkh…abc",
+    "seller": "did:web:platform.example.com:people:4f7a2c91",
     "transaction": "did:web:platform.example.com:transactions:tx-789",
     "sellersCapacity": { "capacity": "Legal Owner" },
     "dateBecameOwnerOrAuthority": "2014-06-01"
   },
   "evidence": [{
     "type": "UserAttestation",
-    "source": "did:key:z6Mkh…abc",
+    "source": "did:web:platform.example.com:people:4f7a2c91",
     "attestedAt": "2026-03-24T07:58:00Z",
     "method": "Seller onboarding"
+  }],
+  "termsOfUse": [{
+    "type": "PdtfAccessPolicy",
+    "confidentiality": "roleRestricted",
+    "pii": true,
+    "roleRestrictions": ["Seller's Conveyancer", "Buyer's Conveyancer", "Estate Agent"]
   }],
   "cnf": { "jwk": { "kty": "OKP", "crv": "Ed25519", "x": "l8k…holderPubKey" } }
 }
@@ -1760,7 +1893,7 @@ Decoded presentation payload (`vp+jwt`, signed by the holder's `cnf` key):
 {
   "@context": ["https://www.w3.org/ns/credentials/v2"],
   "type": ["VerifiablePresentation"],
-  "holder": "did:key:z6Mkh…abc",
+  "holder": "did:web:platform.example.com:people:4f7a2c91",
   "verifiableCredential": [{
     "@context": ["https://www.w3.org/ns/credentials/v2"],
     "type": ["EnvelopedVerifiableCredential"],
@@ -2017,6 +2150,9 @@ The mapping set and term releases follow the same rules.
     "confidentiality": "pdtf:confidentiality",
     "pii": {"@id": "pdtf:pii", "@type": "http://www.w3.org/2001/XMLSchema#boolean"},
     "roleRestrictions": {"@id": "pdtf:roleRestrictions", "@container": "@set"},
+    "recipients": {"@id": "pdtf:recipients", "@type": "@id", "@container": "@set"},
+    "relyingParty": {"@id": "pdtf:relyingParty", "@type": "@id"},
+    "relianceTerms": {"@id": "pdtf:relianceTerms", "@type": "@id"},
     
     "seller": {"@id": "pdtf:seller", "@type": "@id"},
     "buyer": {"@id": "pdtf:buyer", "@type": "@id"},
@@ -2166,7 +2302,7 @@ A complete ownership credential — thin assertion only, no duplicated title dat
   "validFrom": "2026-03-18T09:00:00Z",
   "credentialSubject": {
     "id": "urn:pdtf:capacity:7c9e6679-7425-40de-944b-e07fc1f90ae7",
-    "seller": "did:key:z6MkhRqN4v5sW8xZ1bD4gJ6kM9nP2qS0tSellerAbc",
+    "seller": "did:web:platform.example.com:people:4f7a2c91",
     "transaction": "did:web:platform.example.com:transactions:tx-789",
     "sellersCapacity": { "capacity": "Legal Owner" },
     "dateBecameOwnerOrAuthority": "2014-06-01"
@@ -2180,7 +2316,7 @@ A complete ownership credential — thin assertion only, no duplicated title dat
     },
     {
       "type": "UserAttestation",
-      "source": "did:key:z6MkhRqN4v5sW8xZ1bD4gJ6kM9nP2qS0tSellerAbc",
+      "source": "did:web:platform.example.com:people:4f7a2c91",
       "attestedAt": "2026-03-18T08:50:00Z",
       "method": "SellerCapacity declaration during onboarding"
     }
@@ -2217,21 +2353,15 @@ A complete representation credential — seller instructs a conveyancer, whose f
   ],
   "id": "urn:pdtf:vc:1c7f3a2b-9d4e-4f6a-8b7c-0d1e2f3a4b5c",
   "type": ["VerifiableCredential", "RepresentationCredential"],
-  "issuer": "did:web:platform.example.com",
+  "issuer": "did:web:platform.example.com:people:4f7a2c91",
   "validFrom": "2026-03-15T11:00:00Z",
   "credentialSubject": {
     "id": "urn:pdtf:representation:a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d",
-    "representative": "did:key:z6MkjConveyancerT3uW8yB1dF6hI4jL9mO2pR0sV7xDef",
-    "representedParty": "did:key:z6MkhRqN4v5sW8xZ1bD4gJ6kM9nP2qS0tSellerAbc",
+    "representative": "did:web:platform.example.com:people:e18a5b37",
+    "representedParty": "did:web:platform.example.com:people:4f7a2c91",
     "role": "Seller's Conveyancer",
     "transaction": "did:web:platform.example.com:transactions:tx-789"
   },
-  "evidence": [{
-    "type": "UserAttestation",
-    "source": "did:key:z6MkhRqN4v5sW8xZ1bD4gJ6kM9nP2qS0tSellerAbc",
-    "attestedAt": "2026-03-15T10:55:00Z",
-    "method": "Platform instruction flow — seller selected conveyancer"
-  }],
   "termsOfUse": [{
     "type": "PdtfAccessPolicy",
     "confidentiality": "roleRestricted",
@@ -2364,9 +2494,9 @@ This is more natural, more efficient (one signature instead of four), and preser
 
 2. **Credential granularity for seller forms.** *Resolved by [00 §14.1 Q1.2](/specs/00-architecture-overview/):* not prescribed. An issuer MAY issue a form submission as one credential or one per section, and SHOULD split data of different confidentiality classes into separate credentials, because `termsOfUse` applies to a whole credential (§7). Separate credentials allow finer-grained revocation and re-attestation; one credential is simpler to issue. MERGE with pruning (§5.7) composes either correctly.
 
-3. **termsOfUse defaults.** Should there be default access policies per credential type, or must every credential explicitly declare its termsOfUse? Defaults reduce boilerplate but add implicit behaviour.
+3. **termsOfUse defaults.** *Resolved (§7.1):* no defaults; every credential MUST state its policy. The original question: Should there be default access policies per credential type, or must every credential explicitly declare its termsOfUse? Defaults reduce boilerplate but add implicit behaviour.
 
-4. **Evidence granularity.** Should evidence be per-credential (current design) or per-path within a credential? Per-credential is simpler but means all paths in a credential share the same evidence metadata. Per-path is more precise but adds significant complexity.
+4. **Evidence granularity.** *Resolved (§6.1):* per credential, and required unless the issuer is the source of the claims. Data with different evidence goes in separate credentials. The original question: Should evidence be per-credential (current design) or per-path within a credential? Per-credential is simpler but means all paths in a credential share the same evidence metadata. Per-path is more precise but adds significant complexity.
 
 5. **Credential ID assignment.** *Resolved by [00 §14.1 Q3.3](/specs/00-architecture-overview/):* every credential MUST carry an `id`, because state assembly needs it for deduplication. The correlation risk is mitigated as described in §14.7, not by omitting the `id`.
 
@@ -2382,7 +2512,7 @@ This is more natural, more efficient (one signature instead of four), and preser
 
 ### 13.3 Internal (Platform)
 
-10. **Custodial signing for user attestations.** In Phase 1, the platform signs on behalf of users. The evidence records the user's DID. But the proof doesn't come from the user's key. Is this semantically honest? Should we use a different proof mechanism (e.g. counter-signature) that makes the custodial relationship explicit? *Working assumption (provisional, with consultation Q4):* §3.2.1. The platform is the issuer, and it says so. The person is named in `evidence` and bound as holder through `cnf`, and their key signs presentations.
+10. **Custodial signing for user attestations.** The account provider holds the person's key and signs for them. Is this semantically honest? Should a different proof mechanism (e.g. counter-signature) make the custodial relationship explicit? *Working assumption (provisional, with consultation Q4):* §3.2.1. The person is the issuer, under a `did:web` the provider hosts, and the DID document names the provider as `controller`, so the custody is stated in the record rather than hidden by it.
 
 11. **Adapter credential caching.** Should adapters cache issued credentials (return the same VC for repeated requests for the same data) or always issue fresh ones? Caching is efficient but means the adapter stores credentials. Fresh issuance is stateless but means multiple VCs for the same data.
 
@@ -2637,7 +2767,7 @@ Cryptographic binding across formats (one key, or a proof linking keys) is possi
 | D4 | Property-level VCs, not first-class entity VCs | ✅ Confirmed | §3.2 — EPC is a PropertyCredential, not EPCCredential |
 | D5 | Sparse objects + dependency pruning | ✅ Decided (Dec 2026) | §5 — Claims representation model |
 | D6 | Simpler evidence model | ✅ Confirmed | §6 — Four evidence types replacing OIDC-derived schema |
-| D7 | did:key for users, did:web for transactions/adapters | ✅ Confirmed | §9 — verificationMethod DID formats |
+| D7 | Provider-hosted did:web for persons by default, did:key for self-custody; did:web for organisations, transactions and adapters | 🔄 Revised (provisional, Q4) | §3.2.1, [03 §1.3](/specs/03-did-methods/) |
 | D14 | Digital ID wallet binding (future, custodial for now) | ✅ Confirmed | §3.2.1 issuer of a person's assertion (provisional, Q4) |
 | D16 | Ed25519 key algorithm | ✅ Confirmed; `ES256` also permitted (§13.4) | §9 — `EdDSA` JWS, and `eddsa-jcs-2022` in the Data Integrity alternative |
 | D18 | Revocation reference mandatory on every credential (Bitstring Status List) | 🟡 Provisional, follows Q20 ([14 §1](/specs/14-credential-revocation/)) | §8 |

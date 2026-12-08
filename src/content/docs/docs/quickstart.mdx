@@ -235,7 +235,7 @@ This example is in the Data Integrity representation (an embedded `proof` using 
 3. **Trust** — resolves the issuer's trust chain to the Trust Anchor (`https://propdata.org.uk`), verifies its Trust Mark, and confirms `delegation.authorised_paths` covers this entity type and data path. If trust resolution fails, the credential is rejected; there is no fallback trust level.
 4. **Status** — fetches the issuer's signed Bitstring Status List and checks the credential's revocation (and any suspension) bit.
 
-The issuer trust level is one of `root_issuer`, `trusted_proxy` or `account_provider`, read from the Trust Mark's `delegation.trust_level`. A fourth level, `assertion`, applies to credentials whose evidence is a person's own statement (`UserAttestation`) and is never returned by federation resolution ([04 §8](/specs/04-openid-federation/#8-trust-levels)).
+The issuer trust level is one of `root_issuer`, `trusted_proxy` or `account_provider`, read from the Trust Mark's `delegation.trust_level`. A fourth level, `assertion`, applies to a person's own statements, issued under the person's DID, and is never returned by federation resolution ([04 §8](/specs/04-openid-federation/#8-trust-levels)).
 
 ## 2. Verify OpenID Federation Trust Marks
 
