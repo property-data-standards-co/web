@@ -5,7 +5,6 @@
 ## Overview
 - Website: https://pdtf2.propdata.org.uk/
 - GitHub: https://github.com/property-data-standards-co
-- Author: Ed Molyneux / Moverly
 
 ## Key Concepts
 - Entity Graph: Transaction, Property, Title, Person, Organisation, plus role-embodying relationship credentials SellerCapacity, Offer, Gift, Representation, TransactionRole, and the standing PropertyTitleLink
