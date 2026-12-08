@@ -12,7 +12,8 @@
 - Credentials: W3C Verifiable Credentials v2.0 data model in JSON-LD (`@context` and `credentialSchema` required), secured as `vc+jwt`, which issuers MUST produce, with Data Integrity an optional addition (provisional, 02 §2.4, consultation Q20); the reference libraries currently implement Data Integrity (eddsa-jcs-2022, Ed25519)
 - Semantic grounding: every schema field mapped to existing or proposed ontologies (JSON-LD context, SKOS/OWL terms, SSSOM mappings); the PDTF schemas are proposed, not exclusive, and claims built to other similarly grounded schemas can be accepted (02 §10, §15.1; 01 §2.4; consultation Q21)
 - Other formats: mdoc (e.g. a mobile driving licence) and SD-JWT VC credentials are first-class evidence in their own formats, requested alongside PDTF credentials and bound to one holder by presentation and attribute matching, or by an account provider's IdentityBindingCredential recording an identity check it procured (02 §3.9, §15.2–15.3; consultation Q9, Q22)
-- Identity: did:key (persons; did:key or did:web for organisations), did:web (transactions, adapters), urn:pdtf:* (properties, titles, relationships, credential ids)
+- Identity: did:web for persons and organisations, hosted by their account provider, which holds the key and signs the person's own statements under the person's DID (02 §3.2.1, provisional; 04 §5.4 hosted_dids); did:key for a person holding their own key; did:web for self-hosted organisations, transactions and adapters; urn:pdtf:* (properties, titles, relationships, credential ids)
+- Evidence and access: every credential carries exactly one PdtfAccessPolicy in termsOfUse (02 §7.1), and evidence unless the issuer is the source of its claims (02 §6.1); recipients narrow access to named DIDs that must prove control (02 §7.7, provisional, Q17); legal reliance is by a credential reissued for a named relyingParty, with no receipts (02 §7.8, provisional, consultation Q23)
 - Trust: OpenID Federation 1.0, Trust Anchor https://propdata.org.uk (interim; governance consultation Q6), trust marks pdtf-verified-issuer / account-provider / regulated-conveyancer (provisional, Q7) with entity:path delegation; trust levels root_issuer, trusted_proxy, account_provider, assertion
 - Revocation: W3C Bitstring Status List (`credentialStatus`; provisional, 14 §1–2), implemented by the reference libraries; if a status list is unavailable, relationship credentials are rejected and property-data credentials may rely on a cached list for up to 24 hours (14 §13)
 - State assembly: sparse objects with MERGE semantics and schema-driven dependency pruning (decided, 02 §5.7, 07 §6); conflict resolution is not prescribed, and the reference composer's default is higher trust level first, then the later validFrom (07 §7); a person's own statements are authorised by their relationship credential (04 §6.5)
@@ -2106,11 +2107,13 @@ Any role with a non-empty `actingFor` yields Representation(s); any role with no
 
 # 02 Verifiable Credentials Data Model
 
-**Version:** 0.8 (Draft)
+**Version:** 0.9 (Draft)
 **Date:** 8 December 2026
 **Author:** Ed Molyneux
 **Status:** Draft
 **Parent:** [00 — Architecture Overview](./00-architecture-overview.md)
+
+**Changes in v0.9:** The §10.8 context excerpt adds `recipients`, `relyingParty` and `relianceTerms` (§7.7, §7.8). §7.8 is held open by the new consultation Q23.
 
 **Changes in v0.8:** §3.2.1 revises the working assumption: a person's statement is issued under the person's own DID, by default a `did:web` hosted by their account provider, which holds the key and is named as `controller`; `did:key` remains for self-custody, and SellerCapacity stays provider-issued. The Representation, Gift and Offer examples and the seller-attested PropertyCredential are issued under the person's DID, and the examples use hosted DIDs for people. §6.1 no longer requires `UserAttestation` on a person's statement. §8.3 lets an account provider sign status lists for the DIDs it hosts.
 
@@ -3710,8 +3713,8 @@ A role restriction says *which kind* of party may see a credential. Some credent
 
 ### 7.8 Reliance
 
-:::caution[Working assumption: provisional]
-This section is a proposal in this draft. It has no consultation question yet. It defines a mechanism only. Who may rely on what, and with what liability, is a legal matter outside this specification.
+:::caution[Working assumption: provisional, consultation Q23]
+This section is a proposal in this draft, held open by consultation [Q23](/consultation/#q23-reliance-on-shared-credentials). It defines a mechanism only. Who may rely on what, and with what liability, is a legal matter outside this specification.
 :::
 
 PDTF distinguishes **sharing a fact** from **offering reliance on it**.
@@ -4250,6 +4253,9 @@ The mapping set and term releases follow the same rules.
     "confidentiality": "pdtf:confidentiality",
     "pii": {"@id": "pdtf:pii", "@type": "http://www.w3.org/2001/XMLSchema#boolean"},
     "roleRestrictions": {"@id": "pdtf:roleRestrictions", "@container": "@set"},
+    "recipients": {"@id": "pdtf:recipients", "@type": "@id", "@container": "@set"},
+    "relyingParty": {"@id": "pdtf:relyingParty", "@type": "@id"},
+    "relianceTerms": {"@id": "pdtf:relianceTerms", "@type": "@id"},
     
     "seller": {"@id": "pdtf:seller", "@type": "@id"},
     "buyer": {"@id": "pdtf:buyer", "@type": "@id"},

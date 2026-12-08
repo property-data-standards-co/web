@@ -4,11 +4,13 @@ description: "PDTF 2.0 specification document."
 ---
 
 
-**Version:** 0.8 (Draft)
+**Version:** 0.9 (Draft)
 **Date:** 8 December 2026
 **Author:** Ed Molyneux
 **Status:** Draft
 **Parent:** [00 — Architecture Overview](/specs/00-architecture-overview/)
+
+**Changes in v0.9:** The §10.8 context excerpt adds `recipients`, `relyingParty` and `relianceTerms` (§7.7, §7.8). §7.8 is held open by the new consultation Q23.
 
 **Changes in v0.8:** §3.2.1 revises the working assumption: a person's statement is issued under the person's own DID, by default a `did:web` hosted by their account provider, which holds the key and is named as `controller`; `did:key` remains for self-custody, and SellerCapacity stays provider-issued. The Representation, Gift and Offer examples and the seller-attested PropertyCredential are issued under the person's DID, and the examples use hosted DIDs for people. §6.1 no longer requires `UserAttestation` on a person's statement. §8.3 lets an account provider sign status lists for the DIDs it hosts.
 
@@ -1608,8 +1610,8 @@ A role restriction says *which kind* of party may see a credential. Some credent
 
 ### 7.8 Reliance
 
-:::caution[Working assumption: provisional]
-This section is a proposal in this draft. It has no consultation question yet. It defines a mechanism only. Who may rely on what, and with what liability, is a legal matter outside this specification.
+:::caution[Working assumption: provisional, consultation Q23]
+This section is a proposal in this draft, held open by consultation [Q23](/consultation/#q23-reliance-on-shared-credentials). It defines a mechanism only. Who may rely on what, and with what liability, is a legal matter outside this specification.
 :::
 
 PDTF distinguishes **sharing a fact** from **offering reliance on it**.
@@ -2148,6 +2150,9 @@ The mapping set and term releases follow the same rules.
     "confidentiality": "pdtf:confidentiality",
     "pii": {"@id": "pdtf:pii", "@type": "http://www.w3.org/2001/XMLSchema#boolean"},
     "roleRestrictions": {"@id": "pdtf:roleRestrictions", "@container": "@set"},
+    "recipients": {"@id": "pdtf:recipients", "@type": "@id", "@container": "@set"},
+    "relyingParty": {"@id": "pdtf:relyingParty", "@type": "@id"},
+    "relianceTerms": {"@id": "pdtf:relianceTerms", "@type": "@id"},
     
     "seller": {"@id": "pdtf:seller", "@type": "@id"},
     "buyer": {"@id": "pdtf:buyer", "@type": "@id"},
