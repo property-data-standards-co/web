@@ -9,16 +9,16 @@ Organisation onboarding in PDTF 2.0 is about establishing a stable cryptographic
 
 At minimum you need:
 
-- An organisation DID (`did:key` or `did:web`).
-- A signing key (Ed25519) that corresponds to the DID document (for `did:web`) or to the `did:key` itself.
+- An organisation DID (`did:web`, hosted by your account provider or at your own domain).
+- A signing key (Ed25519) listed in the DID document. Where your account provider hosts your DID, it holds the key.
 - A plan for key storage and rotation (dev can be local, production should be KMS-backed).
 
 ## Choose an organisation DID method
 
 PDTF supports two patterns:
 
-- `did:key` (provider-managed): simplest operationally, no hosting required.
-- `did:web` (self-hosted): publish a DID document over HTTPS at `/.well-known/did.json`.
+- Provider-managed: your account provider hosts a `did:web` for you under its own domain, such as `did:web:platform.example.com:orgs:a81f03b7`, and holds the key. Simplest operationally; nothing for you to host.
+- Self-hosted: publish your own DID document over HTTPS at `https://{your-domain}/.well-known/did.json`.
 
 If you operate a public service (adapter, platform, validation service), `did:web` is typically the best fit because it is resolvable and can advertise service endpoints.
 

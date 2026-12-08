@@ -60,10 +60,10 @@ To issue or present Verifiable Credentials, an entity needs a Decentralised Iden
 **The Options:**
 - **Option A:** Require all participating firms to self-host `did:web` infrastructure.
 - **Option B:** Mandate a central registry that generates and holds keys for everyone.
-- **Option C (Provider-Managed Identity):** Allow firms to use ephemeral or provider-managed `did:key` identifiers, issued by their technology provider (e.g., their case management system or another platform they use). Only tech-forward firms and major platforms are expected to self-host `did:web`.
+- **Option C (Provider-Managed Identity):** Allow firms to use provider-managed identifiers: a `did:web` that their technology provider (e.g., their case management system or another platform they use) hosts under its own domain and holds the key for. The DID document names the provider as `controller`, so the custody is visible. Only tech-forward firms and major platforms are expected to self-host `did:web` at their own domain.
 
 **Our Recommendation (Option C):** 
-We must support account-provider-managed `did:key` identity for the vast majority of firms. It drastically lowers the barrier to entry while maintaining cryptographic integrity.
+We must support account-provider-managed identity for the vast majority of firms. It drastically lowers the barrier to entry while maintaining cryptographic integrity.
 
 **Consultation Question:**
 > *Do you agree with the assumption that the majority of participating organisations will rely on their technology providers for DID management, rather than self-hosting?*
@@ -78,12 +78,12 @@ Consumers (buyers and sellers) do not currently possess digital wallets capable 
 **The Options:**
 - **Option A:** Build a proprietary, property-specific wallet app that consumers must download.
 - **Option B:** Force integration with early-stage, generic commercial wallets (fragmented market, high UX friction).
-- **Option C (Delayed Consumer Wallets):** In Phase 1, consumer identity is managed ephemerally by their conveyancer or agent using `did:key`. We delay direct consumer wallet integration until GOV.UK One Login or EU DI wallets reach critical mass.
+- **Option C (Delayed Consumer Wallets):** In Phase 1, consumer identity is managed by their account provider, which hosts the consumer's DID and holds its key. We delay direct consumer wallet integration until GOV.UK One Login or EU DI wallets reach critical mass.
 
 **Our Recommendation (Option C):** 
 Property is too high-friction an environment to act as the wedge for consumer wallet adoption. We should abstract the cryptography away from the consumer entirely in Phase 1.
 
-**Working assumption in the spec:** [Sub-spec 02 §3.2.1](/specs/02-vc-data-model/). The platform, acting as the person's account provider, issues credentials that record a person's assertions. The person's `did:key` is named in the evidence and bound as holder, and it signs their presentations. (02 §13.3 Q10 raises the same question internally.)
+**Working assumption in the spec:** [Sub-spec 02 §3.2.1](/specs/02-vc-data-model/#321-issuer-of-a-persons-assertion). A person's statements are issued under the person's own DID, by default a `did:web` their account provider hosts. The provider holds the key and signs for the person, and the DID document names the provider as `controller`. A person holding their own key may use `did:key` and issue directly, under the same rules. (02 §13.3 Q10 raises the same question internally.)
 
 **Consultation Question:**
 > *Is delaying direct consumer wallet integration in favour of provider-managed identity the most viable strategy for Phase 1 adoption?*
@@ -201,7 +201,7 @@ Beyond the policy question of *whether* to accept cross-party identity, there is
 **Part 2 — How is the identity assertion trusted?**
 - **Option A (Bearer VC Presentation):** The person holds an identity Verifiable Credential and presents it directly to the new party. The receiving firm verifies the signature and checks the issuer in the Federated Registry. Simple, but without holder-binding the credential is a bearer token — anyone with a copy can present it. Requires additional anti-replay measures (audience restriction, nonce binding).
 - **Option B (Firm-to-Firm Transfer with Consent):** The person authorises their current firm to share the identity credential with the new firm. The platform brokers the handoff. No key management for the person, but they have no independent control — reuse is tied to the originating firm's willingness to share.
-- **Option C (DID-Bound Credential with Proof of Control):** The person's identity VC is bound to their `did:key` via `credentialSubject.id`. When entering a new transaction, the platform proves DID control on their behalf (signing a challenge with the person's platform-managed key) and presents the credential. The receiving firm verifies: credential signature valid, DID binding matches, challenge signature proves control, issuer in Federated Registry, credential not revoked. Cryptographically clean — the assertion "this is my identity" is provable, not just claimed. Forward-compatible with self-sovereign wallets.
+- **Option C (DID-Bound Credential with Proof of Control):** The person's identity VC is bound to their DID via `credentialSubject.id`. When entering a new transaction, the platform proves DID control on their behalf (signing a challenge with the person's platform-managed key) and presents the credential. The receiving firm verifies: credential signature valid, DID binding matches, challenge signature proves control, issuer in Federated Registry, credential not revoked. Cryptographically clean — the assertion "this is my identity" is provable, not just claimed. Forward-compatible with self-sovereign wallets.
 
 **Our Recommendation (Part 1: Option B, Part 2: Option C):**
 Cross-party acceptance eliminates redundant checks, reduces transaction costs, and speeds up the process. For the trust mechanism, DID-bound credentials with platform-managed proof of control provide the strongest guarantees: the identity assertion is cryptographically provable (not just claimed), the person doesn't need to manage keys (the platform does it on their behalf via KMS), and the format is identical whether the key is platform-managed today or wallet-held in the future. See [Sub-spec 03 §10.5](/specs/03-did-methods/#105-cross-party-identity-reuse) for the full verification flow.
@@ -337,7 +337,7 @@ Property data is highly sensitive. How do we ensure that only authorised parties
 **Our Recommendation (Option B):** 
 Using relationship credentials (`Representation`, `TransactionRole`, `Offer`) as capability tokens aligns with the distributed nature of Verifiable Credentials and removes central bottlenecks.
 
-**Working assumption in the spec:** [Sub-spec 02 §7.2–7.5](/specs/02-vc-data-model/#7-terms-of-use) covers the `termsOfUse` classification (`public`, `transactionParticipants`, `roleRestricted`, `partyOnly`), the role identifiers and query-time filtering.
+**Working assumption in the spec:** [Sub-spec 02 §7.2–7.5](/specs/02-vc-data-model/#7-terms-of-use) covers the `termsOfUse` classification (`public`, `transactionParticipants`, `roleRestricted`, `partyOnly`), the role identifiers and query-time filtering. [§7.7](/specs/02-vc-data-model/#77-named-recipients) adds named recipients: a credential may narrow any classification except `public` to listed DIDs, and a requester must prove control of one of them.
 
 **Consultation Question:**
 > *Does the framing of Transaction (Intent to Sell) and Offer (Intent to Buy) provide a robust enough foundation for distributed access control, or are the practical simplicity and immediate revocation benefits of a Centralised Hub ACL more appropriate for the property industry?*
@@ -453,3 +453,25 @@ It uses the strongest available identity evidence without re-issuing it. A custo
 > *Are presentation-based and attribute-based binding, with an account provider's identity binding credential to record the result, sufficient until a cross-format holder-binding standard exists?*
 
 > *Which external trust frameworks should the PDTF Trust Anchor recognise, and for which purposes?*
+
+---
+
+### Q23. Reliance on Shared Credentials
+
+**The Problem:**
+Once a check has been done, such as an identity check or a source-of-funds check, its result can be shared with every authorised party as a credential. Sharing tells a party what was found. It does not settle whether that party may place legal reliance on the check, for example to meet its own anti-money-laundering obligations, or on what terms. A single credential passed from party to party carries one set of terms for everyone, and the issuer cannot tell who has relied on it.
+
+**The Options:**
+- **Option A (Shared credential, no reliance):** The shared credential is information only. Any party that needs to rely on a check repeats it, or makes its own arrangement with the provider outside the framework.
+- **Option B (Reliance receipts):** Any party may rely on the shared credential, and records that it has done so by sending the issuer a signed receipt. The issuer learns who relied, but the terms are the same for every party and are set before the reliant party is known.
+- **Option C (Reliance by reissue):** The shared credential stays information only. A party that wants to rely asks the provider for a credential issued specifically for it, possibly at a cost. That credential names the party as `relyingParty`, lists it as a recipient so that only it can retrieve it, and points to the reliance terms that apply. Nothing flows back to the issuer, because the request is itself the record.
+
+**Our Recommendation (Option C):**
+Each reliant party holds a credential made for it, under terms that name it, which is a simpler position to audit than reliance on a credential many parties hold. It needs no new message flow back to the issuer. The specification defines the mechanism only. Who may rely on what, and with what liability, is a legal and regulatory matter outside it.
+
+**Working assumption in the spec:** [Sub-spec 02 §7.8](/specs/02-vc-data-model/#78-reliance), with a worked example of an identity check reissued for a lender. Named recipients are [§7.7](/specs/02-vc-data-model/#77-named-recipients).
+
+**Consultation Questions:**
+> *Should a shared credential be treated as information only, with legal reliance available only on a credential the provider has reissued for the relying party?*
+
+> *Are there checks, such as source of funds, for which a party needs to record reliance on a credential it did not request, so that receipts are needed after all?*

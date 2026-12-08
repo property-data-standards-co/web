@@ -58,7 +58,7 @@ When a consumer holds a verified identity in their GOV.UK Wallet, that identity 
                               │  Credential      │
                               │                  │
                               │  identityBinding:│
-                              │    did:key:z6Mk..│
+                              │    did:web:…     │
                               └──────────────────┘
 ```
 
@@ -130,8 +130,8 @@ GOV.UK Wallet is not yet widely deployed. PDTF 2.0 is designed to work **today**
 
 | | Phase 1 (Now) | Phase 2 (Wallet Era) |
 |---|---|---|
-| **Consumer identity** | Provider-managed `did:key` pairs; identity verified by the platform via traditional KYC | Consumer holds their own DID in GOV.UK Wallet; identity VC presented via OID4VP |
-| **Professional identity** | Platform-issued `did:key`; regulatory status checked via API lookups | Regulator-issued practising certificate VC; firm-issued EmployeeCredential |
+| **Consumer identity** | Provider-hosted `did:web`, with the key held by the platform; identity verified by the platform via traditional KYC | Consumer holds their own DID in GOV.UK Wallet; identity VC presented via OID4VP |
+| **Professional identity** | Provider-hosted `did:web`; regulatory status checked via API lookups | Regulator-issued practising certificate VC; firm-issued EmployeeCredential |
 | **Authentication** | OAuth 2.0 / API keys with platform-managed DIDs | Wallet-based challenge-response with self-sovereign DIDs |
 | **Identity binding** | Platform attests identity internally | `identityBinding` references wallet DID with government-grade assurance |
 

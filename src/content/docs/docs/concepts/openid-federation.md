@@ -110,7 +110,7 @@ When a verifier receives a credential, the trust check follows this sequence:
 2. **Build the trust chain** — follow the chain of subordinate statements up to the Trust Anchor
 3. **Validate signatures** — every statement in the chain must be properly signed
 4. **Check the Trust Mark** — find the relevant trust mark for the credential type
-5. **Verify path authorisation** — confirm the trust mark's `delegation.authorised_paths` cover the credential's data paths. A credential recording a person's own statement (`UserAttestation` evidence) is the exception: it is authorised by the person's relationship credential on the transaction, not by a path list ([04 §6.5](/specs/04-openid-federation/#65-authorisation-of-an-assertion)).
+5. **Verify path authorisation** — confirm the trust mark's `delegation.authorised_paths` cover the credential's data paths. A credential recording a person's own statement, issued under the person's DID, is the exception: it is authorised by the person's relationship credential on the transaction, not by a path list ([04 §6.5](/specs/04-openid-federation/#65-authorisation-of-an-assertion)).
 6. **Check status** — ensure the trust mark hasn't expired or been revoked
 
 If trust resolution fails, the credential is excluded; there is no fallback trust level.

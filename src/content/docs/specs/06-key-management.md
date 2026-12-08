@@ -4,11 +4,15 @@ description: "PDTF 2.0 specification document."
 ---
 
 
-**Version:** 0.4 (Draft)
+**Version:** 0.6 (Draft)
 **Date:** 8 December 2026
 **Author:** Ed Molyneux
 **Status:** Draft
 **Parent:** [00 — Architecture Overview](/specs/00-architecture-overview/)
+
+**Changes in v0.6:** User keys sign the user's own statements under a `did:web` the account provider hosts, as well as presentations (§3.2, §5, §6.2), and rotate in place (§7.2); `did:key` remains for a user holding their own key. Q3 is answered by the working assumption in 02 §3.2.1.
+
+**Changes in v0.5:** The §8.3 example carries evidence and `termsOfUse`, now required (02 §6.1, §7.1).
 
 **Changes in v0.4:** §1.1 separates the vendor-neutral key-management requirements from the reference deployment that §4 onwards describes. The Trust Anchor key is separate from the platform key (§5, §7.3, §7.4). User keys sign presentations, not form credentials. Data Integrity is described as an optional addition to `vc+jwt`.
 
@@ -150,16 +154,16 @@ Adapter keys are the workhorses of the system. Each trusted proxy adapter — HM
 
 | Property | Value |
 |----------|-------|
-| **Purpose** | Generate user's `did:key` identity; holder-binding (`cnf`) key; sign the user's presentations (`vp+jwt`, [02 §9](/specs/02-vc-data-model/)) |
-| **DID method** | `did:key` (derived from public key) |
+| **Purpose** | The user's signing key: signs credentials recording the user's own statements, under the user's DID ([02 §3.2.1](/specs/02-vc-data-model/)); holder-binding (`cnf`) key; signs the user's presentations (`vp+jwt`, [02 §9](/specs/02-vc-data-model/)) |
+| **DID method** | `did:web` hosted by the account provider, e.g. `did:web:platform.example.com:people:{opaque-id}`; `did:key` only for a user holding their own key in a wallet (§10) |
 | **Cardinality** | One key per user |
 | **Storage** | Google Cloud KMS (software-backed, custodial) |
-| **Rotation** | Rotation = new DID (see §7.2) |
-| **Example** | `did:key:z6MkhR7...` for a seller, buyer, or conveyancer |
+| **Rotation** | In place, by updating the hosted DID document (§7.1); a self-custody `did:key` needs a new DID (§7.2) |
+| **Example** | `did:web:platform.example.com:people:4f7a2c91` for a seller, buyer, or conveyancer |
 
-User keys establish individual identity in the PDTF ecosystem. Each person (seller, buyer, conveyancer, estate agent) gets a key pair at onboarding. The public key is encoded as a `did:key` identifier which becomes their persistent identity across all credentials.
+User keys establish individual identity in the PDTF ecosystem. Each person (seller, buyer, conveyancer, estate agent) gets a key pair at onboarding, and their account provider publishes a DID document for them under its own domain, listing the key and naming the provider as `controller` ([03 §4.1](/specs/03-did-methods/)). That DID is their identity across all credentials, and it survives a change of key. Organisations onboarded by a provider are handled the same way, under an `orgs` path ([03 §4.2.1](/specs/03-did-methods/)).
 
-**Who issues a user's assertions.** Under the working assumption stated in [02 §3.2.1](/specs/02-vc-data-model/) (provisional, consultation Q4), the platform issues credentials recording a user's assertions under its own `did:web`. The user's key is the holder key: it proves possession at presentation and does not sign the credential itself.
+**Who issues a user's assertions.** Under the working assumption stated in [02 §3.2.1](/specs/02-vc-data-model/) (provisional, consultation Q4), the user is the issuer, under their hosted DID, and the platform signs with the user's KMS key when the user makes a statement. The same key is the holder key, and proves possession at presentation. The platform MUST sign under a user's key only in response to that user's action in an authenticated session, and SHOULD log each signing operation against the session that caused it.
 
 **Current model: custodial.**
 The platform generates and holds user keys in Cloud KMS. Users don't directly interact with their key material. This is a pragmatic choice — most property professionals don't have digital wallets, and the onboarding friction of self-sovereign keys would be a barrier to adoption.
@@ -205,7 +209,7 @@ Status List credentials are themselves VCs — they must be signed. Status list 
 │ Category         │ DID Method   │ Storage   │ Signs                │
 ├──────────────────┼──────────────┼───────────┼──────────────────────┤
 │ Adapter Keys     │ did:web      │ KMS (HSM) │ Source-derived VCs   │
-│ User Keys        │ did:key      │ KMS (SW)  │ Presentations (KB)   │
+│ User Keys        │ did:web      │ KMS (SW)  │ User's own VCs, VPs  │
 │ Platform Key     │ did:web      │ KMS (HSM) │ Federation, attestations │
 │ Status List      │ (same key as │ (same as  │ Bitstring Status     │
 │ (not separate)   │  issuer)     │  issuer)  │ List VCs             │
@@ -328,7 +332,7 @@ Key version names are auto-generated by KMS (e.g., `1`, `2`, `3`). The primary v
 
 **User keys use SOFTWARE.** With potentially thousands of users, HSM costs would be significant ($2,500/month for 1,000 users). Software-backed keys are still stored in KMS (not exportable, IAM-controlled, audit-logged) — they just don't use dedicated HSM hardware. This is an acceptable trade-off because:
 
-- User keys sign presentations and key-binding proofs, not source data (02 §3.2.1)
+- User keys sign one person's own statements, which verifiers treat at the `assertion` level, and presentations; they never sign source data (02 §3.2.1)
 - Individual key compromise affects one user, not an entire data source
 - The migration to wallet-based keys (§10) will eventually move user keys out of KMS entirely
 
@@ -380,15 +384,15 @@ Google Cloud KMS
 │       ├── Signs: Property.address VCs (OS Places)
 │       └── Trust Mark delegation: Property.address.*
 │
-├── User Keys (did:key, per-user)
+├── User Keys (hosted did:web, per-user)
 │   │
 │   ├── user-{uid-1}-key
-│   │   ├── DID: did:key:z6MkhR7...abc
-│   │   └── Signs: presentations (vp+jwt); form data is issued by the account provider (02 §3.2.1)
+│   │   ├── DID: did:web:platform.example.com:people:4f7a2c91
+│   │   └── Signs: the user's own credentials, such as form data, and presentations (02 §3.2.1)
 │   │
 │   ├── user-{uid-2}-key
-│   │   ├── DID: did:key:z6MkpT9...def
-│   │   └── Signs: presentations (vp+jwt); form data is issued by the account provider (02 §3.2.1)
+│   │   ├── DID: did:web:platform.example.com:people:9b3e6d20
+│   │   └── Signs: the user's own credentials, such as form data, and presentations (02 §3.2.1)
 │   │
 │   └── ... (one per onboarded user)
 │
@@ -420,10 +424,11 @@ Trust Anchor Key (https://propdata.org.uk)
     │   └── Sign source-derived VCs ──→ Verifiable by resolving
     │       adapter DID + verifying its Trust Mark via federation resolution
     │
-    └── User Keys (did:key:z6Mk...)
-        └── Sign presentations (vp+jwt) ─────────→ Verifiable against the
-            credential's cnf key; the credential itself is issued by the
-            account provider's did:web (02 §3.2.1), verified via its Trust Mark
+    └── User Keys (did:web:{provider}:people:{id})
+        └── Sign the user's own VCs and VPs ─────→ Verifiable by resolving
+            the user's DID; the document's controller and the provider's
+            hosted_dids prefix tie it to the provider's account-provider
+            Trust Mark (02 §3.2.1, 04 §5.4)
 ```
 
 **Note:** This is not a certificate chain in the X.509 sense. There's no chain-of-signatures from the Trust Anchor key down to adapter keys. Instead, trust is established by the OpenID Federation: the Trust Anchor signs Subordinate Entity Statements and Trust Marks that declare which adapter DIDs are trusted for which credential types. Verification resolves the federation trust chain.
@@ -496,11 +501,13 @@ User keys are generated during onboarding — when a person first joins a PDTF t
 3. Export public key
    GET .../cryptoKeyVersions/1/publicKey
 
-4. Derive did:key from public key (see §6.3)
+4. Allocate an opaque identifier and publish the DID document
+   https://platform.example.com/people/{opaque-id}/did.json
+   (controller: did:web:platform.example.com; the key as #key-1)
 
-5. Store DID ↔ KMS key mapping in Firestore
-   users/{uid}/did → "did:key:z6Mk..."
-   users/{uid}/kmsKeyPath → "projects/pdtf-users-prod/..."
+5. Store DID ↔ KMS key mapping
+   users/{uid}/did → "did:web:platform.example.com:people:{opaque-id}"
+   users/{uid}/kmsKeyPath → "projects/pdtf-users-prod/...
 ```
 
 ### 6.3 Ed25519 → did:key Derivation
@@ -645,7 +652,9 @@ Adapter keys use `did:web`, which means the DID document is hosted at a URL and 
 
 ### 7.2 User Key Rotation (did:key)
 
-User key rotation is fundamentally different because `did:key` identifiers are **derived from the public key itself**. A new key means a new DID.
+A user whose DID is hosted by their account provider rotates in place, like any other `did:web` (§7.1): the provider adds the new key to the person's DID document and later removes the old one, and no credential needs re-issuing. This section applies only to a user holding their own `did:key`.
+
+Self-custody `did:key` rotation is fundamentally different because `did:key` identifiers are **derived from the public key itself**. A new key means a new DID.
 
 **The problem:**
 
@@ -688,7 +697,7 @@ no longer controls (if the old key is disabled).
 
 - **Suspected compromise.** Immediate rotation + credential re-issuance.
 - **Wallet migration (§10).** User transitions from custodial to self-sovereign — their wallet provides a new key, resulting in a new DID.
-- **Routine rotation.** Not recommended for `did:key` users due to the re-issuance cost. If periodic rotation is required, consider migrating the user to `did:web` (which supports in-place rotation).
+- **Routine rotation.** Not recommended for `did:key` users due to the re-issuance cost. Hosted `did:web` users rotate in place.
 
 ### 7.3 Platform and Trust Anchor Key Rotation
 
@@ -856,6 +865,17 @@ async function signCredential(
       }
     }
   },
+  "evidence": [{
+    "type": "ElectronicRecord",
+    "source": "landregistry.data.gov.uk",
+    "retrievedAt": "2026-03-24T09:58:00Z",
+    "method": "OC1 API"
+  }],
+  "termsOfUse": [{
+    "type": "PdtfAccessPolicy",
+    "confidentiality": "transactionParticipants",
+    "pii": true
+  }],
   "credentialSchema": {
     "id": "https://trust.propdata.org.uk/schemas/v4/Title.json",
     "type": "JsonSchema"
@@ -1142,7 +1162,7 @@ This is the fundamental difference from PDTF v1, where verification meant "trust
 
 ### 10.1 Current State: Custodial Keys
 
-Today, the platform generates and manages user keys in Cloud KMS. Users authenticate via Firebase Auth and never directly interact with their cryptographic identity. When they make assertions (e.g., completing a TA6 property information form), the platform issues the credential under its own `did:web`, and the user's KMS-held key signs their presentations (02 §3.2.1, provisional).
+Today, the platform generates and manages user keys in Cloud KMS. Users authenticate via Firebase Auth and never directly interact with their cryptographic identity. When they make assertions (e.g., completing a TA6 property information form), the platform signs the credential with the user's KMS-held key, under the user's hosted DID, and the same key signs their presentations (02 §3.2.1, provisional).
 
 **Advantages of custodial model:**
 - Zero onboarding friction — users don't need a wallet
@@ -1164,7 +1184,7 @@ When digital identity wallets reach sufficient maturity and adoption in the UK p
 
 ```
 Today (Custodial):
-  User ──→ Platform KMS ──→ did:key:z6Mk...
+  User ──→ Platform KMS ──→ did:web:platform.example.com:people:{id}
   (User authenticates, platform signs on their behalf)
 
 Future (Wallet-Bound):
@@ -1192,11 +1212,14 @@ Phase 3: Wallet-Preferred (Future)
   - Email/password falls back to custodial
   - Existing custodial users can migrate:
     1. Install wallet app
-    2. Wallet generates new key pair → new did:key
+    2. Wallet generates new key pair
     3. Platform verifies wallet ownership (challenge-response)
-    4. DID rotation attestation signed by platform key
-    5. All active credentials re-issued with new DID
-    6. Old KMS key disabled for signing, retained for verification
+    4. Either: platform adds the wallet key to the user's hosted
+       DID document and removes the KMS key, keeping the DID
+       (the platform still publishes the document, as controller);
+       or: the wallet's own did:key becomes the user's DID, with a
+       DID rotation attestation and re-issue of active credentials
+    5. Old KMS key disabled for signing, retained for verification
 
 Phase 4: Wallet-Required (Distant Future)
   - All users must use a wallet
@@ -1405,10 +1428,13 @@ All KMS operations generate Cloud Audit Logs:
 
 ```
 1. IMMEDIATE: Disable the compromised key in KMS
-2. IMMEDIATE: Generate new key → new did:key for the user
-3. WITHIN 1 HOUR: Revoke all credentials referencing the old DID
-   (set revocation bit in Status Lists)
-4. WITHIN 4 HOURS: Re-issue credentials with new DID
+2. IMMEDIATE: Generate new key; for a hosted did:web, replace the key
+   in the user's DID document (the DID is unchanged); for a did:key,
+   a new DID is needed
+3. WITHIN 1 HOUR: Revoke credentials signed with the compromised key
+   since the suspected compromise (set revocation bit in Status Lists)
+4. WITHIN 4 HOURS: Re-issue affected credentials (under the new key,
+   or the new DID for did:key)
 5. WITHIN 24 HOURS: Notify the affected user and their transaction
    counterparties
 ```
@@ -1445,7 +1471,7 @@ All KMS operations generate Cloud Audit Logs:
 |---|----------|---------|--------|
 | Q1 | Should user keys use HSM protection at higher cost, or is SOFTWARE acceptable? | Currently proposed: SOFTWARE for cost. HSM would be ~$2.50/user/month. | Leaning SOFTWARE |
 | Q2 | Which digital identity wallet providers will be supported for Phase 2? | The UK trust framework is statutory, and its holder-service rules apply from September 2026; GOV.UK Wallet's driving licence is due from 2027 (02 §15.2). No UK property-sector wallets exist yet. | Awaiting market |
-| Q3 | Should we support `did:web` for users (enabling in-place rotation) as an alternative to `did:key`? | Would eliminate the re-issuance problem on rotation, but adds hosting dependency. | Under discussion |
+| Q3 | Should we support `did:web` for users (enabling in-place rotation) as an alternative to `did:key`? | Adopted as the default in v0.6, following the working assumption in 02 §3.2.1 (provisional, consultation Q4): hosted by the account provider, which already runs the infrastructure. `did:key` remains for self-custody. | Working assumption |
 | Q4 | What is the destruction grace period for user keys vs adapter/platform keys? | Proposed: 30 days for all. Could be longer for platform key. | 30 days proposed |
 | Q5 | ~~Should Status List signing keys be separate from adapter keys?~~ | **Resolved:** Same key. Status list VCs are signed with the same key used for credential issuance. No separate status list signing key is required. This aligns with W3C Bitstring Status List convention. | ✅ Same key |
 | Q6 | How do we handle adapter key rotation for credentials with long validity periods? | A Title credential might be valid for years. The old key must remain resolvable for the credential's lifetime. | Retain in DID doc |

@@ -4,11 +4,15 @@ description: "PDTF 2.0 specification document."
 ---
 
 
-**Version:** 0.4 (Draft)
+**Version:** 0.6 (Draft)
 **Date:** 8 December 2026
 **Author:** Ed Molyneux
 **Status:** Draft
 **Parent:** [00 — Architecture Overview](/specs/00-architecture-overview/)
+
+**Changes in v0.6:** §2 lets an account provider sign the status lists for credentials issued under DIDs it hosts.
+
+**Changes in v0.5:** The full credential example carries evidence and `termsOfUse`, now required (02 §6.1, §7.1).
 
 **Changes in v0.4:** §13 bounds the grace for property-data credentials when a status list is unavailable: up to 24 hours on a cached list, recorded, then reject (D18.5). §1 distinguishes revoking a replaced credential from pruning. Stale references to consent credentials removed.
 
@@ -101,7 +105,7 @@ The core idea is elegant:
 3. **To revoke a credential**, the issuer flips the bit at the credential's index from `0` to `1`.
 4. **To check revocation status**, a verifier fetches the status list, decompresses it, and reads the bit at the credential's index.
 
-The status list itself is published as a Verifiable Credential, signed by the issuer. This means verifiers can authenticate the status list using the same trust infrastructure they use to verify the credentials themselves.
+The status list itself is published as a Verifiable Credential, signed by the issuer. This means verifiers can authenticate the status list using the same trust infrastructure they use to verify the credentials themselves. For credentials issued under a DID an account provider hosts, such as a person's, the provider signs the status list under its own DID, and a verifier accepts it because that DID is the `controller` of the issuer's DID document ([02 §8.3](/specs/02-vc-data-model/), [04 §5.4](/specs/04-openid-federation/)).
 
 ```
 ┌─────────────────────────────────────────────────────────┐
@@ -225,6 +229,17 @@ An EPC credential with revocation status:
       }
     }
   },
+  "evidence": [{
+    "type": "ElectronicRecord",
+    "source": "epc.opendatacommunities.org",
+    "retrievedAt": "2026-03-15T10:29:00Z",
+    "method": "EPC API"
+  }],
+  "termsOfUse": [{
+    "type": "PdtfAccessPolicy",
+    "confidentiality": "public",
+    "pii": false
+  }],
   "credentialSchema": {
     "id": "https://trust.propdata.org.uk/schemas/v4/Property.json",
     "type": "JsonSchema"

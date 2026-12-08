@@ -4,11 +4,15 @@ description: "PDTF 2.0 specification document."
 ---
 
 
-**Version:** 0.4 (Draft)
+**Version:** 0.6 (Draft)
 **Date:** 8 December 2026
 **Author:** Ed Molyneux
 **Status:** Draft
 **Parent:** [00 — Architecture Overview](/specs/00-architecture-overview/)
+
+**Changes in v0.6:** A credential's `assertion` level follows from its issuer being a person's DID, not from `UserAttestation` evidence (§3.2, §7.2–7.3). §3.4 no longer infers Organisation from `did:web`. The VC 2 example is issued under the seller's hosted DID.
+
+**Changes in v0.5:** §4.5: each path in the composed state carries the contributing credential's access policy; a requester's view is composed only from credentials it may see; and anyone passing composed state on applies each path's policy.
 
 **Changes in v0.4:** §7 states the conflict default as the reference composer's, not a protocol rule. §3.3 excludes claims outside a credential's authorisation and authorises assertions by relationship (04 §6.5). Status unavailability has a bounded grace (14 §13). D5 is decided (§6.9, §6.10), and pruned paths are recorded in the provenance. §8.3 aligns legacy output with the migration decision in 00.
 
@@ -183,7 +187,7 @@ The composer's input is a set of Verifiable Credentials associated with a transa
 | `type` | Entity type classification (PropertyCredential, TitleCredential, etc.) |
 | `credentialStatus` | Revocation check: revoked credentials are excluded from assembly. Mechanism per [14 §2–3](/specs/14-credential-revocation/) |
 | Securing mechanism (JWS envelope; optionally also a Data Integrity `proof`) | Signature verification: invalid signatures are excluded ([02 §2.4](/specs/02-vc-data-model/)) |
-| `evidence` | A `UserAttestation` marks the credential as `assertion` trust level ([04 §8.4](/specs/04-openid-federation/)) |
+| `evidence` | How the issuer obtained claims it did not originate ([02 §6.1](/specs/02-vc-data-model/)). It does not set the trust level: a credential issued under a person's DID is at the `assertion` level whatever its evidence ([04 §8.4](/specs/04-openid-federation/)) |
 
 ### 3.3 Pre-Assembly Filtering
 
@@ -209,7 +213,7 @@ The composer must determine which entity type each credential targets. This is r
    - `urn:pdtf:representation:*` → Representation
    - `urn:pdtf:role:*` → TransactionRole
    - `did:key:*` → Person
-   - `did:web:*` (not transaction DID) → Organisation
+   - `did:web:*` (not a transaction DID) → Person or Organisation, told apart by the `type` array (step 2). Account providers host both under their own domain ([02 §3.2.1](/specs/02-vc-data-model/)); the `people` and `orgs` path segments in the examples are a convention, not a rule a composer may rely on
 
 2. **`type` array** — provides additional confirmation:
    - `PropertyCredential` → Property
@@ -287,12 +291,12 @@ Consider a Property entity (`urn:pdtf:uprn:100023456789`) with three VCs arrivin
 }
 ```
 
-**VC 2 — Seller assertion, issued by the platform for the seller, 2026-03-20** (issuer per [02 §3.2.1](/specs/02-vc-data-model/); provisional, consultation Q4):
+**VC 2 — Seller assertion, issued under the seller's hosted DID, 2026-03-20** (issuer per [02 §3.2.1](/specs/02-vc-data-model/); provisional, consultation Q4):
 ```json
 {
-  "issuer": "did:web:platform.example.com",
+  "issuer": "did:web:platform.example.com:people:4f7a2c91",
   "validFrom": "2026-03-20T14:30:00Z",
-  "evidence": [{ "type": "UserAttestation", "source": "did:key:z6Mkh...seller", "method": "BASPI form completion" }],
+  "evidence": [{ "type": "UserAttestation", "source": "did:web:platform.example.com:people:4f7a2c91", "method": "BASPI form completion" }],
   "credentialSubject": {
     "id": "urn:pdtf:uprn:100023456789",
     "heating": {
@@ -344,7 +348,7 @@ VC 1 (2026-03-18) → VC 2 (2026-03-20) → VC 3 (2026-03-22)
 
 **Step 2b — Resolve trust levels:**
 - VC 1: `adapters.propdata.org.uk:epc` → OpenID Federation trust resolution → `trusted_proxy` for `Property:/energyEfficiency/*`
-- VC 2: `did:web:platform.example.com` → OpenID Federation trust resolution → `account_provider` issuer; `UserAttestation` evidence → credential level `assertion` ([04 §8.4](/specs/04-openid-federation/))
+- VC 2: `did:web:platform.example.com:people:4f7a2c91` → a person's DID, hosted by a trust-marked account provider ([04 §5.4](/specs/04-openid-federation/)) → credential level `assertion` ([04 §8.4](/specs/04-openid-federation/)), authorised by the seller's SellerCapacity ([04 §6.5](/specs/04-openid-federation/))
 - VC 3: `adapters.propdata.org.uk:epc` → OpenID Federation trust resolution → `trusted_proxy` for `Property:/energyEfficiency/*`
 
 **Step 2c — Conflict resolution:**
@@ -623,7 +627,8 @@ The composed v4 state follows the structure defined in [Sub-spec 01 §6](/specs/
         "vcId": "vc-epc-003",
         "issuer": "did:web:adapters.propdata.org.uk:epc",
         "trustLevel": "trusted_proxy",
-        "validFrom": "2026-03-22T09:00:00Z"
+        "validFrom": "2026-03-22T09:00:00Z",
+        "termsOfUse": { "confidentiality": "public", "pii": false }
       }
     }
   }
@@ -639,7 +644,13 @@ The provenance map is not part of the PDTF schema — it's metadata about the co
 - **Conflict debugging** — when data seems wrong, provenance shows where it came from
 - **Selective re-verification** — re-fetch only the VCs that contributed specific paths
 
-The provenance map is keyed by entity ID, then by JSON path within that entity. Each entry records the VC ID, issuer, trust level, and issuance timestamp.
+The provenance map is keyed by entity ID, then by JSON path within that entity. Each entry records the VC ID, issuer, trust level, issuance timestamp, and the contributing credential's access policy (`confidentiality`, `pii`, and `roleRestrictions`, `recipients` and `relyingParty` where present).
+
+**The access policy travels with the composed state.** Composing state does not loosen any credential's `termsOfUse` ([02 §7](/specs/02-vc-data-model/)):
+
+- A composer MUST compose a requester's view only from credentials that requester may see (02 §7.5). It MUST NOT compose first and filter afterwards, because a pruned or conflicting value could otherwise reveal a restricted one.
+- Each path in the composed state MUST carry, in the provenance, the access policy of the credential that contributed it.
+- A party that passes composed state on, whether as a copy, a cache, an export or a response to another party, MUST apply each path's access policy to the receiving party, as if it were serving the credentials themselves. Composed state is a view of the credentials, not a new source with its own looser policy.
 
 ---
 
@@ -1152,7 +1163,7 @@ root_issuer > trusted_proxy > account_provider > assertion
 | `root_issuer` | Primary data source — the authority itself | HMLR, MHCLG (EPC), Environment Agency, VOA |
 | `trusted_proxy` | Adapter that fetches from the primary source and signs | PDTF HMLR adapter, PDTF EPC adapter |
 | `account_provider` | Identity and onboarding data issued by an accredited account provider | The platform (identity binding) |
-| `assertion` | A person's own statement, recorded against their verified identity (`UserAttestation` evidence) | The platform, issuing for sellers and buyers ([02 §3.2.1](/specs/02-vc-data-model/)) |
+| `assertion` | A person's own statement, issued under the person's DID | Sellers and buyers, under DIDs their account provider hosts and signs for ([02 §3.2.1](/specs/02-vc-data-model/)) |
 
 **Default rule:** In the reference composer, a credential from a higher trust level wins, regardless of timestamp.
 
@@ -1177,10 +1188,11 @@ function resolveConflict(vc1: VC, vc2: VC, federation: FederationResolver): VC {
   return vc1.id < vc2.id ? vc1 : vc2;
 }
 
-// 04 §8: a UserAttestation makes the credential an assertion, whatever the
-// issuer's federation level; otherwise use the issuer's delegation.trust_level.
+// 04 §8.4: a credential issued under a person's DID (hosted by an account
+// provider, 04 §5.4, or a self-custody did:key) is an assertion; otherwise
+// use the issuer's delegation.trust_level.
 function effectiveTrustLevel(vc: VC, federation: FederationResolver): string {
-  if (vc.evidence?.some(e => e.type === 'UserAttestation')) return 'assertion';
+  if (federation.isPersonDid(vc.issuer)) return 'assertion';
   return federation.getTrustLevel(vc.issuer);
 }
 
@@ -1421,7 +1433,7 @@ The most complex conversion. V3's `participants[]` becomes the Transaction roste
 V3: participants[] (mixed array of all participant types, each with a role)
     ↕
 V4: participants[]       — ordered roster on the Transaction: DID, local id, firm. No roles.
-    persons{}            — keyed by did:key
+    persons{}            — keyed by the person's DID
     organisations{}      — keyed by did:web (outside the round trip)
     sellerCapacities{}   — keyed by urn:pdtf:capacity:*       ⇒ Seller
     offerCredentials{}   — keyed by urn:pdtf:offer:*          ⇒ Buyer

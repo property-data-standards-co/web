@@ -37,7 +37,7 @@ Authorises the holder to issue PDTF credentials **for specific entity:path combi
 
 Authorises the holder to issue **user and organisation DIDs**, the identifiers that tie real people and companies to their roles in transactions.
 
-Account providers verify identity at onboarding and manage the link between a person's real-world identity and their cryptographic DID. The mark carries `delegation.trust_level: "account_provider"`, the identity verification methods used, and a `managed_organisations` document listing the organisation `did:key`s the provider has verified.
+Account providers verify identity at onboarding and manage the link between a person's real-world identity and their cryptographic DID. The mark carries `delegation.trust_level: "account_provider"`, the identity verification methods used, and, in `hosted_dids`, the prefixes under which it hosts the DIDs of the people and organisations it has verified. A verifier treats a DID as hosted by the provider when it falls under one of those prefixes and its DID document names the provider as `controller` ([04 §5.4](/specs/04-openid-federation/#54-hosted-dids)).
 
 An account provider is also the issuer of the credentials that record its users' own statements, such as a seller's TA6 answers. This is the working assumption, stated in [Sub-spec 02 §3.2.1](/specs/02-vc-data-model/) and provisional under consultation [Q4](/consultation/#q4-the-consumer-wallet-gap). Those credentials sit at the `assertion` trust level.
 
@@ -82,7 +82,7 @@ Key points:
 1. Extract the trust mark JWT from the entity's federation statement
 2. Verify the JWT signature against the Trust Anchor's public key
 3. Check `exp` hasn't passed (or query the [trust mark status endpoint](/docs/reference/federation-schema/#trust-mark-status-endpoint))
-4. Confirm `delegation.authorised_paths` covers the credential paths being checked. A credential recording a person's own statement (`UserAttestation` evidence) is the exception: it is authorised by the person's relationship credential on the transaction, not by a path list ([04 §6.5](/specs/04-openid-federation/#65-authorisation-of-an-assertion)).
+4. Confirm `delegation.authorised_paths` covers the credential paths being checked. A credential recording a person's own statement, issued under the person's DID, is the exception: it is authorised by the person's relationship credential on the transaction, not by a path list ([04 §6.5](/specs/04-openid-federation/#65-authorisation-of-an-assertion)).
 
 ```typescript
 import { FederationRegistryResolver } from '@pdtf/core';

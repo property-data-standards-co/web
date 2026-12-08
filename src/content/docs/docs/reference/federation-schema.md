@@ -192,7 +192,7 @@ Trust marks are signed JWTs issued by the Trust Anchor.
 }
 ```
 
-Trust marks have short lifetimes (days, not years) and are re-issued before expiry. The example uses seven days (`exp - iat = 604800`). An `account-provider` mark carries `delegation.trust_level: "account_provider"` with `identity_verification` and `managed_organisations` instead of `authorised_paths` ([04 §5.2](/specs/04-openid-federation/#52-account-provider-structure)).
+Trust marks have short lifetimes (days, not years) and are re-issued before expiry. The example uses seven days (`exp - iat = 604800`). An `account-provider` mark carries `delegation.trust_level: "account_provider"` with `identity_verification` and `hosted_dids` instead of `authorised_paths` ([04 §5.2](/specs/04-openid-federation/#52-account-provider-structure)).
 
 ### Trust mark fields
 
@@ -209,7 +209,7 @@ Trust marks have short lifetimes (days, not years) and are re-issued before expi
 | `delegation.proxy_for` | string | — | Required for `trusted_proxy`: the root issuer entity URL |
 | `delegation.authorised_paths` | string[] | ✓* | Entity:path combinations this entity is authorised for (`pdtf-verified-issuer`) |
 | `delegation.identity_verification` | object | ✓* | Identity verification methods (`account-provider`) |
-| `delegation.managed_organisations` | string | — | URL of the signed managed organisations document (`account-provider`) |
+| `delegation.hosted_dids` | string[] | — | `did:web` prefixes under which the provider hosts people's and organisations' DIDs (`account-provider`, [04 §5.4](/specs/04-openid-federation/#54-hosted-dids)) |
 
 ### Trust mark types
 
@@ -234,7 +234,7 @@ Trust levels are canonical in [04 §8](/specs/04-openid-federation/#8-trust-leve
 | `root_issuer` | Primary authoritative source (e.g. HMLR for title data) |
 | `trusted_proxy` | Authorised adapter fetching from a primary source API |
 | `account_provider` | Platform issuing user or organisation identifiers |
-| `assertion` | Credential level, not recorded in the federation: a credential whose `evidence` is a `UserAttestation` |
+| `assertion` | Credential level, not recorded in the federation: a credential issued under a person's DID |
 
 The first three are recorded as `delegation.trust_level`. The reference composer's default conflict ordering is `root_issuer` > `trusted_proxy` > `account_provider` > `assertion`, then the later `validFrom` ([07 §7](/specs/07-state-assembly/#7-conflict-resolution)); PDTF does not prescribe it for relying parties.
 

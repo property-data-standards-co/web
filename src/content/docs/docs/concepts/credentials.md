@@ -9,7 +9,7 @@ PDTF 2.0 uses the **W3C Verifiable Credentials v2** data model for property data
 
 A credential packages together:
 
-- the **issuer** (`did:key` or `did:web`)
+- the **issuer** (a `did:web`, or a `did:key` for a person holding their own key)
 - the **subject** of the claim (`urn:pdtf:uprn:*`, `urn:pdtf:titleNumber:*`, or a PDTF DID)
 - the **data being asserted**
 - **evidence** showing where the data came from
@@ -76,7 +76,7 @@ Access is controlled with `termsOfUse`, typically through a `PdtfAccessPolicy` t
 
 That means the same transaction can yield different views depending on whether the requester is a seller, buyer, conveyancer, or unauthenticated user. The vocabulary is provisional and stated in [02 §7.2–7.4](/specs/02-vc-data-model/#73-confidentiality-levels).
 
-When a person asserts something through a platform, such as a BASPI answer or an offer, the platform issues and signs the credential as their account provider. The person's `did:key` is recorded in a `UserAttestation` evidence item, and signs presentations rather than the credential (provisional; see [02 §3.2.1](/specs/02-vc-data-model/#321-issuer-of-a-persons-assertion)).
+When a person asserts something through a platform, such as a BASPI answer or an offer, the credential is issued under the person's own DID. By default that is a `did:web` their account provider hosts, and the provider signs with the key it holds for them; its DID document names the provider as `controller`, so the custody is visible. A person holding their own key may use a `did:key` instead (provisional; see [02 §3.2.1](/specs/02-vc-data-model/#321-issuer-of-a-persons-assertion)).
 
 ## Status and proof
 

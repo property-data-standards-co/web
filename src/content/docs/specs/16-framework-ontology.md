@@ -4,11 +4,13 @@ description: "PDTF 2.0 specification document."
 ---
 
 
-**Version:** 0.2 (Draft)
+**Version:** 0.3 (Draft)
 **Date:** 8 December 2026
 **Author:** Ed Molyneux
 **Status:** Draft proposal. Nothing in it is published or implemented
 **Parent:** [00 — Architecture Overview](/specs/00-architecture-overview/)
+
+**Changes in v0.3:** §8 expresses `recipients` as a constraint on `requesterDid`. §8.4 and §12 Q8 record that reliance now has a proposed mechanism (02 §7.8).
 
 **Changes in v0.2:** §9 states that a person's own statements are authorised by their relationship credential (04 §6.5).
 
@@ -321,6 +323,7 @@ The profile defines one action and two left operands, and is closed: a request t
 | `odrl:read` | Action (from the ODRL vocabulary) | Receive the credential, or state assembled from it |
 | `requesterRole` | Left operand | The set of roles the requester holds on the Transaction the target belongs to, derived by §6.3 from the credentials the requester presents |
 | `requesterIsSubjectParty` | Left operand | Whether the requester is the party the target concerns, or who commissioned it |
+| `requesterDid` | Left operand | The DID the requester has proved control of ([02 §7.7](/specs/02-vc-data-model/)) |
 
 Each confidentiality level expands as follows, where *T* is the credential carrying the policy.
 
@@ -330,6 +333,8 @@ Each confidentiality level expands as follows, where *T* is the credential carry
 | `transactionParticipants` | A permission to read *T*, constrained to requesters whose `requesterRole` is not empty |
 | `roleRestricted` | A permission to read *T*, constrained to requesters whose `requesterRole` includes any of `roleRestrictions` |
 | `partyOnly` | A permission to read *T*, constrained to requesters for whom `requesterIsSubjectParty` is true |
+
+Where the policy lists `recipients`, the permission carries one further constraint: `requesterDid` `isAnyOf` the listed DIDs. Constraints on one permission all apply, so `recipients` narrows the level and never widens it.
 
 For example, the policy in [02 §7.1](/specs/02-vc-data-model/), restricted to the two conveyancers, expands to:
 
@@ -376,9 +381,9 @@ The namespace and IRIs are illustrative.
 | Onward sharing | May the recipient pass it on, and to whom? | Not stated | A permission or prohibition to distribute |
 | Retention | How long may it be kept? | Not stated | Duty to delete, with a time constraint |
 | Refresh | How current must it be to be used, and when must it be fetched or issued again? | `validFrom` and `validUntil` on the credential, and revocation ([14](/specs/14-credential-revocation/)). Nothing says how old is too old for a given use | To be decided |
-| Reliance | Who may rely on it, for what, and with what recourse against the issuer? | Not stated. The trust level of the issuer ([04 §8](/specs/04-openid-federation/)) says how much weight a claim carries, not who may rely on it | To be decided |
+| Reliance | Who may rely on it, for what, and with what recourse against the issuer? | **Who** is now stated ([02 §7.8](/specs/02-vc-data-model/), proposed): a credential without `relyingParty` is shared for information; reliance is offered by issuing a credential to a named relying party, with its terms at `relianceTerms`. **For what, and with what recourse** is left to those terms. The trust level of the issuer ([04 §8](/specs/04-openid-federation/)) says how much weight a claim carries, not who may rely on it | A permission to `use` *T* for reliance, assigned to `relyingParty`, with the terms as an ODRL policy reference. To be confirmed |
 
-The first four fit ODRL without a new mechanism. Refresh and reliance are less settled: they are as much about the issuer's commitment as the recipient's permission, and need more thought before they are given a form (§12 Q7, Q8). Two further matters sit beside these: a permission that lapses, which is the open question of scoped, time-limited consent ([01 §9.2](/specs/01-entity-graph/)), and the licence terms on which register and address data are supplied by the bodies that hold them.
+The first four fit ODRL without a new mechanism. Refresh and reliance are less settled: they are as much about the issuer's commitment as the recipient's permission (§12 Q7, Q8). Reliance now has a mechanism in 02 §7.8, which answers who may rely; the content of the issuer's commitment stays in the terms it publishes. Two further matters sit beside these: a permission that lapses, which is the open question of scoped, time-limited consent ([01 §9.2](/specs/01-entity-graph/)), and the licence terms on which register and address data are supplied by the bodies that hold them.
 
 ## 9. Issuing Authority
 
@@ -456,7 +461,7 @@ Each is raised by writing the model down. None is settled, and none yet has a co
 | Q5 | What does a `Note of Interest`, or an Offer with no `status`, confer? | Nothing. An Offer must have a status (C16), and `Note of Interest` is Scottish practice, outside this model (§6.3). The author's direction |
 | Q6 | Does a conveyancer acting for two sellers hold one Representation or two? | Two, one per client, whether the sellers instruct separately or jointly (D33): either may be revoked on its own, for example if joint sellers separate and one instructs someone else. [01 §3.2](/specs/01-entity-graph/) is reworded to match. No longer open |
 | Q7 | What vocabulary states PII handling, purpose, onward sharing and retention on a credential, and who decides it? | In scope; the vocabulary is to be decided (§8.4) |
-| Q8 | What are refresh and reliance, precisely, and are they terms on the credential, commitments by the issuer, or both? | In scope; needs more thought before it has a form (§8.4) |
+| Q8 | What are refresh and reliance, precisely, and are they terms on the credential, commitments by the issuer, or both? | Reliance: proposed as both, in [02 §7.8](/specs/02-vc-data-model/). The credential names who may rely; the issuer's published terms state the commitment. Refresh: in scope; needs more thought before it has a form (§8.4) |
 | Q9 | The sellers change because one dies, or one is added. A Transaction can only be said to be "of the same seller side" if seller identity is stable. What is the identity of a seller side when sellers are added or removed? | Open |
 | Q10 | Who governs the framework's own terms? Fact terms have a harmonisation route under discussion ([02 §10.5](/specs/02-vc-data-model/)); the core model is the framework's own and has no outside body to go to | Open |
 

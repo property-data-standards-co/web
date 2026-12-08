@@ -4,11 +4,13 @@ description: "PDTF 2.0 specification document."
 ---
 
 
-**Version:** 0.4 (Draft)
+**Version:** 0.5 (Draft)
 **Date:** 8 December 2026
 **Author:** Ed Molyneux
 **Status:** Draft
 **Parent:** [00 — Architecture Overview](/specs/00-architecture-overview/)
+
+**Changes in v0.5:** The `account-provider` Trust Mark declares `delegation.hosted_dids`, the prefixes under which the provider hosts people's and organisations' DIDs; §5.4 replaces the managed-organisations document with that prefix and the DID document's `controller`. §6.5 and §8.4 identify an assertion by its issuer being a person's DID, not by `UserAttestation` evidence.
 
 **Changes in v0.4:** New §6.5 states once how a person's assertion is authorised: by their relationship credential, not by the account provider's path list. §6.4 points to 07 §7 for the reference composer's conflict default. §5 and §10.1 describe trust-mark subjects and issuers by role, and no longer suggest that regulators have agreed to issue trust marks.
 
@@ -289,46 +291,35 @@ The `delegation` claim is the PDTF-specific extension. Everything else is vanill
       "methods": ["email", "sms", "document-check"],
       "description": "Email + SMS at registration; document-based identity checks for seller/buyer roles."
     },
-    "managed_organisations": "https://platform.example.com/.well-known/pdtf-managed-orgs.json"
+    "hosted_dids": [
+      "did:web:platform.example.com:people",
+      "did:web:platform.example.com:orgs"
+    ]
   }
 }
 ```
 
-The `managed_organisations` URL points to a signed JSON document listing the `did:key` identifiers of organisations whose identity has been verified by this account provider (see §5.4).
+`hosted_dids` lists the prefixes under which this account provider hosts the DIDs of the people and organisations whose identity it has verified, and whose keys it holds (see §5.4).
 
 ### 5.3 Trust Mark Revocation
 
 Each trust mark carries `iat`/`exp` and can be checked for live status against the `federation_trust_mark_status_endpoint`. The Trust Anchor SHOULD set short lifetimes (days, not years) for high-impact trust marks; the examples in §5.1–5.2 use seven days and are re-issued before expiry, and rely on status endpoint polling for faster revocation than the cache TTL would allow.
 
-### 5.4 Managed Organisations Document
+### 5.4 Hosted DIDs
 
-The `delegation.managed_organisations` URL points to a JSON document signed by the account provider's DID key:
+An account provider hosts the DIDs of the people and organisations it onboards under its own domain, and holds their keys ([02 §3.2.1](/specs/02-vc-data-model/), [03 §4.1–4.2](/specs/03-did-methods/)). Its `account-provider` Trust Mark declares where, in `delegation.hosted_dids`: a list of `did:web` prefixes, each of which MUST be the provider's own `did:web` followed by one or more path segments.
 
-```json
-{
-  "provider": "did:web:platform.example.com",
-  "updated": "2026-03-24T12:00:00Z",
-  "organisations": [
-    {
-      "did": "did:key:z6MkpJmqLFMmaFHCqS9jVjMNRNHriSNkFCyG3MLbiqkVMhvm",
-      "name": "Smith & Jones LLP",
-      "sraNumber": "612345",
-      "companyNumber": "OC123456",
-      "verifiedAt": "2026-03-15T10:30:00Z"
-    }
-  ],
-  "proof": {
-    "type": "DataIntegrityProof",
-    "cryptosuite": "eddsa-jcs-2022",
-    "verificationMethod": "did:web:platform.example.com#key-1",
-    "created": "2026-03-24T12:00:00Z",
-    "proofPurpose": "assertionMethod",
-    "proofValue": "z4FXQje2VihZqE3WPgtvJh4Kv8..."
-  }
-}
-```
+A verifier treats a DID as hosted by a trust-marked account provider when all of the following hold:
 
-Verifiers consult this document to trace an Organisation's `did:key` back to a trusted account provider. Recommended cache TTL: 1 hour, with ETag-based conditional fetches.
+1. The DID begins with one of the provider's `hosted_dids` prefixes, followed by `:` and a single further segment.
+2. The resolved DID document names the provider's DID as `controller`.
+3. The provider's `account-provider` Trust Mark is valid and not revoked (§5.3).
+
+Both the prefix and the `controller` are needed. The prefix alone shows only where the document is served; the `controller` alone is a claim any document could make. Together they show that a trust-marked provider publishes the document and accepts custody of the key.
+
+This replaces the managed-organisations document of earlier drafts, a signed list of provider-managed `did:key` identifiers. A prefix does not grow with the number of accounts, does not have to be fetched and cached separately, and does not publish a list of the provider's customers.
+
+A DID that is not hosted, such as a self-custody `did:key` or a firm's own `did:web`, is not thereby untrusted. A person's DID is tied to the transaction by the relationship credential naming it (§6.5), and a firm's by its own Trust Mark.
 
 ---
 
@@ -379,10 +370,10 @@ Multiple issuers are permitted for the same entity:path — for example, competi
 
 This is the single statement of how a credential at the `assertion` level (§8.4) is authorised. Other sub-specs ([02 §3.2.1](/specs/02-vc-data-model/), [07 §3.3](/specs/07-state-assembly/), [13 §3.1](/specs/13-reference-implementations/), [16 §9](/specs/16-framework-ontology/)) defer to it.
 
-An assertion is not authorised by `delegation.authorised_paths`. The account provider that issues it holds an `account-provider` Trust Mark, which carries no paths, and the statement is the person's, not the provider's. It is authorised instead by the **relationship** of the person who made the statement. A verifier accepts an assertion-level credential when all of the following hold:
+An assertion is not authorised by `delegation.authorised_paths`. Its issuer is a person, who holds no Trust Mark; the account provider that hosts the person's DID holds an `account-provider` Trust Mark, which carries no paths; and the statement is the person's, not the provider's. It is authorised instead by the **relationship** of the person who made the statement. A verifier accepts an assertion-level credential when all of the following hold:
 
-1. The issuer holds a valid `account-provider` Trust Mark.
-2. Its `UserAttestation` evidence names the person's DID as `source` ([02 §6.2](/specs/02-vc-data-model/)).
+1. The issuer is the person's own DID ([02 §3.2.1](/specs/02-vc-data-model/)). Where that DID is hosted, it is hosted by a provider holding a valid `account-provider` Trust Mark (§5.4). A self-custody `did:key` is accepted on the strength of condition 3 alone.
+2. The credential is signed with a key listed under `assertionMethod` in that DID's document.
 3. When the credential was issued, that person held a relationship credential entitling them to make statements about the credential's subject:
    - a seller holding a SellerCapacity on a Transaction, about the Property and Titles of that Transaction, such as the answers to the property information forms ([02 §3.4](/specs/02-vc-data-model/));
    - a buyer on an Offer, about their own circumstances on that Offer ([02 §3.7a](/specs/02-vc-data-model/));
@@ -496,13 +487,13 @@ An authorised intermediary that fetches data from a primary source's API and rep
 
 ### 8.3 `account_provider`
 
-A platform that issues user or organisation DIDs and is responsible for identity verification at onboarding. Uses the separate `account-provider` trust mark (not `pdtf-verified-issuer`). Carries `delegation.identity_verification` and optionally `delegation.managed_organisations`. Under the working assumption in [02 §3.2.1](/specs/02-vc-data-model/), an account provider is also the issuer of the credentials that record its users' assertions. Those credentials carry the `assertion` level (§8.4), not `account_provider`. An account provider also issues `IdentityBindingCredential`s ([02 §3.9](/specs/02-vc-data-model/)), binding a user's DID to an identity credential in another format on the basis of a check it procured. Those carry the `account_provider` level, and the checks they rest on are among those listed in `delegation.identity_verification`.
+A platform that issues user or organisation DIDs and is responsible for identity verification at onboarding. Uses the separate `account-provider` trust mark (not `pdtf-verified-issuer`). Carries `delegation.identity_verification` and, where it hosts DIDs, `delegation.hosted_dids` (§5.4). Under the working assumption in [02 §3.2.1](/specs/02-vc-data-model/), an account provider hosts its users' DIDs and holds their keys, and signs their assertions under their DIDs, not its own. Those credentials carry the `assertion` level (§8.4), not `account_provider`. An account provider also issues `IdentityBindingCredential`s ([02 §3.9](/specs/02-vc-data-model/)), binding a user's DID to an identity credential in another format on the basis of a check it procured. Those carry the `account_provider` level, and the checks they rest on are among those listed in `delegation.identity_verification`.
 
 ### 8.4 `assertion`
 
 A person stating something as true, recorded against their verified identity. The TA6 / BASPI answers are the canonical case: whether the boiler has been serviced, whether there has been a boundary dispute. No registry holds these facts. Only the person can state them, and they carry liability for what they say.
 
-- **How it is identified.** A credential is at the `assertion` level when its `evidence` is a `UserAttestation` ([02 §6.2](/specs/02-vc-data-model/)). The issuer is an account provider acting for the person (02 §3.2.1), or in future the person's own wallet.
+- **How it is identified.** A credential is at the `assertion` level when its issuer is a person's DID ([02 §3.2.1](/specs/02-vc-data-model/)): one hosted by an account provider (§5.4), whose key the provider holds, or a `did:key` the person holds in their own wallet. A person's DID never holds a Trust Mark of its own, so federation trust resolution cannot place it at any other level.
 - **How it is authorised.** By the person's relationship to the subject, not by authorised paths (§6.5).
 - **What it means.** It is a signed, attributable statement, not independent confirmation. Verifiers MUST NOT treat it as registry data.
 - **Why it is a level.** It is traceable to an identified individual and the liability that attaches to them. A physically signed form is not.
@@ -513,7 +504,7 @@ A person stating something as true, recorded against their verified identity. Th
 | Aspect | root_issuer | trusted_proxy | account_provider | assertion |
 |--------|-------------|---------------|------------------|-----------|
 | Applies to | Issuer | Issuer | Issuer | Credential |
-| Recorded in | `delegation.trust_level` | `delegation.trust_level` | `delegation.trust_level` | `evidence` type `UserAttestation` |
+| Recorded in | `delegation.trust_level` | `delegation.trust_level` | `delegation.trust_level` | Issuer is a person's DID |
 | Data source | Own canonical dataset | Primary source API | User onboarding / identity verification | The person's own statement |
 | VC content | Authoritative assertion | Faithful reproduction | Identity binding | Attributable statement |
 | `proxy_for` required | No | Yes | No | — |
@@ -536,7 +527,7 @@ Verifiers MUST NOT resolve trust chains from scratch on every credential verific
 | Subordinate Entity Statement | `(iss, sub)` | `exp - iat` (typically 1 day) |
 | Trust Mark JWT | `(iss, sub, id)` | `exp - iat` |
 | Trust Mark status | `(iss, sub, id)` | 1 hour |
-| Managed Organisations document | URL | 1 hour (use ETag) |
+| Hosted DID document | DID | 1 hour ([03 §7.3](/specs/03-did-methods/)) |
 
 ### 9.2 Stale Behaviour
 
@@ -710,7 +701,7 @@ const result = await verifyCredential(credential, {
 |----------|---------|--------|
 | **D8** | Trust infrastructure is OpenID Federation with the PDTF Trust Anchor at `https://propdata.org.uk` (interim operator; governance held open, consultation Q6) | ✅ Confirmed (supersedes earlier GitHub-TIR decision) |
 | **D20** | Authorisation expressed as entity:path combinations inside the Trust Mark `delegation` claim | ✅ Confirmed |
-| **D21** | Account providers carry an `account-provider` Trust Mark; user DIDs traced via `managed_organisations` | ✅ Confirmed |
+| **D21** | Account providers carry an `account-provider` Trust Mark; hosted user and organisation DIDs traced via `delegation.hosted_dids` and the DID document's `controller` (§5.4) | ✅ Confirmed (mechanism revised in v0.5) |
 | **D24** | 3-phase evolution: platform proxies → independently hosted adapters → primary-source root issuers | ✅ Confirmed |
 
 ---
@@ -745,6 +736,6 @@ const result = await verifyCredential(credential, {
 | **Root issuer** | Primary authoritative data source (e.g. HMLR) |
 | **Trusted proxy** | Authorised intermediary that repackages source data as VCs |
 | **Account provider** | Platform that issues user/org DIDs with identity verification |
-| **Assertion** | Credential-level trust level for a person's own statement (`UserAttestation` evidence), §8.4 |
+| **Assertion** | Credential-level trust level for a person's own statement, issued under the person's DID, §8.4 |
 
 ---

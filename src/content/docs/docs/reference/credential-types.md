@@ -38,7 +38,7 @@ PDTF credentials use a single `credentialSubject`, never an array.
 | `TransactionCredential` | Transaction | `did:web:{host}:transactions:{id}` | platform | Transaction lifecycle and sale context |
 
 :::note[Provisional]
-When a person asserts something through a platform (a BASPI answer, an offer, an instruction to a conveyancer), the platform issues and signs the credential under its own `did:web` as the person's account provider. The person's `did:key` appears in `evidence` (`UserAttestation.source`) and, where the credential is holder-bound, in `cnf`; it signs presentations, not the credential. See [02 §3.2.1](/specs/02-vc-data-model/#321-issuer-of-a-persons-assertion) (consultation [Q4](/consultation/#q4-the-consumer-wallet-gap)).
+When a person asserts something through a platform (a BASPI answer, an offer, an instruction to a conveyancer), the credential is issued under the person's own DID, by default a `did:web` their account provider hosts, and the provider signs with the key it holds for them. The same key is the `cnf` key where the credential is holder-bound, and signs presentations. SellerCapacity is the exception: the provider issues it under its own DID, because it records the provider's check against the register. See [02 §3.2.1](/specs/02-vc-data-model/#321-issuer-of-a-persons-assertion) (consultation [Q4](/consultation/#q4-the-consumer-wallet-gap)).
 :::
 
 ## Common envelope
@@ -181,7 +181,7 @@ The envelope below carries an embedded Data Integrity `proof`, the optional addi
   "type": ["VerifiableCredential", "SellerCapacityCredential"],
   "credentialSubject": {
     "id": "urn:pdtf:capacity:7c9e6679-7425-40de-944b-e07fc1f90ae7",
-    "seller": "did:key:z6MkhSellerAbc123",
+    "seller": "did:web:platform.example.com:people:4f7a2c91",
     "transaction": "did:web:platform.example.com:transactions:tx-789",
     "sellersCapacity": { "capacity": "Legal Owner" },
     "dateBecameOwnerOrAuthority": "2014-06-01"
@@ -215,7 +215,7 @@ The envelope below carries an embedded Data Integrity `proof`, the optional addi
   "type": ["VerifiableCredential", "OfferCredential"],
   "credentialSubject": {
     "id": "urn:pdtf:offer:c3d4e5f6-a7b8-4c9d-8e1f-2a3b4c5d6e7f",
-    "buyer": "did:key:z6MkhBuyerXyz789",
+    "buyer": "did:web:platform.example.com:people:9b3e6d20",
     "transaction": "did:web:platform.example.com:transactions:tx-789",
     "offerId": "o1",
     "amount": 450000,
@@ -253,7 +253,7 @@ The envelope below carries an embedded Data Integrity `proof`, the optional addi
   "type": ["VerifiableCredential", "GiftCredential"],
   "credentialSubject": {
     "id": "urn:pdtf:gift:b2c3d4e5-f6a7-4b8c-9d0e-1f2a3b4c5d6e",
-    "donor": "did:key:z6MkhParentPqr456",
+    "donor": "did:web:platform.example.com:people:c25d8e14",
     "transaction": "did:web:platform.example.com:transactions:tx-789",
     "offerId": "o1",
     "giftDetails": {
@@ -290,8 +290,8 @@ The envelope below carries an embedded Data Integrity `proof`, the optional addi
   "type": ["VerifiableCredential", "RepresentationCredential"],
   "credentialSubject": {
     "id": "urn:pdtf:representation:a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d",
-    "representative": "did:key:z6MkhConveyancerDef456",
-    "representedParty": "did:key:z6MkhSellerAbc123",
+    "representative": "did:web:platform.example.com:people:e18a5b37",
+    "representedParty": "did:web:platform.example.com:people:4f7a2c91",
     "role": "Seller's Conveyancer",
     "transaction": "did:web:platform.example.com:transactions:tx-789"
   }
@@ -359,8 +359,8 @@ The envelope below carries an embedded Data Integrity `proof`, the optional addi
     "property": "urn:pdtf:uprn:100023456789",
     "titlesToBeSold": ["urn:pdtf:titleNumber:AB12345"],
     "participants": [
-      { "participant": "did:key:z6MkhSellerAbc123", "participantId": "s1" },
-      { "participant": "did:key:z6MkhConveyancerDef456", "participantId": "c1", "organisation": "Smith & Co Law", "organisationReference": "SC/2026/118" }
+      { "participant": "did:web:platform.example.com:people:4f7a2c91", "participantId": "s1" },
+      { "participant": "did:web:platform.example.com:people:e18a5b37", "participantId": "c1", "organisation": "Smith & Co Law", "organisationReference": "SC/2026/118" }
     ]
   }
 }
@@ -372,7 +372,7 @@ The envelope below carries an embedded Data Integrity `proof`, the optional addi
 |---|---|
 | `ElectronicRecord` | data fetched from authoritative API or electronic source |
 | `DocumentExtraction` | data extracted from source document |
-| `UserAttestation` | data attested by a person; `source` is their `did:key`, and the issuing platform signs the credential |
+| `UserAttestation` | data declared by a person; `source` is their DID. Optional on a credential the person issues themselves; used when a provider issues under its own DID on the strength of what the person told it, as on SellerCapacity |
 | `ProfessionalVerification` | data verified by professional |
 
 ## Terms of use
@@ -437,5 +437,5 @@ A validator should check:
 2. `credentialSubject.id` format matches the declared credential type.
 3. Signature (JWS or Data Integrity proof) verifies against the issuer's DID document.
 4. Credential is not revoked or suspended.
-5. Issuer is authorised for the asserted entity:path combinations through OpenID Federation (Trust Mark `delegation.authorised_paths`). If trust resolution fails, the credential is excluded. A credential recording a person's own statement (`UserAttestation` evidence) is the exception: it is authorised by the person's relationship credential on the transaction, not by a path list ([04 §6.5](/specs/04-openid-federation/#65-authorisation-of-an-assertion)).
+5. Issuer is authorised for the asserted entity:path combinations through OpenID Federation (Trust Mark `delegation.authorised_paths`). If trust resolution fails, the credential is excluded. A credential recording a person's own statement, issued under the person's DID, is the exception: it is authorised by the person's relationship credential on the transaction, not by a path list ([04 §6.5](/specs/04-openid-federation/#65-authorisation-of-an-assertion)).
 6. Sparse payload paths are valid against the corresponding entity schema.

@@ -4,11 +4,13 @@ description: "PDTF 2.0 specification document."
 ---
 
 
-**Version:** 0.5 (Draft)
+**Version:** 0.6 (Draft)
 **Date:** 8 December 2026
 **Author:** Ed Molyneux
 **Status:** Draft
 **Parent:** [00 — Architecture Overview](/specs/00-architecture-overview/)
+
+**Changes in v0.6:** D7 and D35 are revised. A person's DID is by default a `did:web` under their account provider's domain, with the provider as `controller` (§2.2, §4.1.1); `did:key` remains for self-custody (§2.1, §4.1.2). A provider-managed organisation is a `did:web` under the provider's domain (§4.2.1), replacing provider-managed `did:key` and the managed-organisations list. New §8.4 makes a passing provision for moving provider.
 
 **Changes in v0.5:** Vendor names removed from D35 and §4.2.1. Identity-credential verification refers to the federation trust chain rather than a "Federated Registry". Data Integrity is described as an optional addition to `vc+jwt`.
 
@@ -20,7 +22,7 @@ description: "PDTF 2.0 specification document."
 
 This sub-specification defines the decentralised identifier (DID) system and URN naming scheme used throughout PDTF 2.0. It replaces the opaque platform-specific identifiers (platform account identifiers, internal database document IDs) of PDTF v1 with cryptographically verifiable, standards-based identifiers that enable:
 
-- **Portable identity** — a person's DID works across any PDTF-compliant platform, not just the one that created their account.
+- **Identity across platforms** — a person's DID can be resolved and verified by any PDTF-compliant platform, not only the one that hosts it.
 - **Verifiable provenance** — every Verifiable Credential links back to an issuer DID whose keys can be independently resolved and verified.
 - **Machine-readable discovery** — a transaction's DID document tells any agent where to find the PDTF API and MCP endpoint, without out-of-band configuration.
 - **Entity addressability** — every property, title, ownership claim, and representation mandate has a stable, globally unique identifier.
@@ -61,23 +63,25 @@ It does **not** cover:
 
 | ID | Decision | Rationale |
 |----|----------|-----------|
-| **D7** | `did:key` for Persons; `did:key` or `did:web` for Organisations; `did:web` for Transactions and Trusted Adapters | Persons need zero-infrastructure identifiers derived from their signing keys. Organisations may use provider-managed `did:key` (the common case — issued by their case management platform) or self-hosted `did:web` (for firms wanting direct control). Transactions and adapters need discoverable service endpoints that `did:web` provides. |
+| **D7** | `did:web` hosted by the account provider for Persons, or `did:key` for a person who holds their own key; `did:web` for Organisations, Transactions and Trusted Adapters | Revised in v0.6 to follow the working assumption in [02 §3.2.1](/specs/02-vc-data-model/) (provisional, consultation Q4). A person's statements are signed under their own DID, with the key held by their account provider; a `did:web` under the provider's domain lets a verifier see who holds the key and trace the provider through the federation, which a custodial `did:key` does not. Transactions and adapters need the discoverable service endpoints that `did:web` provides. |
 | **D23** | `urn:pdtf:unregisteredTitle:{uuid}` for unregistered titles | Unregistered land has no HMLR title number. A PDTF-minted UUID provides a stable identifier until first registration completes. **Open:** confirm UUID version and whether the URN should survive first registration. |
-| **D35** | `did:key` (provider-managed) or `did:web` (self-hosted) for Organisations | Most organisations will use provider-managed `did:key` identifiers issued by their account provider. The provider verifies the organisation's identity and regulatory status. Self-hosted `did:web` at the firm's domain is available for firms wanting direct control. |
+| **D35** | `did:web` for Organisations: under the account provider's domain (provider-managed) or at the firm's own domain (self-hosted) | Revised in v0.6. Most organisations will hold a DID their account provider hosts and keys, under the same model as persons ([02 §3.2.1](/specs/02-vc-data-model/)). The provider verifies the organisation's identity and regulatory status. A `did:web` at the firm's own domain is available for firms wanting direct control. |
 
 ---
 
 ## 2. DID Methods Used
 
-### 2.1 did:key — Persons
+### 2.1 did:key — Persons holding their own key
 
 **Specification:** [W3C did:key Method](https://w3c-ccg.github.io/did-method-key/)
 
-`did:key` encodes a public key directly into the DID string. The DID document is *implicit* — it can be deterministically derived from the DID itself without any network request. This makes `did:key` ideal for individual persons who need:
+`did:key` encodes a public key directly into the DID string. The DID document is *implicit* — it can be deterministically derived from the DID itself without any network request. It suits a person who holds their own key in a wallet they control, because it needs:
 
 - No infrastructure to maintain
 - Instant key-pair generation (client-side, offline)
 - Self-certifying identifiers — the DID *is* the public key
+
+It is not the default for persons. When an account provider holds a person's key, the person's DID is a `did:web` under the provider's domain (§2.2, [02 §3.2.1](/specs/02-vc-data-model/)): a custodial `did:key` would hide who holds the key and give a verifier no route to the provider.
 
 #### 2.1.1 Key Type
 
@@ -125,12 +129,12 @@ Final DID:
 
 | Use case | DID method |
 |----------|-----------|
-| Individual person (seller, buyer) | `did:key` ✓ |
-| VC issuer who is a natural person | `did:key` ✓ |
-| Organisation managed by an account provider | `did:key` ✓ (the common case) |
+| Person holding their own key in a wallet | `did:key` ✓ |
+| Person whose key is held by their account provider (the default) | `did:web` under the provider's domain (§2.2) |
+| Organisation managed by an account provider | `did:web` under the provider's domain (§2.2) |
 | Any entity needing service endpoints | `did:web` (not `did:key`) |
 
-### 2.2 did:web — Organisations, Transactions, and Trusted Adapters
+### 2.2 did:web — Persons, Organisations, Transactions, and Trusted Adapters
 
 **Specification:** [W3C did:web Method](https://w3c-ccg.github.io/did-method-web/)
 
@@ -162,6 +166,8 @@ Percent-encoded characters:
 | DID | Resolves to |
 |-----|-------------|
 | `did:web:smithandjones.co.uk` | `https://smithandjones.co.uk/.well-known/did.json` |
+| `did:web:platform.example.com:people:4f7a2c91` | `https://platform.example.com/people/4f7a2c91/did.json` |
+| `did:web:platform.example.com:orgs:a81f03b7` | `https://platform.example.com/orgs/a81f03b7/did.json` |
 | `did:web:platform.example.com:transactions:abc123` | `https://platform.example.com/transactions/abc123/did.json` |
 | `did:web:adapters.propdata.org.uk:hmlr` | `https://adapters.propdata.org.uk/hmlr/did.json` |
 | `did:web:adapters.propdata.org.uk:epc` | `https://adapters.propdata.org.uk/epc/did.json` |
@@ -170,7 +176,9 @@ Percent-encoded characters:
 
 | Entity type | DID pattern | Example | Hosted by |
 |-------------|-------------|---------|-----------|
-| Organisation (provider-managed) | `did:key:z6Mk{base58}` | `did:key:z6MkpJmq...` | Implicit (no hosting — key managed by account provider) |
+| Person (provider-hosted, the default) | `did:web:{provider}:people:{opaque-id}` | `did:web:platform.example.com:people:4f7a2c91` | The person's account provider, which holds the key |
+| Person (self-custody) | `did:key:z6Mk{base58}` | `did:key:z6MkhaXg...` | Implicit (no hosting — key held in the person's wallet) |
+| Organisation (provider-managed) | `did:web:{provider}:orgs:{opaque-id}` | `did:web:platform.example.com:orgs:a81f03b7` | The organisation's account provider, which holds the key |
 | Organisation (self-hosted) | `did:web:{firm-domain}` | `did:web:smithandjones.co.uk` | The firm itself |
 | Transaction | `did:web:{platform}:transactions:{id}` | `did:web:platform.example.com:transactions:abc123` | The platform hosting the transaction |
 | Trusted Adapter | `did:web:{adapter-host}:{adapter-name}` | `did:web:adapters.propdata.org.uk:hmlr` | The adapter operator |
@@ -180,7 +188,7 @@ Percent-encoded characters:
 Hosting a DID document at a domain constitutes proof of domain control. This has implications:
 
 - **Organisations (did:web):** A conveyancer firm at `did:web:smithandjones.co.uk` has proven they control the `smithandjones.co.uk` domain. Combined with a `regulated-conveyancer` Trust Mark (which cross-references SRA number and Companies House number), this provides a strong identity binding.
-- **Organisations (did:key):** A provider-managed Organisation's identity is verified by the account provider. Verifiers confirm the `did:key` is listed in the provider's `managedOrganisations` document (referenced from the account provider's `account-provider` Trust Mark).
+- **Persons and Organisations hosted by an account provider:** The DID sits under the provider's domain, and its document names the provider's own DID as `controller`. The provider verified the person's or organisation's identity before creating it. Verifiers confirm that the DID falls under a prefix the provider's `account-provider` Trust Mark declares in `delegation.hosted_dids` ([04 §5.4](/specs/04-openid-federation/)). The path segment after `people:` or `orgs:` is opaque and carries no personal data ([02 §3.2.1](/specs/02-vc-data-model/)).
 - **Transactions:** A transaction DID like `did:web:platform.example.com:transactions:abc123` is inherently scoped to the platform hosting it. The platform's Entity Statement in the federation establishes its authority to host transactions.
 - **Adapters:** An adapter at `did:web:adapters.propdata.org.uk:hmlr` is controlled by whoever operates the `adapters.propdata.org.uk` domain. A `pdtf-verified-issuer` Trust Mark binds this to an authorised adapter operator.
 
@@ -301,12 +309,12 @@ The boundary is clear: **actors get DIDs, subjects get URNs**.
 
 | Has signing keys? | Has service endpoints? | Identifier type |
 |-------------------|----------------------|-----------------|
-| Yes | No | `did:key` |
+| Yes | No | `did:web` hosted by an account provider, or `did:key` for self-custody |
 | Yes | Yes | `did:web` |
 | No | No | `urn:pdtf:*` |
 
-- **Persons** hold signing keys (holder binding and presentations) → `did:key`. Who issues a credential recording a person's assertion is stated in [02 §3.2.1](/specs/02-vc-data-model/) (provisional, consultation Q4)
-- **Organisations** sign credentials → `did:key` (provider-managed, common case) or `did:web` (self-hosted, with service endpoints)
+- **Persons** sign their own statements and presentations → `did:web` hosted by their account provider, which holds the key, or `did:key` for a person holding their own key. Both are stated in [02 §3.2.1](/specs/02-vc-data-model/) (provisional, consultation Q4)
+- **Organisations** sign credentials → `did:web` under the account provider's domain (provider-managed, common case) or at the firm's own domain (self-hosted, with service endpoints)
 - **Transactions** host endpoints (PDTF API, MCP) → `did:web`
 - **Properties** are credential subjects, never issuers → `urn:pdtf:uprn:*`
 - **Titles** are credential subjects → `urn:pdtf:titleNumber:*`
@@ -316,7 +324,47 @@ The boundary is clear: **actors get DIDs, subjects get URNs**.
 
 ## 4. DID Document Structure
 
-### 4.1 Person DID Document (did:key)
+### 4.1 Person DID Document
+
+A person's DID is, by default, a `did:web` hosted by their account provider, which holds the key ([02 §3.2.1](/specs/02-vc-data-model/)). A person who holds their own key uses `did:key` (§4.1.2).
+
+#### 4.1.1 Hosted by the account provider (did:web)
+
+For a seller whose account provider is `platform.example.com`, the DID `did:web:platform.example.com:people:4f7a2c91` resolves to `https://platform.example.com/people/4f7a2c91/did.json`:
+
+```json
+{
+  "@context": [
+    "https://www.w3.org/ns/did/v1",
+    "https://w3id.org/security/multikey/v1"
+  ],
+  "id": "did:web:platform.example.com:people:4f7a2c91",
+  "controller": "did:web:platform.example.com",
+  "verificationMethod": [
+    {
+      "id": "did:web:platform.example.com:people:4f7a2c91#key-1",
+      "type": "Multikey",
+      "controller": "did:web:platform.example.com",
+      "publicKeyMultibase": "z6MkhaXgBZDvotDkL5257faiztiGiC2QtKLGpbnnEGta2doK"
+    }
+  ],
+  "authentication": [
+    "did:web:platform.example.com:people:4f7a2c91#key-1"
+  ],
+  "assertionMethod": [
+    "did:web:platform.example.com:people:4f7a2c91#key-1"
+  ]
+}
+```
+
+**Key points:**
+
+- `controller` names the account provider. Custody is stated in the document, not inferred, so a verifier knows that the provider's key management signs for this person.
+- The final path segment is opaque. It MUST NOT be derived from the person's name, email address or any other attribute.
+- No service endpoints and no personal data. Who the person is, where a verifier is entitled to know, comes from an IdentityBindingCredential ([02 §3.9](/specs/02-vc-data-model/)) or from the transaction's participant records.
+- The provider rotates the key by updating the document (§8.2.2), so a hosted person DID does not change when its key does.
+
+#### 4.1.2 Self-custody (did:key)
 
 `did:key` DID documents are *implicit* — they are deterministically derived from the DID string itself. No hosting is required. The resolved form is shown below for reference.
 
@@ -357,33 +405,33 @@ For `did:key:z6MkhaXgBZDvotDkL5257faiztiGiC2QtKLGpbnnEGta2doK`:
 
 ### 4.2 Organisation DID Documents
 
-Organisations may use either `did:key` (provider-managed) or `did:web` (self-hosted). When managed by an account provider, an Organisation receives a `did:key` identifier generated by the provider. The provider verifies the organisation's identity (SRA number, Companies House registration, etc.) before issuing the DID. The provider's `account-provider` Trust Mark includes (via the `delegation.managed_organisations` URL) a signed document listing the organisation's DID, enabling verifiers to trace the `did:key` back to a trusted source. This is expected to be the dominant model — most conveyancer firms and estate agencies will not self-host `did:web` infrastructure.
+Organisations use `did:web`, either under their account provider's domain (provider-managed) or at their own domain (self-hosted). A provider-managed Organisation follows the same model as a person ([02 §3.2.1](/specs/02-vc-data-model/)): the provider verifies the organisation's identity (SRA number, Companies House registration, etc.), creates the DID under its own domain and holds the key. The provider's `account-provider` Trust Mark declares the prefix under which it hosts organisations (`delegation.hosted_dids`, [04 §5.4](/specs/04-openid-federation/)), so a verifier can trace the DID to a trusted source. This is expected to be the dominant model — most conveyancer firms and estate agencies will not run `did:web` infrastructure of their own.
 
-#### 4.2.1 Organisation DID Document — Provider-Managed (did:key)
+#### 4.2.1 Organisation DID Document — Provider-Managed (did:web)
 
-For a conveyancer firm `Smith & Jones LLP` managed by its account provider, the Organisation receives a `did:key` identifier. Like Person `did:key` documents, the DID document is implicit — deterministically derived from the key with no hosting required:
+For a conveyancer firm `Smith & Jones LLP` managed by its account provider, the DID `did:web:platform.example.com:orgs:a81f03b7` resolves to `https://platform.example.com/orgs/a81f03b7/did.json`:
 
 ```json
 {
   "@context": [
     "https://www.w3.org/ns/did/v1",
-    "https://w3id.org/security/suites/ed25519-2020/v1",
     "https://w3id.org/security/multikey/v1"
   ],
-  "id": "did:key:z6MkpJmqLFMmaFHCqS9jVjMNRNHriSNkFCyG3MLbiqkVMhvm",
+  "id": "did:web:platform.example.com:orgs:a81f03b7",
+  "controller": "did:web:platform.example.com",
   "verificationMethod": [
     {
-      "id": "did:key:z6MkpJmqLFMmaFHCqS9jVjMNRNHriSNkFCyG3MLbiqkVMhvm#z6MkpJmqLFMmaFHCqS9jVjMNRNHriSNkFCyG3MLbiqkVMhvm",
-      "type": "Ed25519VerificationKey2020",
-      "controller": "did:key:z6MkpJmqLFMmaFHCqS9jVjMNRNHriSNkFCyG3MLbiqkVMhvm",
+      "id": "did:web:platform.example.com:orgs:a81f03b7#key-1",
+      "type": "Multikey",
+      "controller": "did:web:platform.example.com",
       "publicKeyMultibase": "z6MkpJmqLFMmaFHCqS9jVjMNRNHriSNkFCyG3MLbiqkVMhvm"
     }
   ],
   "authentication": [
-    "did:key:z6MkpJmqLFMmaFHCqS9jVjMNRNHriSNkFCyG3MLbiqkVMhvm#z6MkpJmqLFMmaFHCqS9jVjMNRNHriSNkFCyG3MLbiqkVMhvm"
+    "did:web:platform.example.com:orgs:a81f03b7#key-1"
   ],
   "assertionMethod": [
-    "did:key:z6MkpJmqLFMmaFHCqS9jVjMNRNHriSNkFCyG3MLbiqkVMhvm#z6MkpJmqLFMmaFHCqS9jVjMNRNHriSNkFCyG3MLbiqkVMhvm"
+    "did:web:platform.example.com:orgs:a81f03b7#key-1"
   ]
 }
 ```
@@ -391,9 +439,10 @@ For a conveyancer firm `Smith & Jones LLP` managed by its account provider, the 
 **Key points:**
 
 - No service endpoints — the Organisation's regulatory registrations and contact details live in the entity graph (Organisation entity), not in the DID document.
-- The account provider manages the key material on behalf of the Organisation.
-- Verifiers trace this `did:key` back to a trusted provider via the `account-provider` Trust Mark's `delegation.managed_organisations` document.
-- The Organisation's identity (SRA number, Companies House registration) is verified by the account provider before the DID is issued.
+- The account provider holds the key material on behalf of the Organisation, and says so in `controller`.
+- Verifiers trace the DID to a trusted provider through the `delegation.hosted_dids` prefixes of the provider's `account-provider` Trust Mark.
+- The Organisation's identity (SRA number, Companies House registration) is verified by the account provider before the DID is created.
+- A firm that later moves to its own domain, or to another provider, gets a new DID. Its new DID document lists the old one in `alsoKnownAs` (§8.4).
 
 #### 4.2.2 Organisation DID Document — Self-Hosted (did:web)
 
@@ -606,15 +655,15 @@ DID documents assign keys to specific verification relationships, which determin
 |-------------|-----------------|--------------|
 | `authentication` | Prove control of the DID (DID Auth challenge-response) | Access control — presenting credentials to access restricted data |
 | `assertionMethod` | Sign Verifiable Credentials | VC issuance — any entity that issues credentials must have a key listed here |
-| `capabilityDelegation` | Delegate authority to another DID | Person DIDs only — used when issuing Representation credentials |
-| `capabilityInvocation` | Invoke capabilities | Person DIDs only — included for completeness in did:key resolution |
+| `capabilityDelegation` | Delegate authority to another DID | `did:key` Person DIDs only — present because did:key resolution assigns every relationship; PDTF does not use it (a Representation credential is signed under `assertionMethod`) |
+| `capabilityInvocation` | Invoke capabilities | `did:key` Person DIDs only — included for completeness in did:key resolution |
 
 #### 5.2.1 Key Purpose by Entity Type
 
 | Entity type | `authentication` | `assertionMethod` | `capabilityDelegation` | `capabilityInvocation` |
 |-------------|------------------|--------------------|------------------------|------------------------|
-| Person (`did:key`) | ✓ | ✓ | ✓ | ✓ |
-| Organisation (`did:key`) | ✓ | ✓ | ✓ | ✓ |
+| Person (`did:web`, provider-hosted) | ✓ | ✓ | — | — |
+| Person (`did:key`, self-custody) | ✓ | ✓ | ✓ | ✓ |
 | Organisation (`did:web`) | ✓ | ✓ | — | — |
 | Transaction (`did:web`) | ✓ | ✓ | — | — |
 | Trusted Adapter (`did:web`) | ✓ | ✓ | — | — |
@@ -816,8 +865,8 @@ DID documents (especially for Organisations and Adapters) should be cached to av
 
 | Entity type | Cache TTL | Rationale |
 |-------------|-----------|-----------|
-| Person (`did:key`) | ∞ (no cache needed) | Deterministic — always the same |
-| Organisation (`did:key`) | ∞ (no cache needed) | Deterministic — always the same |
+| Person (`did:web`, provider-hosted) | 1 hour | A person's key may be rotated after compromise; a short TTL bounds exposure |
+| Person (`did:key`, self-custody) | ∞ (no cache needed) | Deterministic — always the same |
 | Organisation (`did:web`) | 24 hours | Keys rotate infrequently; regulatory metadata is stable |
 | Transaction (`did:web`) | 1 hour | Service endpoints may update; shorter TTL acceptable |
 | Trusted Adapter (`did:web`) | 24 hours | Keys rotate on a scheduled basis; longer TTL is safe |
@@ -856,8 +905,9 @@ However, Trusted Adapter hosts (e.g., `adapters.propdata.org.uk`) **SHOULD** dep
 
 | Entity type | Creation process |
 |-------------|------------------|
-| Person (`did:key`) | Generate Ed25519 key pair (client-side). Derive DID from public key. No registration needed. |
-| Organisation (`did:key`) | Account provider generates Ed25519 key pair on behalf of the Organisation. Provider verifies the org's identity (SRA number, Companies House, etc.) and adds the DID to its `managedOrganisations` registry. No self-hosting required. |
+| Person (`did:web`, provider-hosted) | Account provider verifies the person's identity at onboarding, generates an Ed25519 key pair in its key management system, allocates an opaque identifier and publishes the DID document under a prefix its Trust Mark declares. |
+| Person (`did:key`, self-custody) | Generate Ed25519 key pair (client-side, in the person's wallet). Derive DID from public key. No registration needed. |
+| Organisation (`did:web`, provider-managed) | Account provider verifies the org's identity (SRA number, Companies House, etc.), generates a key pair on its behalf and publishes the DID document under a prefix its Trust Mark declares. No self-hosting required. |
 | Organisation (`did:web`) | Generate Ed25519 key pair. Create DID document with regulatory metadata. Host at firm's domain. Apply to the Trust Anchor for a `regulated-conveyancer` Trust Mark. |
 | Transaction (`did:web`) | Platform generates transaction ID. Creates DID document with service endpoints. Hosts at platform domain. |
 | Trusted Adapter (`did:web`) | Adapter operator generates key pair. Creates DID document with issuance endpoint. Publishes Entity Configuration referencing the Trust Anchor via `authority_hints`; receives a `pdtf-verified-issuer` Trust Mark with `delegation.authorised_paths`. |
@@ -873,7 +923,7 @@ Key rotation differs fundamentally between `did:key` and `did:web`:
 
 **`did:key` cannot rotate keys.** The key *is* the identifier. Changing the key changes the DID.
 
-When a Person needs a new key (compromise, device loss, routine rotation):
+This applies to a person holding their own key. A provider-hosted person DID rotates in place (§8.2.2). When a self-custody Person needs a new key (compromise, device loss, routine rotation):
 
 1. Generate new Ed25519 key pair → new `did:key`
 2. Issue a **DID succession credential** from the old DID (if old key is still available):
@@ -964,11 +1014,17 @@ If a firm ceases to operate (SRA de-registration, company dissolution):
 
 #### 8.3.3 Person DID Deactivation
 
+A provider-hosted person DID is deactivated by its provider, which marks the document deactivated or removes it once no credential issued under it is still relied on. Because credentials the person issued remain in transactions after the account closes, the provider SHOULD keep the document resolvable, with its keys, for as long as those credentials may be verified.
+
 `did:key` cannot be "deactivated" in the DID document sense (there is no hosted document). Instead:
 
 - The private key is securely destroyed
 - Any credentials issued by this DID remain verifiable (signatures are still valid) but new credentials cannot be created
 - SellerCapacity and Representation credentials referencing this DID should be revoked if the person is withdrawing from the transaction
+
+### 8.4 Moving Account Provider
+
+People rarely change account provider during a transaction, and this specification does not define a migration protocol. Where a person or organisation does move, the new DID document lists the old DID in `alsoKnownAs`, and the old provider MAY issue a `DidSuccession` credential (§8.2.1) linking the two. The old provider keeps the old document resolvable for as long as credentials issued under it are relied on (§8.3.3). A DID that survives a change of host, as `did:webvh` offers, is not assumed: it is held open with consultation Q4.
 
 ---
 
@@ -986,7 +1042,10 @@ If a firm ceases to operate (SRA de-registration, company dissolution):
 | **Domain expiry** | Firm lets domain lapse; new owner can serve fraudulent DID doc | Medium (human process risk) | Trust Anchor monitors domain ownership changes; revoke Trust Mark on ownership change |
 | **Insider threat** | Firm's IT admin rotates keys and issues fraudulent credentials | Low | Credential verification includes Trust Mark `delegation` check of issuance authorisation |
 
-### 9.2 did:key Threat Model
+### 9.2 did:key and Hosted DID Threat Model
+
+For a provider-hosted DID, the provider's key management carries the key-compromise risk below, and a compromised provider could sign as any person or organisation it hosts. The `controller` entry makes the dependence visible, and the provider's `account-provider` Trust Mark can be revoked; neither removes it ([02 §3.2.1](/specs/02-vc-data-model/)).
+
 
 | Threat | Impact | Likelihood | Mitigation |
 |--------|--------|-----------|------------|
@@ -1016,8 +1075,9 @@ This means that even if an attacker compromises a domain and serves a fraudulent
 
 | Entity type | Key storage | Minimum requirement |
 |-------------|-------------|---------------------|
-| Person | Device keychain (iOS Keychain, Android Keystore) | Encrypted at rest, biometric-gated access |
-| Organisation (`did:key`, provider-managed) | Provider's KMS infrastructure | Provider is responsible for key security |
+| Person (`did:web`, provider-hosted) | Provider's KMS infrastructure ([06 §10](/specs/06-key-management/)) | Provider is responsible for key security |
+| Person (`did:key`, self-custody) | Device keychain (iOS Keychain, Android Keystore) | Encrypted at rest, biometric-gated access |
+| Organisation (`did:web`, provider-managed) | Provider's KMS infrastructure | Provider is responsible for key security |
 | Organisation (`did:web`, self-hosted) | HSM or HSM-backed cloud key management service | FIPS 140-2 Level 2+ |
 | Transaction | Platform KMS | Platform's standard key management |
 | Trusted Adapter | HSM | FIPS 140-2 Level 2+ (adapters are high-value targets) |
@@ -1049,9 +1109,9 @@ Unregistered land (land not registered at HMLR) has no title number. PDTF needs 
 
 *Renumbered from D26, which [01 §3.3](/specs/01-entity-graph/) uses for "Transaction-centric graph". D34 is 01's Property–Title link decision.*
 
-**Status:** Decided (`did:key` provider-managed as default, `did:web` self-hosted as option)
+**Status:** Decided, revised in v0.6 (`did:web` under the account provider's domain as default, `did:web` at the firm's own domain as option)
 
-**Decision:** Most organisations will use provider-managed `did:key` identifiers issued by their account provider. The account provider verifies the organisation's identity and regulatory status before issuing the DID, and lists it in their `managedOrganisations` registry. Self-hosted `did:web` at the firm's domain is available for firms wanting direct control, but adoption is expected to be gradual.
+**Decision:** Most organisations will use a `did:web` their account provider hosts and keys, under the prefix its `account-provider` Trust Mark declares in `delegation.hosted_dids`. The account provider verifies the organisation's identity and regulatory status before creating the DID. Self-hosted `did:web` at the firm's domain is available for firms wanting direct control, but adoption is expected to be gradual. This replaces the earlier provider-managed `did:key` and its `managedOrganisations` list: a `did:web` under the provider's domain shows who holds the key, and a prefix in the Trust Mark replaces a list the provider had to keep and verifiers had to fetch.
 
 **Remaining questions:**
 
@@ -1059,7 +1119,7 @@ Unregistered land (land not registered at HMLR) has no title number. PDTF needs 
 
 2. **Domain verification cadence:** For `did:web` Organisations, how often should the Trust Anchor re-verify that a firm's DID document is still hosted and unchanged before renewing the Subordinate Entity Statement / Trust Mark? (Proposal: daily automated check.)
 
-3. **Provider migration:** If an Organisation switches account providers, how is the `did:key` transitioned? The new provider would issue a new `did:key` and update its `managedOrganisations` registry. A DID succession credential from the old provider may be needed.
+3. **Provider migration:** If an Organisation switches account providers, it gets a new DID under the new provider's domain, listing the old DID in `alsoKnownAs` (§8.4). Whether the old provider must also issue a DID succession credential is open.
 
 ### 10.3 Multi-Key Entities
 
@@ -1079,7 +1139,7 @@ If `did:web` is superseded by a more secure method (e.g., `did:webvh` with verif
 
 **Recommended approach: DID-bound credential with platform-managed proof of control (Option C).**
 
-The person's identity verification credential is bound to their `did:key` via `credentialSubject.id`. When they enter a new transaction, the platform proves DID control on their behalf (signing a challenge with the platform-managed key) and presents the identity credential. The receiving firm verifies:
+The person's identity verification credential is bound to their DID via `credentialSubject.id`. When they enter a new transaction, the platform proves DID control on their behalf (signing a challenge with the platform-managed key) and presents the identity credential. The receiving firm verifies:
 
 1. **Credential signature** — valid, signed by an issuer whose trust chain resolves in the federation ([04](/specs/04-openid-federation/))
 2. **DID binding** — `credentialSubject.id` matches the DID presenting the credential
@@ -1092,8 +1152,8 @@ The person's identity verification credential is bound to their `did:key` via `c
 ```
 Transaction A (completed):
   Person verified by Firm X → Identity VC issued
-    credentialSubject.id: did:key:z6Mk{person}
-    issuer: did:key:z6Mk{firmX}  (or platform DID)
+    credentialSubject.id: did:web:{provider}:people:{id}
+    issuer: did:web:{provider}:orgs:{firmX}  (or platform DID)
     type: [VerifiableCredential, IdentityVerification]
     evidence: [{type: "DocumentVerification", ...}]
 
@@ -1101,7 +1161,7 @@ Transaction B (new):
   1. Person enters transaction, platform asserts their DID
   2. Receiving Firm Y sends challenge nonce
   3. Platform signs challenge with person's key (platform-managed)
-     → proves person controls did:key:z6Mk{person}
+     → proves person controls their DID
   4. Platform presents Identity VC from Transaction A
   5. Firm Y verifies:
      a. VC signature valid
@@ -1244,8 +1304,9 @@ This generates the key pair, constructs the DID document with regulatory metadat
 
 | Entity | Identifier Type | Pattern | Example |
 |--------|----------------|---------|---------|
-| Person | `did:key` | `did:key:z6Mk{base58}` | `did:key:z6MkhaXgBZDvotDkL5257faiztiGiC2QtKLGpbnnEGta2doK` |
-| Organisation (provider-managed) | `did:key` | `did:key:z6Mk{base58}` | `did:key:z6MkpJmqLFMmaFHCqS9jVjMNRNHriSNkFCyG3MLbiqkVMhvm` |
+| Person (provider-hosted, default) | `did:web` | `did:web:{provider}:people:{opaque-id}` | `did:web:platform.example.com:people:4f7a2c91` |
+| Person (self-custody) | `did:key` | `did:key:z6Mk{base58}` | `did:key:z6MkhaXgBZDvotDkL5257faiztiGiC2QtKLGpbnnEGta2doK` |
+| Organisation (provider-managed) | `did:web` | `did:web:{provider}:orgs:{opaque-id}` | `did:web:platform.example.com:orgs:a81f03b7` |
 | Organisation (self-hosted) | `did:web` | `did:web:{domain}` | `did:web:smithandjones.co.uk` |
 | Transaction | `did:web` | `did:web:{platform}:transactions:{id}` | `did:web:platform.example.com:transactions:abc123` |
 | Trusted Adapter | `did:web` | `did:web:{host}:{adapter}` | `did:web:adapters.propdata.org.uk:hmlr` |
@@ -1263,9 +1324,9 @@ This generates the key pair, constructs the DID document with regulatory metadat
 
 | ID | Decision | Date | Status |
 |----|----------|------|--------|
-| D7 | `did:key` for Persons; `did:key` or `did:web` for Organisations; `did:web` for Transactions/Adapters | 2026-03-23 | **Updated** — Organisations may use provider-managed `did:key` (common case) or self-hosted `did:web` |
+| D7 | Provider-hosted `did:web` for Persons by default, `did:key` for self-custody; `did:web` for Organisations, Transactions/Adapters | 2026-12-08 | **Revised** — follows the working assumption in 02 §3.2.1 (provisional, consultation Q4) |
 | D23 | `urn:pdtf:unregisteredTitle:{uuid}` for unregistered titles | 2026-03-24 | **Open** — UUID version and first-registration transition TBD |
-| D35 (was D26) | Organisations use `did:key` (provider-managed, default) or `did:web` (self-hosted) | 2026-03-24 | **Updated** — `did:key` via account provider is the common path; `did:web` for firms wanting direct control |
+| D35 (was D26) | Organisations use `did:web` under the account provider's domain (default) or at their own domain | 2026-12-08 | **Revised** — replaces provider-managed `did:key` and the `managedOrganisations` list |
 
 ## Appendix C: Related Sub-specs
 

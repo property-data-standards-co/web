@@ -24,8 +24,7 @@ PDTF 2.0 deliberately uses only two DID methods.
 
 Used for:
 
-- people
-- provider-managed organisations
+- people who hold their own key, in a wallet they control
 
 `did:key` is self-contained. The public key is encoded directly into the DID, so it can be resolved with no network call.
 
@@ -35,14 +34,13 @@ Example:
 did:key:z6MkhaXgBZDvotDkL5257faiztiGiC2QtKLGpbnnEGta2doK
 ```
 
-This is ideal for people because it is simple, portable, and requires no hosting.
-
-A person's `did:key` signs presentations, not the credentials that record their assertions. When a person answers BASPI or makes an offer through a platform, the platform issues and signs the credential under its own `did:web` as their account provider (provisional; see [02 §3.2.1](/specs/02-vc-data-model/#321-issuer-of-a-persons-assertion)).
+It suits self-custody because it needs no hosting. It is not the default for people: when an account provider holds a person's key, a `did:key` would hide who holds it.
 
 ### `did:web`
 
 Used for:
 
+- people and organisations whose account provider hosts their DID and holds their key (the default)
 - self-hosted organisations
 - transactions
 - trusted adapters
@@ -52,12 +50,16 @@ Used for:
 Examples:
 
 ```text
+did:web:platform.example.com:people:4f7a2c91
+did:web:platform.example.com:orgs:a81f03b7
 did:web:smithandjones.co.uk
 did:web:platform.example.com:transactions:abc123
 did:web:adapters.propdata.org.uk:hmlr
 ```
 
-This method is used where discoverability matters.
+This method is used where discoverability matters, and where a verifier needs to see who holds a key.
+
+A person's own statements, such as BASPI answers or an offer, are issued under the person's DID. The account provider hosts the DID under its domain, holds the key and signs for the person; the DID document names the provider as `controller`, and the last path segment is opaque, carrying no personal data. Verifiers trace the DID to the provider through the `hosted_dids` prefixes on its `account-provider` trust mark ([04 §5.4](/specs/04-openid-federation/#54-hosted-dids)). This is provisional; see [02 §3.2.1](/specs/02-vc-data-model/#321-issuer-of-a-persons-assertion).
 
 ## URNs for subjects
 
