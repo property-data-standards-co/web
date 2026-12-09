@@ -51,8 +51,9 @@ spec change reaches the site only through a PR here that refreshes
 ## Consultation
 
 `src/content/docs/consultation/index.md` sets out the open architectural
-questions, each with options, a recommendation and the question asked. None is
-settled. Each links to the working assumption stated in the sub-spec that owns
+questions, each with options, a recommendation and the question asked. Q1 and
+Q2 record the specification's design basis and are not open questions; none of
+the others is settled. Each links to the working assumption stated in the sub-spec that owns
 it. If a question's status changes, change the owning spec first and this page to
 match.
 
