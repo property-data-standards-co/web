@@ -127,6 +127,7 @@ export default defineConfig({
 								{ label: '14 — Credential Revocation', slug: 'specs/14-credential-revocation' },
 								{ label: '15 — Conformance Testing', slug: 'specs/15-conformance-testing' },
 								{ label: '16 — Framework Ontology', slug: 'specs/16-framework-ontology' },
+								{ label: '17 — Decision Trace', slug: 'specs/17-decision-trace' },
 							],
 						},
 

@@ -30,6 +30,7 @@
 - [Credential Revocation](https://pdtf2.propdata.org.uk/specs/14-credential-revocation/)
 - [Conformance Testing](https://pdtf2.propdata.org.uk/specs/15-conformance-testing/)
 - [Framework Ontology](https://pdtf2.propdata.org.uk/specs/16-framework-ontology/) — draft proposal: entity definitions, role vocabulary, constraints, access policy as an ODRL profile
+- [Decision Trace](https://pdtf2.propdata.org.uk/specs/17-decision-trace/) — draft: for each root decision in the governance decision map, the option this specification corresponds to, with reasons, counter-argument and what would change it. Evidence, not a decision
 
 ## Implementation
 - [@pdtf/core](https://github.com/property-data-standards-co/core) — signing, verification, DIDs, status lists, TIR client
@@ -47,9 +48,13 @@
 
 # 00 Architecture Overview
 
-**Version:** 0.10 (Draft)
+**Version:** 0.12 (Draft)
 **Date:** 9 December 2026
 **Author:** Ed Molyneux
+
+**Changes in v0.12:** §13 lists sub-spec 17, the decision trace.
+
+**Changes in v0.11:** §5.3 points subject discovery to its working assumption in 03 §6.5 (provisional, consultation Q-SUBJECT-DISCOVERY).
 
 **Changes in v0.10:** Consultation questions are cited by identifier (for example Q-CREDENTIAL-FORMAT) rather than by number.
 
@@ -475,6 +480,8 @@ Transaction DID (did:web:platform.example.com:transactions:abc123)
   → Federation entity configuration (trust chain, trust marks)
   → Credential issuer metadata (for adapters providing data to this transaction)
 ```
+
+Finding a transaction, or the holders of facts about a property or title, from the subject's identifier alone is subject discovery. Its working assumption, a query that each hub answers for itself, is stated in [03 §6.5](./03-did-methods.md) (provisional, consultation Q-SUBJECT-DISCOVERY).
 
 ### 5.4 Access Control
 
@@ -1145,6 +1152,7 @@ For local development and unit testing, `did:key` eliminates all infrastructure 
 | 14 | `14-credential-revocation.md` | DRAFTED | Status mechanism (Bitstring Status List, provisional), status list hosting, revocation flows, cache strategy |
 | 15 | `15-conformance-testing.md` | DRAFTED | Conformance levels, test vectors, interop protocols |
 | 16 | [`16-framework-ontology.md`](./16-framework-ontology.md) | Draft proposal | The framework's own model as an ontology: entity definitions, role vocabulary, constraints, access policy as an ODRL profile, issuing authority, competency questions |
+| 17 | [`17-decision-trace.md`](./17-decision-trace.md) | Draft | For each decision in the governance decision map, the option this specification's design corresponds to, in requirement terms, with the strongest counter-argument. Evidence, not a decision |
 
 ---
 
@@ -2132,11 +2140,13 @@ Any role with a non-empty `actingFor` yields Representation(s); any role with no
 
 # 02 Verifiable Credentials Data Model
 
-**Version:** 0.12 (Draft)
+**Version:** 0.13 (Draft)
 **Date:** 9 December 2026
 **Author:** Ed Molyneux
 **Status:** Draft
 **Parent:** [00 — Architecture Overview](./00-architecture-overview.md)
+
+**Changes in v0.13:** `replaces` (§2.2) and `sourceAsOf` (§6.4) are added and defer to 14 §16; §2.3 points refresh to it; §13.2 Q7 is answered by 14 §16.1. The context excerpt adds both terms.
 
 **Changes in v0.12:** Consultation questions are cited by identifier (for example Q-CREDENTIAL-FORMAT) rather than by number.
 
@@ -2214,6 +2224,7 @@ Every PDTF credential MUST include:
 |----------|-----------|-------|
 | `id` | Required | Credential identifier URI. REQUIRED for deduplication ([00 §14.1 Q3.3](./00-architecture-overview.md)). Format: `urn:pdtf:vc:{uuid}`. |
 | `validUntil` | Optional | Expiry datetime. Used for time-limited credentials (e.g. EPC with known expiry). |
+| `replaces` | Required on a replacement | The earlier credential this one replaces, with the reason (`updated`, `corrected` or `renewed`). Stated in [14 §16.1](./14-credential-revocation.md) (proposed) |
 | `evidence` | Used | Simplified evidence model — see §6 |
 | `termsOfUse` | Used | PdtfAccessPolicy — see §7 |
 | `relatedResource` | Recommended | Pins every non-W3C context and the `credentialSchema` with a `digestSRI`, so a changed context cannot change what a signed credential means (§10.7). A verifier MUST reject a credential whose pinned digest does not match |
@@ -2222,7 +2233,7 @@ Every PDTF credential MUST include:
 
 | Property | Reason for Omission |
 |----------|-------------------|
-| `refreshService` | Not needed — credentials are re-issued when data changes, not refreshed in-place. |
+| `refreshService` | Not needed — credentials are re-issued when data changes, not refreshed in place. Refresh, its triggers and change notification are stated in [14 §16](./14-credential-revocation.md) (proposed). |
 | `name` / `description` | Human-readable metadata not needed for machine-processed property data. |
 | `renderMethod` | Reserved in the data model and experimental until its specification is finished. |
 
@@ -3370,6 +3381,7 @@ All evidence types share:
 | `retrievedAt` | ISO datetime | Required | When the API call was made |
 | `apiEndpoint` | string | Optional | Specific API endpoint called |
 | `requestId` | string | Optional | API request identifier for audit trail |
+| `sourceAsOf` | ISO datetime | Recommended | The date the source states its data is current to, where it states one ([14 §16.2](./14-credential-revocation.md)) |
 
 ```json
 {
@@ -3389,6 +3401,7 @@ All evidence types share:
 | `documentHash` | string | Optional | SHA-256 hash of the source document |
 | `documentType` | string | Optional | Type of document (e.g. "Title Register", "Environmental Search Report") |
 | `pageRange` | string | Optional | Pages from which data was extracted |
+| `sourceAsOf` | ISO datetime | Recommended | The date the document states its data is current to, such as a search's date ([14 §16.2](./14-credential-revocation.md)) |
 
 ```json
 {
@@ -4290,6 +4303,8 @@ The mapping set and term releases follow the same rules.
     "recipients": {"@id": "pdtf:recipients", "@type": "@id", "@container": "@set"},
     "relyingParty": {"@id": "pdtf:relyingParty", "@type": "@id"},
     "relianceTerms": {"@id": "pdtf:relianceTerms", "@type": "@id"},
+    "replaces": {"@id": "pdtf:replaces", "@context": {"reason": "pdtf:replacementReason"}},
+    "sourceAsOf": {"@id": "pdtf:sourceAsOf", "@type": "http://www.w3.org/2001/XMLSchema#dateTime"},
     
     "seller": {"@id": "pdtf:seller", "@type": "@id"},
     "buyer": {"@id": "pdtf:buyer", "@type": "@id"},
@@ -4641,7 +4656,7 @@ This is more natural, more efficient (one signature instead of four), and preser
 
 6. **Multi-credential merge conflicts.** *Resolved by [00 §14.1 Q1.3](./00-architecture-overview.md):* PDTF does not prescribe conflict resolution, and every credential remains available for inspection. The reference composer's default, higher trust level first and then the later `validFrom`, is stated in [07 §7](./07-state-assembly.md).
 
-7. **Credential versioning.** When an issuer re-issues a credential for the same data (e.g. new EPC), should it explicitly reference the credential it supersedes? The W3C VC model doesn't have a built-in "supersedes" mechanism.
+7. **Credential versioning.** *Answered by [14 §16.1](./14-credential-revocation.md) (proposed):* a replacement carries `replaces`, naming the earlier credential and the reason, and the earlier credential is revoked.
 
 8. **Status list sizing.** How many credentials per status list? The W3C spec suggests 16KB minimum (131,072 bit positions). Is that sufficient for PDTF's expected credential volume per issuer?
 
@@ -4966,11 +4981,13 @@ TransactionCredential
 
 # 03 DID Methods & Identifiers
 
-**Version:** 0.9 (Draft)
+**Version:** 0.10 (Draft)
 **Date:** 9 December 2026
 **Author:** Ed Molyneux
 **Status:** Draft
 **Parent:** [00 — Architecture Overview](./00-architecture-overview.md)
+
+**Changes in v0.10:** New §6.5 states the working assumption for subject discovery: a federated query each hub answers for itself, through a `PdtfSubjectQuery` service, with disclosure of existence and custody between sales still open (provisional, consultation Q-SUBJECT-DISCOVERY). §6.4 lists `PdtfSubjectQuery` and `PdtfChangeNotification`.
 
 **Changes in v0.9:** Consultation questions are cited by identifier (for example Q-CREDENTIAL-FORMAT) rather than by number.
 
@@ -5760,6 +5777,31 @@ Used by Trusted Adapters to advertise their credential issuance capability.
 | `BitstringStatusListEndpoint` | Adapters | Credential revocation status list hosting |
 | `PdtfOrganisationEndpoint` | Organisations | PDTF credential exchange endpoint for the firm |
 | `PdtfDocumentEndpoint` | Transactions | Source-document retrieval for `pdtf://` URLs ([02 §6.6.2](./02-vc-data-model.md)) |
+| `PdtfChangeNotification` | Issuers | Subscriptions to changes in an issuer's credentials ([14 §16.6](./14-credential-revocation.md), proposed) |
+| `PdtfSubjectQuery` | Hubs | Subject discovery: which holdings a hub has about a property or title (§6.5) |
+
+### 6.5 Subject Discovery
+
+:::caution[Working assumption: provisional, consultation Q-SUBJECT-DISCOVERY]
+This section is the single statement of how a party finds who holds facts about a property or a title. It is held open by consultation [Q-SUBJECT-DISCOVERY](/consultation/#q-subject-discovery). [00 §5.3](./00-architecture-overview.md) defers to it.
+:::
+
+**The problem.** A party newly instructed on a sale may know only a UPRN or a title number. Nothing else in the framework tells it which systems hold credentials about that subject, so today it depends on being told, out of band, where to look.
+
+**Working assumption: a federated query.** Each hub answers for itself, and there is no central index of subjects. A *hub* is an entity that holds credentials about subjects on behalf of others: an account provider, or any other entity whose Trust Mark declares that it does ([04 §5](./04-openid-federation.md)).
+
+1. **Which hubs to ask.** Hubs are enumerable as subordinates of the Trust Anchor that hold the relevant Trust Marks ([04 §3](./04-openid-federation.md)). A querier asks each of them. No party sees every query, and no party sits in the data path.
+2. **Service.** A hub advertises a `PdtfSubjectQuery` service in the DID document of its federation entity.
+3. **Request.** One subject identifier: `urn:pdtf:uprn:…`, `urn:pdtf:titleNumber:…` or `urn:pdtf:unregisteredTitle:…` ([00 §5.2](./00-architecture-overview.md)). The requester proves control of its DID, as in [02 §7.7](./02-vc-data-model.md).
+4. **Response.** For each holding about the subject that the requester may learn of: the Transaction DID or the endpoint at which the holding is served, and any credential about the subject whose `confidentiality` is `public`. Restricted credentials are never returned. They are fetched through the normal access route ([00 §5.4](./00-architecture-overview.md), [02 §7.5](./02-vc-data-model.md)).
+5. **Obligation.** A hub that holds a Trust Mark declaring it a hub MUST answer subject queries, including with an empty answer. This is testable at Level 2 ([15](./15-conformance-testing.md)), and it is what makes a federated query complete.
+6. **Record.** A hub SHOULD record each query and what it disclosed, so that the subject of the data can learn who has asked about it.
+
+**Still open, as part of the consultation question:**
+
+- **Disclosure of existence.** That a property is in a transaction is itself information about the seller, before marketing and sometimes after. Whether a hub may confirm a holding to a requester with no relationship to the subject, and on what evidence of instruction, is not settled. Until it is, a hub discloses a holding only to a requester entitled to read at least one credential in it under [02 §7.5](./02-vc-data-model.md), and otherwise returns only `public` credentials.
+- **Between sales.** If nobody holds Property and Title credentials between sales, there is nothing to discover. Who holds them is not decided here.
+- **Identifiers.** A property with no UPRN, or land not yet registered, is found only by whatever identifier was minted for it ([01 §9.1](./01-entity-graph.md), items 5 and 7).
 
 ---
 
@@ -6321,11 +6363,13 @@ This generates the key pair, constructs the DID document with regulatory metadat
 
 # 04 OpenID Federation Trust Architecture
 
-**Version:** 0.7 (Draft)
+**Version:** 0.8 (Draft)
 **Date:** 9 December 2026
 **Author:** Ed Molyneux
 **Status:** Draft
 **Parent:** [00 — Architecture Overview](./00-architecture-overview.md)
+
+**Changes in v0.8:** New §10.5 (proposed) states what admission must publish and record: criteria in each Trust Mark's policy, a record of every decision with reasons, published counts, and review by someone other than the decision-maker. §10.2 defers to it. §12.4 no longer describes a person's DID as `did:key`.
 
 **Changes in v0.7:** Consultation questions are cited by identifier (for example Q-CREDENTIAL-FORMAT) rather than by number.
 
@@ -6883,8 +6927,8 @@ The Trust Anchor is operated by the platform operator, as the interim, project-l
 ### 10.2 Accreditation Process
 
 1. Entity applies to the Trust Anchor operator
-2. Trust Anchor verifies the entity's identity and authorisation (e.g. SRA registration for conveyancers, contractual relationship for data adapters)
-3. Trust Anchor issues a Subordinate Entity Statement and the appropriate Trust Marks
+2. Trust Anchor verifies the entity against the published criteria of each Trust Mark it applies for (§10.5). Regulatory registration for a conveyancer is an example of such a criterion, not the criteria themselves
+3. Trust Anchor issues a Subordinate Entity Statement and the appropriate Trust Marks, or refuses and records why (§10.5)
 4. Entity publishes its Entity Configuration referencing the Trust Anchor via `authority_hints`
 
 ### 10.3 Emergency Revocation
@@ -6900,6 +6944,28 @@ Verifiers polling the status endpoint (recommended every hour for high-impact tr
 ### 10.4 Phase 2+
 
 As PDTF 2.0 adoption grows, a multi-stakeholder property-sector governance body should operate the Trust Anchor (or become a higher-level Trust Anchor above the platform operator). Multiple Trust Mark issuers will emerge (e.g. SRA issues `regulated-conveyancer` directly). No schema changes are required — this is native OpenID Federation topology.
+
+
+### 10.5 Criteria, Refusal and Review
+
+:::note[Proposed: what admission must publish and record]
+This section states what must be published and recorded for admission to the federation to be objective and open to challenge. It does not decide who operates the Trust Anchor, who issues each Trust Mark, or who hears a review: those are held open by consultation [Q-TRUST-ANCHOR](/consultation/#q-trust-anchor).
+:::
+
+**Published criteria.** Each Trust Mark type has a published policy, at the URL in its `ref` claim (§5). The policy MUST state:
+
+- the eligibility criteria, each testable against evidence the applicant can supply;
+- the evidence required for each criterion;
+- the conformance level the applicant must pass ([15](./15-conformance-testing.md));
+- the time within which a decision is made;
+- the grounds on which the mark is suspended or withdrawn;
+- the route for review of a refusal or withdrawal.
+
+A Trust Mark is granted on the published criteria and on nothing else. A policy change is published before it takes effect, with its effective date, and a mark already held is assessed against the new criteria only from that date.
+
+**Decision record.** Every grant, refusal, suspension and withdrawal is recorded with the criteria applied. A refusal, suspension or withdrawal also records the criterion not met and the evidence relied on, and the applicant receives that record. The issuer of the mark publishes the number of applications, grants, refusals and withdrawals for each mark type and period, without naming applicants. Emergency revocation (§10.3) is recorded in the same way once the incident allows.
+
+**Review.** An applicant that is refused, or whose mark is suspended or withdrawn, may ask for a review against the published criteria. The review is carried out by someone other than the person who made the decision, and its outcome is recorded in the same way. Whether a further appeal lies to a body independent of the Trust Anchor operator, and what powers it has, are governance questions this specification does not answer.
 
 ---
 
@@ -6961,7 +7027,7 @@ Existing VCs issued by deprecated proxies remain cryptographically valid — sig
 
 ### 12.4 Enumeration and Privacy
 
-The federation endpoints are public. They reveal which organisations participate in PDTF 2.0 and what they are authorised for. This is intentional — transparency is a feature of the trust model. No personal data is exposed. User DIDs are `did:key`, so the federation reveals the account *provider* but not individual users.
+The federation endpoints are public. They reveal which organisations participate in PDTF 2.0 and what they are authorised for. This is intentional — transparency is a feature of the trust model. No personal data is exposed. A person's DID is hosted under their account provider's domain, and the provider's Trust Mark publishes only the prefix (`delegation.hosted_dids`, §5.4), so the federation reveals the account *provider* but not individual users.
 
 ---
 
@@ -8618,11 +8684,13 @@ Costs depend on the service chosen and are deployment-specific; they are left to
 
 # 07 State Assembly
 
-**Version:** 0.8 (Draft)
+**Version:** 0.9 (Draft)
 **Date:** 9 December 2026
 **Author:** Ed Molyneux
 **Status:** Draft
 **Parent:** [00 — Architecture Overview](./00-architecture-overview.md)
+
+**Changes in v0.9:** §4.5 provenance records each path's capture date and, given an acceptance policy, whether it is within the window (14 §16.4).
 
 **Changes in v0.8:** Consultation questions are cited by identifier (for example Q-CREDENTIAL-FORMAT) rather than by number.
 
@@ -9263,13 +9331,15 @@ The provenance map is not part of the PDTF schema — it's metadata about the co
 - **Conflict debugging** — when data seems wrong, provenance shows where it came from
 - **Selective re-verification** — re-fetch only the VCs that contributed specific paths
 
-The provenance map is keyed by entity ID, then by JSON path within that entity. Each entry records the VC ID, issuer, trust level, issuance timestamp, and the contributing credential's access policy (`confidentiality`, `pii`, and `roleRestrictions`, `recipients` and `relyingParty` where present).
+The provenance map is keyed by entity ID, then by JSON path within that entity. Each entry records the VC ID, issuer, trust level, issuance timestamp, capture date ([14 §16.2](./14-credential-revocation.md)), and the contributing credential's access policy (`confidentiality`, `pii`, and `roleRestrictions`, `recipients` and `relyingParty` where present).
 
 **The access policy travels with the composed state.** Composing state does not loosen any credential's `termsOfUse` ([02 §7](./02-vc-data-model.md)):
 
 - A composer MUST compose a requester's view only from credentials that requester may see (02 §7.5). It MUST NOT compose first and filter afterwards, because a pruned or conflicting value could otherwise reveal a restricted one.
 - Each path in the composed state MUST carry, in the provenance, the access policy of the credential that contributed it.
 - A party that passes composed state on, whether as a copy, a cache, an export or a response to another party, MUST apply each path's access policy to the receiving party, as if it were serving the credentials themselves. Composed state is a view of the credentials, not a new source with its own looser policy.
+
+**Acceptance windows.** Where the composer is given the requester's acceptance policy, each provenance entry also says whether the contributing credential is within that policy's window, and at which milestone it falls outside it. The composer flags an old value and never drops it. The rule is stated in [14 §16.4](./14-credential-revocation.md) (proposed).
 
 ---
 
@@ -11711,11 +11781,13 @@ Anticipated but out of scope for initial release:
 
 # 14 Credential Revocation
 
-**Version:** 0.8 (Draft)
+**Version:** 0.9 (Draft)
 **Date:** 9 December 2026
 **Author:** Ed Molyneux
 **Status:** Draft
 **Parent:** [00 — Architecture Overview](./00-architecture-overview.md)
+
+**Changes in v0.9:** New §16 (proposed) states once how change is handled: `replaces` with a reason on a replacement credential, a capture date for every credential, currency classes per schema path, acceptance windows as published policy, three refresh triggers, and change notification as a complement to the status list. §14 Q3 is answered by it.
 
 **Changes in v0.8:** Consultation questions are cited by identifier (for example Q-CREDENTIAL-FORMAT) rather than by number.
 
@@ -11750,6 +11822,7 @@ Anticipated but out of scope for initial release:
 13. [Security Considerations](#13-security-considerations)
 14. [Open Questions](#14-open-questions)
 15. [Implementation Notes](#15-implementation-notes)
+16. [Change, Supersession and Refresh](#16-change-supersession-and-refresh)
 
 ---
 
@@ -12395,7 +12468,10 @@ Property data VCs wrap data from external sources (EPC, title register, local se
        │
 4. Adapter issues new credential with current data
    │  a. Allocate new index in status list
-   │  b. Sign new credential
+   │  b. Set `replaces` to the old credential, reason `updated` (§16.1)
+   │  c. Sign new credential
+       │
+4a. Adapter notifies subscribers, if it offers notification (§16.6)
        │
 5. Update entity graph with new credential reference
 ```
@@ -12903,7 +12979,7 @@ In Phase 3 (primary source issuers), how does the platform trigger revocation of
 
 Should there be a push notification mechanism when a credential is revoked? Currently, verifiers must poll status lists. For time-sensitive revocations (ownership transfer), a push mechanism could reduce the window of vulnerability.
 
-**Proposed approach:** Out-of-band notification (webhook, event stream) as a complement to — not a replacement for — status list checking. The status list remains the source of truth.
+*Answered by §16.6 (proposed):* an issuer MAY offer change notification as a complement to the status list, never a replacement. The status list remains the source of truth.
 
 ### Q4: Status List Size Optimisation
 
@@ -13012,6 +13088,90 @@ PDTF v1/v3 does not have credential revocation (claims are asserted through OIDC
 - V3 state assembly (`composeV3StateFromGraph`) ignores revocation — it operates on OIDC claims
 - V4 state assembly (`composeV4StateFromGraph`) MUST check revocation before including any credential in the assembled state
 - The transition period may surface inconsistencies where a V3 state includes data from a revoked V2 credential — this is a known limitation addressed in the state assembly migration path (see [07 — State Assembly](./07-state-assembly.md))
+
+---
+
+## 16. Change, Supersession and Refresh
+
+:::note[Proposed: change, supersession and refresh]
+This section is a proposal in this draft. It is the single statement of how a change to credentialed data is recorded, how its age is judged and how parties learn of it. 02 §2.3, §6.4 and §13.2 Q7, 07 §4.5, 16 §8.4 and §14 Q3 above defer to it. Acceptance windows and the currency classes of data types are not chosen here: the section defines where they are stated, not what they are.
+:::
+
+Revocation says a credential must no longer be accepted (§1). It does not say what replaced it, how old the data was when it was captured, how old is too old for a given use, or how a party that already holds the credential learns that it changed. This section covers those four things. Nothing in it changes revocation: the status list remains the only source of truth for whether a credential may be accepted.
+
+### 16.1 Supersession
+
+When an issuer issues a credential to replace one it issued earlier, for the same subject and the same data, the new credential MUST carry `replaces`, naming the earlier credential and the reason:
+
+```json
+{
+  "replaces": {
+    "id": "urn:pdtf:vc:7c1e9a2b-4f0d-4c3e-9b8a-1d2e3f4a5b6c",
+    "reason": "updated"
+  }
+}
+```
+
+| `reason` | Meaning |
+|---|---|
+| `updated` | The source's data changed: a new EPC, a refreshed search, a varied lease |
+| `corrected` | The earlier credential was wrong when issued |
+| `renewed` | The data is unchanged, and has been fetched or confirmed again |
+
+The issuer revokes the earlier credential (§1, "data superseded"). `replaces` does not make the earlier credential invalid: revocation does. It records the relationship, so a holder or verifier can follow the chain from either end, and it records the reason, so a party can tell a correction (the earlier data should not have been relied on) from an update (the earlier data was right at the time). An issuer replaces only its own credentials. Where another issuer's credential makes earlier data inapplicable, that is pruning in state assembly, not supersession ([02 §5.5](./02-vc-data-model.md)), and nothing is revoked.
+
+### 16.2 Capture Date
+
+Every credential has a capture date, the time its data was obtained, determined as follows:
+
+1. Where the credential carries evidence, the latest of the evidence items' own times (`retrievedAt`, `extractedAt`, `verifiedAt` and the like, [02 §6.4](./02-vc-data-model.md)).
+2. Where it carries none, because the issuer is the source of the claims ([02 §6.1](./02-vc-data-model.md)), its `validFrom`. An issuer that is the source MUST set `validFrom` no later than the time it read the data from its own records.
+
+The capture date can be earlier than the source's own record of when its data was last current. Where the source states that date, such as the lodgement date of an EPC or the edition date of a register, an `ElectronicRecord` or `DocumentExtraction` SHOULD carry it as `sourceAsOf`. Age for the purposes of §16.4 is measured from the capture date unless a policy names `sourceAsOf`.
+
+### 16.3 Currency Class
+
+How quickly a fact goes out of date depends on what kind of fact it is, not on who issued it. Each path in the entity schemas therefore carries a currency class, published with the schema and its grounding, not in the credential:
+
+| Class | Meaning | Examples |
+|---|---|---|
+| `fixed` | Changes only by a legal or physical event, and that event is itself recorded | Title extent, tenure, construction date |
+| `periodic` | Reissued by its source on a cycle, or valid for a stated period | EPC, local authority search, flood risk report |
+| `event` | Changes whenever something happens, with no cycle | Charges, occupiers, a seller's answers about disputes |
+
+Where a source defines an expiry, the issuer sets `validUntil` as now ([02 §2.2](./02-vc-data-model.md)). Otherwise the class tells a relying party which kind of rule applies. Assigning a class to each path is schema work, and the classes above are the proposed set.
+
+### 16.4 Acceptance Windows
+
+How old a fact may be for a given use is the relying party's decision, not the issuer's, so it is published as policy and never carried in the credential. An acceptance policy names a data type or path, an optional milestone of the Transaction (such as exchange), and a maximum age, measured as in §16.2. It is expressed in the ODRL profile of [16 §8](./16-framework-ontology.md), with two further left operands: `captureAge`, the time since the capture date, and `milestone`.
+
+A body may publish a baseline policy, for example the maximum age of a search at exchange that a lending policy sets. A relying party adopts a baseline, tightens it, or publishes its own, and says which it applies.
+
+A composer given a requester's acceptance policy MUST mark, in the provenance of each path it serves ([07 §4.5](./07-state-assembly.md)), whether the contributing credential is within that policy's window, and at which milestone it will fall outside it. It MUST NOT drop or alter a value because it is outside a window. An old value is still the latest the graph holds, and only the relying party decides whether it will use it.
+
+### 16.5 Refresh
+
+A credential is refreshed by issuing a new one under §16.1. Credentials are not refreshed in place, so PDTF does not use `refreshService` ([02 §2.3](./02-vc-data-model.md)). There are three triggers:
+
+| Trigger | Who acts | What happens |
+|---|---|---|
+| **Source-driven** | The issuer, on learning that its source changed | Issue with `replaces` and reason `updated`, revoke the earlier credential, notify (§16.6) |
+| **Time-driven** | Whoever orchestrates the Transaction, ahead of a milestone at which a credential will fall outside a party's window (§16.4) | Ask the issuer for a new credential before the milestone |
+| **Party-driven** | A relying party | Ask the issuer for a new credential. The issuer fetches or confirms the data again and issues with `replaces` and reason `updated` or `renewed`, or answers that its source has nothing newer |
+
+A request for a new credential uses the exchange interface of sub-spec 11, which is not yet written. Whether an issuer must honour a request, and at whose cost, is a matter for its terms, not for this specification.
+
+### 16.6 Change Notification
+
+The status list is polled, so a revocation is seen at the next fetch: within the list's cache lifetime (§5, five minutes by default) when the list is reachable, and within the 24-hour grace of §13 for property data when it is not. A party that needs to know sooner, or needs to know what replaced a credential and why, can subscribe.
+
+- **Offer.** An issuer MAY offer change notification. It advertises the endpoint as a `PdtfChangeNotification` service in its DID document.
+- **Subscription.** A party subscribes to a credential, or to every credential about a subject, after proving control of its DID. An issuer MUST accept a subscription only from a party that may read the credential under its `termsOfUse` ([02 §7.5](./02-vc-data-model.md)), and MUST end it when that stops being true.
+- **Event.** On revoking, suspending or replacing a credential, the issuer sends each subscriber the credential's `id`, the new status, the `id` of any replacement, the §16.1 reason, and the time. The event carries no claims. The subscriber fetches the replacement through the normal route, under its access policy.
+- **Not a source of truth.** A subscriber MUST NOT treat an event as a status. Before acting on it, it checks the status list, as for any credential. A lost event therefore delays knowledge of a change but never changes what is accepted.
+- **Timeliness.** An issuer that offers notification states, in its federation metadata ([04](./04-openid-federation.md)), the maximum time between a change and the event, and between a change and the updated status list. Together with the list's cache lifetime, these bound how long a change can go unseen.
+
+This answers §14 Q3: notification is offered as a complement to the status list, and never as a replacement.
 
 ---
 
@@ -13223,11 +13383,15 @@ The interop protocol requires:
 
 # 16 Framework Ontology
 
-**Version:** 0.5 (Draft)
+**Version:** 0.7 (Draft)
 **Date:** 9 December 2026
 **Author:** Ed Molyneux
 **Status:** Draft proposal. Nothing in it is published or implemented
 **Parent:** [00 — Architecture Overview](./00-architecture-overview.md)
+
+**Changes in v0.7:** New §8.5 (proposed) lists each flow of personal data, with its parties and a place to state its controller and lawful basis, which it leaves to be stated.
+
+**Changes in v0.6:** §8.4 and §12 Q8: refresh has a proposed mechanism in 14 §16, with acceptance windows expressed in this profile.
 
 **Changes in v0.5:** Consultation questions are cited by identifier (for example Q-CREDENTIAL-FORMAT) rather than by number.
 
@@ -13603,10 +13767,34 @@ The namespace and IRIs are illustrative.
 | Purpose | What may the data be used for? | Not stated | Constraint on purpose |
 | Onward sharing | May the recipient pass it on, and to whom? | Not stated | A permission or prohibition to distribute |
 | Retention | How long may it be kept? | Not stated | Duty to delete, with a time constraint |
-| Refresh | How current must it be to be used, and when must it be fetched or issued again? | `validFrom` and `validUntil` on the credential, and revocation ([14](./14-credential-revocation.md)). Nothing says how old is too old for a given use | To be decided |
+| Refresh | How current must it be to be used, and when must it be fetched or issued again? | **Proposed** in [14 §16](./14-credential-revocation.md): every credential has a capture date, each schema path a currency class, and a relying party publishes how old is too old as an acceptance policy. Refresh is by re-issue with `replaces` | A permission to `use` *T*, constrained by `captureAge` and `milestone` (14 §16.4). The two left operands extend the profile of §8.2 |
 | Reliance | Who may rely on it, for what, and with what recourse against the issuer? | **Who** is now stated ([02 §7.8](./02-vc-data-model.md), proposed): a credential without `relyingParty` is shared for information; reliance is offered by issuing a credential to a named relying party, with its terms at `relianceTerms`. **For what, and with what recourse** is left to those terms. The trust level of the issuer ([04 §8](./04-openid-federation.md)) says how much weight a claim carries, not who may rely on it | A permission to `use` *T* for reliance, assigned to `relyingParty`, with the terms as an ODRL policy reference. To be confirmed |
 
-The first four fit ODRL without a new mechanism. Refresh and reliance are less settled: they are as much about the issuer's commitment as the recipient's permission (§12 Q7, Q8). Reliance now has a mechanism in 02 §7.8, which answers who may rely; the content of the issuer's commitment stays in the terms it publishes. Two further matters sit beside these: a permission that lapses, which is the open question of scoped, time-limited consent ([01 §9.2](./01-entity-graph.md)), and the licence terms on which register and address data are supplied by the bodies that hold them.
+The first four fit ODRL without a new mechanism. Refresh and reliance are less settled: they are as much about the issuer's commitment as the recipient's permission (§12 Q7, Q8). Reliance now has a mechanism in 02 §7.8, which answers who may rely; the content of the issuer's commitment stays in the terms it publishes. Refresh has a proposed mechanism in 14 §16: the relying party's side is an acceptance policy in this profile, and the issuer's side is re-issue and, where offered, notification. Two further matters sit beside these: a permission that lapses, which is the open question of scoped, time-limited consent ([01 §9.2](./01-entity-graph.md)), and the licence terms on which register and address data are supplied by the bodies that hold them.
+
+### 8.5 Parties and Flows
+
+:::note[Proposed: a model in which controllership can be stated]
+This section gives each flow of data in the framework a place where its controller and lawful basis can be stated. It states neither. Who is controller for a flow is a legal determination, and the framework's model of it is a decision for the framework's governance. Until that is taken, every row below reads "to be stated".
+:::
+
+A data subject can only exercise rights against a controller they can identify. That is possible from the framework's own model only if the model names, for each flow of personal data, the parties to it and which of them decides its purpose and means. These are the flows the specification defines.
+
+| Flow | From → to | Personal data typically present | Defined in | Controller | Lawful basis |
+|---|---|---|---|---|---|
+| Capture | Source → issuer | Owners' and occupiers' names in registers; identity check results | [02 §6](./02-vc-data-model.md) | To be stated | To be stated |
+| Issue | Issuer → holder or hub | As captured, now signed | [02 §3](./02-vc-data-model.md) | To be stated | To be stated |
+| Assertion | Person → their account provider, which holds the key | The person's own statements | [02 §3.2.1](./02-vc-data-model.md) | To be stated | To be stated |
+| Identity binding | Account provider → parties to the Transaction | The fact and method of an identity check | [02 §3.9](./02-vc-data-model.md) | To be stated | To be stated |
+| Hold | Hub, on behalf of the parties | Every credential it holds | [00 §5](./00-architecture-overview.md) | To be stated | To be stated |
+| Serve | Hub → relying party, under `termsOfUse` | Whatever the requester may read | [02 §7.5](./02-vc-data-model.md) | To be stated | To be stated |
+| Compose | Composer, for one requester | As served | [07 §4.5](./07-state-assembly.md) | To be stated | To be stated |
+| Pass on | Relying party → another party | As served, under each path's policy | [07 §4.5](./07-state-assembly.md) | To be stated | To be stated |
+| Reliance | Provider of a check → relying party | The check's subject and result | [02 §7.8](./02-vc-data-model.md) | To be stated | To be stated |
+| Notification | Issuer → subscribers | Credential identifiers only; no claims | [14 §16.6](./14-credential-revocation.md) | To be stated | To be stated |
+| Discovery | Hub → querier | That a holding exists, and `public` credentials | [03 §6.5](./03-did-methods.md) | To be stated | To be stated |
+
+When the model is decided, each row names its controller, or its joint controllers, and its lawful basis, and the decision is recorded against the row. A flow the specification adds later gets a row before it is used. Three mechanisms already help a data subject see where their data has gone: `recipients` names who a credential is for ([02 §7.7](./02-vc-data-model.md)), a hub records subject queries ([03 §6.5](./03-did-methods.md)), and an issuer knows its subscribers ([14 §16.6](./14-credential-revocation.md)). None of them is a record of disclosures, which remains open.
 
 ## 9. Issuing Authority
 
@@ -13684,7 +13872,7 @@ Each is raised by writing the model down. None is settled, and none yet has a co
 | Q5 | What does a `Note of Interest`, or an Offer with no `status`, confer? | Nothing. An Offer must have a status (C16), and `Note of Interest` is Scottish practice, outside this model (§6.3). The author's direction |
 | Q6 | Does a conveyancer acting for two sellers hold one Representation or two? | Two, one per client, whether the sellers instruct separately or jointly (D33): either may be revoked on its own, for example if joint sellers separate and one instructs someone else. [01 §3.2](./01-entity-graph.md) is reworded to match. No longer open |
 | Q7 | What vocabulary states PII handling, purpose, onward sharing and retention on a credential, and who decides it? | In scope; the vocabulary is to be decided (§8.4) |
-| Q8 | What are refresh and reliance, precisely, and are they terms on the credential, commitments by the issuer, or both? | Reliance: proposed as both, in [02 §7.8](./02-vc-data-model.md). The credential names who may rely; the issuer's published terms state the commitment. Refresh: in scope; needs more thought before it has a form (§8.4) |
+| Q8 | What are refresh and reliance, precisely, and are they terms on the credential, commitments by the issuer, or both? | Reliance: proposed as both, in [02 §7.8](./02-vc-data-model.md). The credential names who may rely; the issuer's published terms state the commitment. Refresh: proposed as both, in [14 §16](./14-credential-revocation.md). The relying party's acceptance policy says how old is too old; the issuer re-issues, and may offer notification, under its own terms |
 | Q9 | The sellers change because one dies, or one is added. A Transaction can only be said to be "of the same seller side" if seller identity is stable. What is the identity of a seller side when sellers are added or removed? | Open |
 | Q10 | Who governs the framework's own terms? Fact terms have a harmonisation route under discussion ([02 §10.5](./02-vc-data-model.md)); the core model is the framework's own and has no outside body to go to | Open |
 
