@@ -4,11 +4,13 @@ description: "PDTF 2.0 specification document."
 ---
 
 
-**Version:** 0.4 (Draft)
+**Version:** 0.5 (Draft)
 **Date:** 9 December 2026
 **Author:** Ed Molyneux
 **Status:** Draft proposal. Nothing in it is published or implemented
 **Parent:** [00 — Architecture Overview](/specs/00-architecture-overview/)
+
+**Changes in v0.5:** Consultation questions are cited by identifier (for example Q-CREDENTIAL-FORMAT) rather than by number.
 
 **Changes in v0.4:** §2 defers the jurisdiction to 00 §1.1, which now states it once for the specification (F6).
 
@@ -121,7 +123,7 @@ The kinds are disjoint except as just stated: an asset is never a party, and a P
 
 | Part | Proposed rule | Follows from |
 |---|---|---|
-| Identity | One Transaction per continuous intent of the same seller side to sell the same Property. Its identifier is its `did:web` DID | [01 §3.1](/specs/01-entity-graph/); one Property per Transaction is itself provisional ([01 §9.1 Q2](/specs/01-entity-graph/), consultation [Q11](/consultation/#q11-single-property-multiple-titles)) |
+| Identity | One Transaction per continuous intent of the same seller side to sell the same Property. Its identifier is its `did:web` DID | [01 §3.1](/specs/01-entity-graph/); one Property per Transaction is itself provisional ([01 §9.1 Q2](/specs/01-entity-graph/), consultation [Q-MULTI-TITLE](/consultation/#q-multi-title)) |
 | Begins | When a party asserts a `SellerCapacity` in respect of it | "This is what puts a title for sale" ([00 §3.7](/specs/00-architecture-overview/)) |
 | Survives | A buyer withdrawing, an offer being rejected, a conveyancer or agent being replaced. Each ends a relationship, and the intent to sell stands | A Transaction carries several Offers ([01 §3.2](/specs/01-entity-graph/)); role-ended revocation ([14](/specs/14-credential-revocation/)) |
 | Ends | When the transfer of every title sold has been registered at HM Land Registry (the intent is fulfilled), or when the seller side gives it up before completion (abandoned). Completion does not end it. An ended Transaction is never reopened, and a later sale of the same Property is a new Transaction | Legal title to registered land passes on registration, not on completion (Land Registration Act 2002, s.27). The rest is proposed here; see §12 Q1 |
@@ -205,7 +207,7 @@ The core model has few relations. Each is a reference field in an entity schema,
 
 | Relation | From | To | Field | Cardinality |
 |---|---|---|---|---|
-| is a sale of | Transaction | Property | `property` | Exactly one (provisional, consultation Q11) |
+| is a sale of | Transaction | Property | `property` | Exactly one (provisional, consultation Q-MULTI-TITLE) |
 | conveys | Transaction | Title | `titlesToBeSold[]` | Ordered; the titles being sold |
 | lists | Transaction | Person or Organisation | `participants[].participant` | Ordered roster; carries no role |
 | is within | every role-bearing relationship | Transaction | `transaction` | Exactly one |
@@ -268,7 +270,7 @@ The rules below are what must hold of a valid entity graph. Each is stated in th
 
 | # | Constraint | Severity | Source |
 |---|---|---|---|
-| C1 | A Transaction is a sale of exactly one Property | Violation (provisional) | [01 §9.1 Q2](/specs/01-entity-graph/), consultation Q11 |
+| C1 | A Transaction is a sale of exactly one Property | Violation (provisional) | [01 §9.1 Q2](/specs/01-entity-graph/), consultation Q-MULTI-TITLE |
 | C2 | Every role-bearing relationship (SellerCapacity, Offer, Gift, Representation, TransactionRole) references exactly one Transaction | Violation | D32 |
 | C3 | A PropertyTitleLink references no Transaction | Violation | D34 |
 | C4 | A roster entry carries no role | Violation | D32 |
@@ -298,7 +300,7 @@ pdtf-s:TransactionShape a sh:NodeShape ;
     sh:minCount 1 ;
     sh:maxCount 1 ;
     sh:severity sh:Violation ;
-    sh:message "C1: a Transaction is a sale of exactly one Property (provisional, consultation Q11)." ;
+    sh:message "C1: a Transaction is a sale of exactly one Property (provisional, consultation Q-MULTI-TITLE)." ;
   ] .
 ```
 
@@ -306,8 +308,8 @@ The JSON Schemas continue to validate the shape of a single entity document. The
 
 ## 8. Access Policy as an ODRL Profile
 
-:::caution[Follows 02 §7: provisional, consultation Q17 and Q19]
-The classification vocabulary, the role identifiers and the filtering algorithm are stated once, in [02 §7](/specs/02-vc-data-model/). This section gives them a formal expression and adds no rule. How access is enforced is open: consultation [Q17](/consultation/#q17-intent-based-access-control) and [Q19](/consultation/#q19-file-handling-and-evidence-access).
+:::caution[Follows 02 §7: provisional, consultation Q-ACCESS-CONTROL and Q-FILE-ACCESS]
+The classification vocabulary, the role identifiers and the filtering algorithm are stated once, in [02 §7](/specs/02-vc-data-model/). This section gives them a formal expression and adds no rule. How access is enforced is open: consultation [Q-ACCESS-CONTROL](/consultation/#q-access-control) and [Q-FILE-ACCESS](/consultation/#q-file-access).
 :::
 
 ### 8.1 Approach
@@ -368,8 +370,8 @@ The namespace and IRIs are illustrative.
 
 ### 8.3 What the Profile Does Not Do
 
-- **It does not enforce anything.** ODRL states what is permitted. Something still has to check a request against it, and which party does that, at which point, is consultation Q17.
-- **It does not cover source documents.** Access to the evidence behind a credential is consultation Q19.
+- **It does not enforce anything.** ODRL states what is permitted. Something still has to check a request against it, and which party does that, at which point, is consultation Q-ACCESS-CONTROL.
+- **It does not cover source documents.** Access to the evidence behind a credential is consultation Q-FILE-ACCESS.
 - **It does not yet cover what happens after access** (§8.4).
 
 ### 8.4 Terms Beyond Access

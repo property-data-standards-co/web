@@ -4,11 +4,15 @@ description: "PDTF 2.0 specification document."
 ---
 
 
-**Version:** 0.7 (Draft)
-**Date:** 8 December 2026
+**Version:** 0.9 (Draft)
+**Date:** 9 December 2026
 **Author:** Ed Molyneux
 **Status:** Draft
 **Parent:** [00 — Architecture Overview](/specs/00-architecture-overview/)
+
+**Changes in v0.9:** Consultation questions are cited by identifier (for example Q-CREDENTIAL-FORMAT) rather than by number.
+
+**Changes in v0.8:** §10.5 is a provisional working assumption for consultation Q-IDENTITY-REUSE, no longer "decided". A presented identity credential tells the receiving party that a check was done; reliance on it is a separate request under 02 §7.8 (Q23).
 
 **Changes in v0.7:** Key removal (§8.2.2) defers to 02 §9.4.
 
@@ -65,7 +69,7 @@ It does **not** cover:
 
 | ID | Decision | Rationale |
 |----|----------|-----------|
-| **D7** | `did:web` hosted by the account provider for Persons, or `did:key` for a person who holds their own key; `did:web` for Organisations, Transactions and Trusted Adapters | Revised in v0.6 to follow the working assumption in [02 §3.2.1](/specs/02-vc-data-model/) (provisional, consultation Q4). A person's statements are signed under their own DID, with the key held by their account provider; a `did:web` under the provider's domain lets a verifier see who holds the key and trace the provider through the federation, which a custodial `did:key` does not. Transactions and adapters need the discoverable service endpoints that `did:web` provides. |
+| **D7** | `did:web` hosted by the account provider for Persons, or `did:key` for a person who holds their own key; `did:web` for Organisations, Transactions and Trusted Adapters | Revised in v0.6 to follow the working assumption in [02 §3.2.1](/specs/02-vc-data-model/) (provisional, consultation Q-CONSUMER-WALLET). A person's statements are signed under their own DID, with the key held by their account provider; a `did:web` under the provider's domain lets a verifier see who holds the key and trace the provider through the federation, which a custodial `did:key` does not. Transactions and adapters need the discoverable service endpoints that `did:web` provides. |
 | **D23** | `urn:pdtf:unregisteredTitle:{uuid}` for unregistered titles | Unregistered land has no HMLR title number. A PDTF-minted UUID provides a stable identifier until first registration completes. **Open:** confirm UUID version and whether the URN should survive first registration. |
 | **D35** | `did:web` for Organisations: under the account provider's domain (provider-managed) or at the firm's own domain (self-hosted) | Revised in v0.6. Most organisations will hold a DID their account provider hosts and keys, under the same model as persons ([02 §3.2.1](/specs/02-vc-data-model/)). The provider verifies the organisation's identity and regulatory status. A `did:web` at the firm's own domain is available for firms wanting direct control. |
 
@@ -315,7 +319,7 @@ The boundary is clear: **actors get DIDs, subjects get URNs**.
 | Yes | Yes | `did:web` |
 | No | No | `urn:pdtf:*` |
 
-- **Persons** sign their own statements and presentations → `did:web` hosted by their account provider, which holds the key, or `did:key` for a person holding their own key. Both are stated in [02 §3.2.1](/specs/02-vc-data-model/) (provisional, consultation Q4)
+- **Persons** sign their own statements and presentations → `did:web` hosted by their account provider, which holds the key, or `did:key` for a person holding their own key. Both are stated in [02 §3.2.1](/specs/02-vc-data-model/) (provisional, consultation Q-CONSUMER-WALLET)
 - **Organisations** sign credentials → `did:web` under the account provider's domain (provider-managed, common case) or at the firm's own domain (self-hosted, with service endpoints)
 - **Transactions** host endpoints (PDTF API, MCP) → `did:web`
 - **Properties** are credential subjects, never issuers → `urn:pdtf:uprn:*`
@@ -675,7 +679,7 @@ DID documents assign keys to specific verification relationships, which determin
 ### 5.3 Proof Cryptosuite
 
 :::note[Data Integrity: an optional addition]
-The securing mechanism is stated once, in [02 §2.4](/specs/02-vc-data-model/): an enveloping JOSE signature (`vc+jwt`), provisional pending consultation [Q20](/consultation/#q20-credential-format--securing-mechanism). Issuers MUST issue `vc+jwt`. Data Integrity, described below, MAY be added alongside it ([02 §9.1](/specs/02-vc-data-model/)) and is the form the current reference libraries implement. Under `vc+jwt` the JWS header `kid` MUST likewise be a DID URL that references a key listed under the issuer's `assertionMethod`.
+The securing mechanism is stated once, in [02 §2.4](/specs/02-vc-data-model/): an enveloping JOSE signature (`vc+jwt`), provisional pending consultation [Q-CREDENTIAL-FORMAT](/consultation/#q-credential-format). Issuers MUST issue `vc+jwt`. Data Integrity, described below, MAY be added alongside it ([02 §9.1](/specs/02-vc-data-model/)) and is the form the current reference libraries implement. Under `vc+jwt` the JWS header `kid` MUST likewise be a DID URL that references a key listed under the issuer's `assertionMethod`.
 :::
 
 In the Data Integrity representation, Verifiable Credentials in PDTF 2.0 use the `eddsa-jcs-2022` cryptosuite:
@@ -1026,7 +1030,7 @@ A provider-hosted person DID is deactivated by its provider, which marks the doc
 
 ### 8.4 Moving Account Provider
 
-People rarely change account provider during a transaction, and this specification does not define a migration protocol. Where a person or organisation does move, the new DID document lists the old DID in `alsoKnownAs`, and the old provider MAY issue a `DidSuccession` credential (§8.2.1) linking the two. The old provider keeps the old document resolvable for as long as credentials issued under it are relied on (§8.3.3). A DID that survives a change of host, as `did:webvh` offers, is not assumed: it is held open with consultation Q4.
+People rarely change account provider during a transaction, and this specification does not define a migration protocol. Where a person or organisation does move, the new DID document lists the old DID in `alsoKnownAs`, and the old provider MAY issue a `DidSuccession` credential (§8.2.1) linking the two. The old provider keeps the old document resolvable for as long as credentials issued under it are relied on (§8.3.3). A DID that survives a change of host, as `did:webvh` offers, is not assumed: it is held open with consultation Q-CONSUMER-WALLET.
 
 ---
 
@@ -1135,7 +1139,9 @@ If `did:web` is superseded by a more secure method (e.g., `did:webvh` with verif
 
 ### 10.5 Cross-Party Identity Reuse
 
-**Status:** Recommended approach decided; open for industry consultation.
+:::caution[Working assumption: provisional, consultation Q-IDENTITY-REUSE]
+This section states the working assumption for how a verified identity is presented in a new transaction. Whether a receiving party may rely on that check, rather than read it, is consultation Q-RELIANCE and is stated in [02 §7.8](/specs/02-vc-data-model/); this section defers to it.
+:::
 
 **Problem:** A person who has been identity-verified in Transaction A (e.g., as a buyer) subsequently enters Transaction B (e.g., as a seller, or as a buyer of a different property). How do they carry their verified identity across without re-verification, and how does the receiving party in Transaction B trust the assertion "this is my identity"?
 
@@ -1170,7 +1176,10 @@ Transaction B (new):
      b. credentialSubject.id == DID that signed the challenge
      c. Issuer's trust chain resolves, with a trust mark as identity verifier
      d. Credential not revoked
-  6. Firm Y accepts — person is identity-verified without re-verification
+  6. Firm Y knows the person's identity was checked, by whom, how and when,
+     without re-verification. The credential is shared for information:
+     if Firm Y must rely on the check for its own obligations, it requests
+     a reliance credential addressed to it (02 §7.8)
 ```
 
 **Why this approach:**
@@ -1190,7 +1199,9 @@ Transaction B (new):
 
 **Identity verified from a credential in another format.** Where the person's identity was verified from an identity credential that PDTF does not re-issue, such as a mobile driving licence or a certified identity service's credential ([02 §15.2](/specs/02-vc-data-model/)), the credential presented in Transaction B is the account provider's `IdentityBindingCredential` ([02 §3.9](/specs/02-vc-data-model/)) rather than a re-issued identity credential. The flow above is otherwise unchanged: the binding credential's subject is the person's DID, so steps 2–5 prove control of that DID and check the binding's signature, status and issuer. The receiving firm can still ask for the identity credential itself.
 
-**Consultation question:** See [Industry Consultation Q10](https://pdtf2.propdata.org.uk/consultation/).
+**Sharing the fact and relying on it.** What the flow carries is the fact of a check: who was checked, by whom, by what method and when. Every party in Transaction B can read and verify it. It does not make the check one that Firm Y may rely on for its own obligations, such as anti-money-laundering checks. A party that needs reliance asks the provider of the check for a credential issued for it, naming it as `relyingParty` ([02 §7.8](/specs/02-vc-data-model/)). Presentation, here, and reliance, there, are separate steps, and a party may need only the first.
+
+**Consultation question:** See [Industry Consultation Q-IDENTITY-REUSE](/consultation/#q-identity-reuse), and [Q-RELIANCE](/consultation/#q-reliance) for reliance.
 
 ---
 
@@ -1326,7 +1337,7 @@ This generates the key pair, constructs the DID document with regulatory metadat
 
 | ID | Decision | Date | Status |
 |----|----------|------|--------|
-| D7 | Provider-hosted `did:web` for Persons by default, `did:key` for self-custody; `did:web` for Organisations, Transactions/Adapters | 2026-12-08 | **Revised** — follows the working assumption in 02 §3.2.1 (provisional, consultation Q4) |
+| D7 | Provider-hosted `did:web` for Persons by default, `did:key` for self-custody; `did:web` for Organisations, Transactions/Adapters | 2026-12-08 | **Revised** — follows the working assumption in 02 §3.2.1 (provisional, consultation Q-CONSUMER-WALLET) |
 | D23 | `urn:pdtf:unregisteredTitle:{uuid}` for unregistered titles | 2026-03-24 | **Open** — UUID version and first-registration transition TBD |
 | D35 (was D26) | Organisations use `did:web` under the account provider's domain (default) or at their own domain | 2026-12-08 | **Revised** — replaces provider-managed `did:key` and the `managedOrganisations` list |
 

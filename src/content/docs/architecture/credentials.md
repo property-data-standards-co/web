@@ -27,7 +27,7 @@ Credential types align with the entity graph:
 
 ## Access control
 
-VCs can include `termsOfUse` to express confidentiality and role restrictions. The vocabulary is `public`, `transactionParticipants`, `roleRestricted` and `partyOnly`, with `roleRestrictions`. It is provisional and stated in [02 §7.2–7.4](/specs/02-vc-data-model/#7-terms-of-use) (consultation [Q17](/consultation/#q17-intent-based-access-control)). A third party such as a lender is tied to the transaction by its `TransactionRoleCredential`; how a scoped consent should sit on top of that is an open consultation question.
+VCs can include `termsOfUse` to express confidentiality and role restrictions. The vocabulary is `public`, `transactionParticipants`, `roleRestricted` and `partyOnly`, with `roleRestrictions`. It is provisional and stated in [02 §7.2–7.4](/specs/02-vc-data-model/#7-terms-of-use) (consultation [Q-ACCESS-CONTROL](/consultation/#q-access-control)). A third party such as a lender is tied to the transaction by its `TransactionRoleCredential`; how a scoped consent should sit on top of that is an open consultation question.
 
 ## Revocation
 

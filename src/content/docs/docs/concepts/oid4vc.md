@@ -3,7 +3,7 @@ title: "Credential Exchange Protocols"
 description: "How PDTF credentials are issued and verified using OID4VCI, OID4VP, and FAPI 2.0"
 ---
 
-PDTF credentials use the **W3C Verifiable Credential** data model in JSON-LD, secured as **`vc+jwt`** under the spec's provisional securing mechanism ([02 §2.4](/specs/02-vc-data-model/#24-credential-format--securing-mechanism), consultation [Q20](/consultation/#q20-credential-format--securing-mechanism)). But format alone doesn't define how credentials move between systems. The **OpenID for Verifiable Credentials** family of protocols handles the exchange — how an adapter issues a credential to a wallet, and how a verifier requests and checks one.
+PDTF credentials use the **W3C Verifiable Credential** data model in JSON-LD, secured as **`vc+jwt`** under the spec's provisional securing mechanism ([02 §2.4](/specs/02-vc-data-model/#24-credential-format--securing-mechanism), consultation [Q-CREDENTIAL-FORMAT](/consultation/#q-credential-format)). But format alone doesn't define how credentials move between systems. The **OpenID for Verifiable Credentials** family of protocols handles the exchange — how an adapter issues a credential to a wallet, and how a verifier requests and checks one.
 
 ## The three protocols
 
@@ -170,7 +170,7 @@ PDTF supports **custodial cloud wallets** — server-side wallets operated by pl
 6. The conveyancer verifies the VP — same trust chain as a mobile wallet
 ```
 
-Who issues a credential recording a person's assertion is a provisional working assumption ([02 §3.2.1](/specs/02-vc-data-model/#321-issuer-of-a-persons-assertion), consultation [Q4](/consultation/#q4-the-consumer-wallet-gap)): the person's key signs the presentation, not the credential.
+Who issues a credential recording a person's assertion is a provisional working assumption ([02 §3.2.1](/specs/02-vc-data-model/#321-issuer-of-a-persons-assertion), consultation [Q-CONSUMER-WALLET](/consultation/#q-consumer-wallet)): the person's key signs the presentation, not the credential.
 
 The credential is just as verifiable whether it came from a custodial cloud wallet or a mobile app. The trust mark on the issuer, the signature on the credential, and the revocation status are all identical.
 

@@ -26,7 +26,7 @@ Each link in the chain is a signed JWT. A verifier walks the chain from bottom t
 
 In the PDTF ecosystem:
 
-- **Trust Anchor**: the federation Trust Anchor is `https://propdata.org.uk`. It publishes its own entity statement at `https://propdata.org.uk/.well-known/openid-federation` and signs subordinate statements for authorised adapters. In Phase 1 the platform operator runs it as an interim, project-led Trust Anchor; long-term governance is open for consultation ([Q6](/consultation/#q6-trust-anchor-governance)).
+- **Trust Anchor**: the federation Trust Anchor is `https://propdata.org.uk`. It publishes its own entity statement at `https://propdata.org.uk/.well-known/openid-federation` and signs subordinate statements for authorised adapters. In Phase 1 the platform operator runs it as an interim, project-led Trust Anchor; long-term governance is open for consultation ([Q-TRUST-ANCHOR](/consultation/#q-trust-anchor)).
 - **Subordinate entities**: Each adapter (e.g. the PDTF HMLR proxy, an EPC adapter) publishes its own entity statement and is referenced by a subordinate statement from the Trust Anchor.
 - **Trust Marks**: The Trust Anchor issues **Property Trust Marks** — signed tokens that declare what an entity is authorised to do.
 
@@ -78,7 +78,7 @@ Each Property Trust Mark contains:
 ### Current Property Trust Marks
 
 :::note[Provisional]
-The trust mark catalogue is stated in [04 §5](/specs/04-openid-federation/#5-trust-marks) and is provisional pending consultation [Q7](/consultation/#q7-trust-mark-granularity). Earlier per-category marks such as `title-data-provider` and `property-data-provider` are withdrawn.
+The trust mark catalogue is stated in [04 §5](/specs/04-openid-federation/#5-trust-marks) and is provisional pending consultation [Q-TRUST-MARKS](/consultation/#q-trust-marks). Earlier per-category marks such as `title-data-provider` and `property-data-provider` are withdrawn.
 :::
 
 | Trust Mark ID | Purpose |

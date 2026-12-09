@@ -5,11 +5,13 @@ description: "PDTF 2.0 conformance levels, test vectors, and interop protocols."
 
 # 15 Conformance Testing
 
-**Version:** 0.6 (Draft)
-**Date:** 8 December 2026
+**Version:** 0.7 (Draft)
+**Date:** 9 December 2026
 **Author:** Ed Molyneux
 
 **Parent:** [00 — Architecture Overview](/specs/00-architecture-overview/)
+
+**Changes in v0.7:** Consultation questions are cited by identifier (for example Q-CREDENTIAL-FORMAT) rather than by number.
 
 **Changes in v0.6:** §3 no longer names reference implementations in languages that do not exist; the reference libraries are TypeScript (13 §2).
 
@@ -36,8 +38,8 @@ To claim Level 1, an implementation MUST correctly process all Level 1 test vect
 - Status list resolution and entry checking for the mechanism stated in [14 §1](/specs/14-credential-revocation/): Bitstring Status List
 - OpenID Federation trust resolution and Trust Mark `delegation` authorisation checks
 
-:::caution[Provisional: consultation Q20]
-The securing and status mechanisms are provisional ([02 §2.4](/specs/02-vc-data-model/), consultation Q20), so the Level 1 vectors follow them. Issuers MUST issue `vc+jwt`; Data Integrity (`eddsa-jcs-2022`) MAY be added alongside ([02 §9.1](/specs/02-vc-data-model/)). The current reference libraries implement only Data Integrity, with Bitstring Status List. The suite carries vectors for both securing forms, tagged `representation: "vc+jwt"` or `representation: "data-integrity"`. Until `vc+jwt` vectors are published, an implementation MAY claim Level 1 against the Data Integrity vectors, provided it states which representation it was tested with. Once they are, a Level 1 claim requires the `vc+jwt` vectors.
+:::caution[Provisional: consultation Q-CREDENTIAL-FORMAT]
+The securing and status mechanisms are provisional ([02 §2.4](/specs/02-vc-data-model/), consultation Q-CREDENTIAL-FORMAT), so the Level 1 vectors follow them. Issuers MUST issue `vc+jwt`; Data Integrity (`eddsa-jcs-2022`) MAY be added alongside ([02 §9.1](/specs/02-vc-data-model/)). The current reference libraries implement only Data Integrity, with Bitstring Status List. The suite carries vectors for both securing forms, tagged `representation: "vc+jwt"` or `representation: "data-integrity"`. Until `vc+jwt` vectors are published, an implementation MAY claim Level 1 against the Data Integrity vectors, provided it states which representation it was tested with. Once they are, a Level 1 claim requires the `vc+jwt` vectors.
 :::
 
 ### Level 2: Entity State Assembly

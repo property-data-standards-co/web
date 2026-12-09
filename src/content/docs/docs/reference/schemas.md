@@ -61,7 +61,7 @@ Relationship keys such as `own-1` and `off-1` are abbreviated for readability; r
 `properties{}` stays an ID-keyed map for uniform addressing, but it holds exactly one Property: a transaction references one Property and one or more Titles.
 
 :::note[Provisional]
-The single-property, multi-title constraint is the working assumption in [01 §9.1 Q2](/specs/01-entity-graph/#91-for-implementer-discussion) (consultation [Q11](/consultation/#q11-single-property-multiple-titles)).
+The single-property, multi-title constraint is the working assumption in [01 §9.1 Q2](/specs/01-entity-graph/#91-for-implementer-discussion) (consultation [Q-MULTI-TITLE](/consultation/#q-multi-title)).
 :::
 
 The roster carries only what stays true of a party regardless of any relationship: DID, transaction-local id, and firm. Role and every relationship live on the credentials, so that revoking a credential removes what it asserts (see [01 — Entity Graph](/specs/01-entity-graph/)).

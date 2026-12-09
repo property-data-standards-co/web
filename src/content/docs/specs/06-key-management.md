@@ -4,11 +4,13 @@ description: "PDTF 2.0 specification document."
 ---
 
 
-**Version:** 0.7 (Draft)
-**Date:** 8 December 2026
+**Version:** 0.8 (Draft)
+**Date:** 9 December 2026
 **Author:** Ed Molyneux
 **Status:** Draft
 **Parent:** [00 — Architecture Overview](/specs/00-architecture-overview/)
+
+**Changes in v0.8:** Consultation questions are cited by identifier (for example Q-CREDENTIAL-FORMAT) rather than by number.
 
 **Changes in v0.7:** Vendor-neutral. The reference deployment's provider-specific detail (product names, CLI commands, project layout, costs) moves to `impl/`, and §4 states the requirements on a key management service, including non-exportable keys and an audit record of every signing call. §3.4 defers to 14 §4 on who signs a status list, including a provider signing for the DIDs it hosts.
 
@@ -98,7 +100,7 @@ All cryptographic keys in PDTF 2.0 use **Ed25519** — the Edwards-curve Digital
 ### 2.3 Cryptosuite: eddsa-jcs-2022
 
 :::note[Data Integrity: an optional addition]
-The securing mechanism is stated once, in [02 §2.4](/specs/02-vc-data-model/): an enveloping JOSE signature (`vc+jwt`), provisional pending consultation [Q20](/consultation/#q20-credential-format--securing-mechanism). Issuers MUST issue `vc+jwt`. This cryptosuite belongs to Data Integrity, which MAY be added alongside it ([02 §9.1](/specs/02-vc-data-model/)) and is the form the current reference libraries implement. Under `vc+jwt` the same Ed25519 keys sign the JWS with `alg: EdDSA`, and everything in this sub-spec about key custody, rotation and KMS applies unchanged.
+The securing mechanism is stated once, in [02 §2.4](/specs/02-vc-data-model/): an enveloping JOSE signature (`vc+jwt`), provisional pending consultation [Q-CREDENTIAL-FORMAT](/consultation/#q-credential-format). Issuers MUST issue `vc+jwt`. This cryptosuite belongs to Data Integrity, which MAY be added alongside it ([02 §9.1](/specs/02-vc-data-model/)) and is the form the current reference libraries implement. Under `vc+jwt` the same Ed25519 keys sign the JWS with `alg: EdDSA`, and everything in this sub-spec about key custody, rotation and KMS applies unchanged.
 :::
 
 In the Data Integrity representation, PDTF 2.0 uses the **`eddsa-jcs-2022`** cryptosuite as defined in the [W3C Data Integrity EdDSA Cryptosuites specification](https://www.w3.org/TR/vc-di-eddsa/).
@@ -165,7 +167,7 @@ Adapter keys are the workhorses of the system. Each trusted proxy adapter — HM
 
 User keys establish individual identity in the PDTF ecosystem. Each person (seller, buyer, conveyancer, estate agent) gets a key pair at onboarding, and their account provider publishes a DID document for them under its own domain, listing the key and naming the provider as `controller` ([03 §4.1](/specs/03-did-methods/)). That DID is their identity across all credentials, and it survives a change of key. Organisations onboarded by a provider are handled the same way, under an `orgs` path ([03 §4.2.1](/specs/03-did-methods/)).
 
-**Who issues a user's assertions.** Under the working assumption stated in [02 §3.2.1](/specs/02-vc-data-model/) (provisional, consultation Q4), the user is the issuer, under their hosted DID, and the platform signs with the user's KMS key when the user makes a statement. The same key is the holder key, and proves possession at presentation. The platform MUST sign under a user's key only in response to that user's action in an authenticated session, and SHOULD log each signing operation against the session that caused it.
+**Who issues a user's assertions.** Under the working assumption stated in [02 §3.2.1](/specs/02-vc-data-model/) (provisional, consultation Q-CONSUMER-WALLET), the user is the issuer, under their hosted DID, and the platform signs with the user's KMS key when the user makes a statement. The same key is the holder key, and proves possession at presentation. The platform MUST sign under a user's key only in response to that user's action in an authenticated session, and SHOULD log each signing operation against the session that caused it.
 
 **Current model: custodial.**
 The platform generates and holds user keys in its KMS. Users don't directly interact with their key material. This is a pragmatic choice — most property professionals don't have digital wallets, and the onboarding friction of self-sovereign keys would be a barrier to adoption.
@@ -1208,7 +1210,7 @@ PDTF relates to the framework as follows:
 - **Attribute assertions:** property-specific attributes (ownership, representation) remain PDTF credentials, bound to the same person as the identity credential by the mechanisms in [02 §15.3](/specs/02-vc-data-model/).
 - **Custodial wallets:** the custodial wallet in this section can hold PDTF credentials, but not GOV.UK Wallet credentials, which are bound to the person's device ([02 §15.3](/specs/02-vc-data-model/)).
 
-**Open question:** Which identity credentials and wallet providers will be supported at launch? This is tracked in §13 and in consultation [Q22](/consultation/#q22-other-credential-formats--multi-format-wallets).
+**Open question:** Which identity credentials and wallet providers will be supported at launch? This is tracked in §13 and in consultation [Q-OTHER-FORMATS](/consultation/#q-other-formats).
 
 ---
 
@@ -1427,7 +1429,7 @@ The KMS MUST record every signing call in an audit log that names the key versio
 |---|----------|---------|--------|
 | Q1 | Should user keys use HSM protection at higher cost, or is SOFTWARE acceptable? | Currently proposed: SOFTWARE for cost. HSM protection for every user key is a material cost at scale. | Leaning SOFTWARE |
 | Q2 | Which digital identity wallet providers will be supported for Phase 2? | The UK trust framework is statutory, and its holder-service rules apply from September 2026; GOV.UK Wallet's driving licence is due from 2027 (02 §15.2). No UK property-sector wallets exist yet. | Awaiting market |
-| Q3 | Should we support `did:web` for users (enabling in-place rotation) as an alternative to `did:key`? | Adopted as the default in v0.6, following the working assumption in 02 §3.2.1 (provisional, consultation Q4): hosted by the account provider, which already runs the infrastructure. `did:key` remains for self-custody. | Working assumption |
+| Q3 | Should we support `did:web` for users (enabling in-place rotation) as an alternative to `did:key`? | Adopted as the default in v0.6, following the working assumption in 02 §3.2.1 (provisional, consultation Q-CONSUMER-WALLET): hosted by the account provider, which already runs the infrastructure. `did:key` remains for self-custody. | Working assumption |
 | Q4 | What is the destruction grace period for user keys vs adapter/platform keys? | Proposed: 30 days for all. Could be longer for platform key. | 30 days proposed |
 | Q5 | ~~Should Status List signing keys be separate from adapter keys?~~ | **Resolved:** Same key. Status list VCs are signed with the same key used for credential issuance. No separate status list signing key is required. This aligns with W3C Bitstring Status List convention. | ✅ Same key |
 | Q6 | How do we handle adapter key rotation for credentials with long validity periods? | A Title credential might be valid for years. The old key must remain resolvable for the credential's lifetime. | Retain in DID doc |

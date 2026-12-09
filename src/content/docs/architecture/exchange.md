@@ -74,7 +74,7 @@ The PDTF MCP server exposes tools that map directly to the entity graph:
 
 - `get_credentials(id)`: Returns the traversed bundle of raw Verifiable Credentials for a given URN/DID based on the caller's authorised scope.
 - `get_state(id)`: Recomposes the full v3-style property pack or v4 entity map by traversing the graph and assembling the retrieved credentials.
-- `issue_credential(payload, type)`: Issues a new VC (e.g., vouching for data, uploading a document) recording the human operator's assertion. Under the current working assumption, it is issued under the operator's own DID, which the platform hosts and signs for as their account provider ([02 §3.2.1](/specs/02-vc-data-model/), consultation [Q4](/consultation/#q4-the-consumer-wallet-gap)).
+- `issue_credential(payload, type)`: Issues a new VC (e.g., vouching for data, uploading a document) recording the human operator's assertion. Under the current working assumption, it is issued under the operator's own DID, which the platform hosts and signs for as their account provider ([02 §3.2.1](/specs/02-vc-data-model/), consultation [Q-CONSUMER-WALLET](/consultation/#q-consumer-wallet)).
 - `verify_credential(vc)`: Cryptographically verifies a VC against its signature and OpenID Federation Trust Marks.
 
 ### Agentic Access Control

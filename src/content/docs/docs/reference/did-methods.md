@@ -286,7 +286,7 @@ On verification failure, resolvers should bypass cache and re-fetch once.
 | Question | Answer |
 |---|---|
 | Can a person use `did:web`? | Yes, and by default they do: a `did:web` their account provider hosts. A person holding their own key may use `did:key`. |
-| Who signs a person's assertions? | The person is the issuer, under their own DID. Where the account provider hosts it, the provider signs with the key it holds for the person, and the DID document says so. This is provisional ([02 §3.2.1](/specs/02-vc-data-model/#321-issuer-of-a-persons-assertion), consultation [Q4](/consultation/#q4-the-consumer-wallet-gap)). |
+| Who signs a person's assertions? | The person is the issuer, under their own DID. Where the account provider hosts it, the provider signs with the key it holds for the person, and the DID document says so. This is provisional ([02 §3.2.1](/specs/02-vc-data-model/#321-issuer-of-a-persons-assertion), consultation [Q-CONSUMER-WALLET](/consultation/#q-consumer-wallet)). |
 | Can an organisation use `did:key`? | No. A provider-managed organisation has a `did:web` under the provider's domain. |
 | Can an organisation use `did:web`? | Yes, when self-hosting and direct control are desired. |
 | Why do transactions use `did:web`? | They need discoverable API and MCP endpoints. |

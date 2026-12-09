@@ -134,7 +134,7 @@ Present when the entity issues credentials via [OID4VCI](/docs/concepts/oid4vc/)
 }
 ```
 
-`jwt_vc_json-ld` is the OID4VCI format for a JSON-LD credential secured as a JWT, the spec's provisional securing mechanism ([02 §2.4](/specs/02-vc-data-model/#24-credential-format--securing-mechanism), consultation [Q20](/consultation/#q20-credential-format--securing-mechanism)). The optional Data Integrity addition, which the current libraries implement, uses `ldp_vc` with the same `credential_definition`.
+`jwt_vc_json-ld` is the OID4VCI format for a JSON-LD credential secured as a JWT, the spec's provisional securing mechanism ([02 §2.4](/specs/02-vc-data-model/#24-credential-format--securing-mechanism), consultation [Q-CREDENTIAL-FORMAT](/consultation/#q-credential-format)). The optional Data Integrity addition, which the current libraries implement, uses `ldp_vc` with the same `credential_definition`.
 
 ### `openid_relying_party`
 
@@ -214,7 +214,7 @@ Trust marks have short lifetimes (days, not years) and are re-issued before expi
 ### Trust mark types
 
 :::note[Provisional]
-The trust mark catalogue is stated in [04 §5](/specs/04-openid-federation/#5-trust-marks) and is provisional pending consultation [Q7](/consultation/#q7-trust-mark-granularity). Authority over data categories is expressed by `delegation.authorised_paths` inside `pdtf-verified-issuer`, not by a mark per category.
+The trust mark catalogue is stated in [04 §5](/specs/04-openid-federation/#5-trust-marks) and is provisional pending consultation [Q-TRUST-MARKS](/consultation/#q-trust-marks). Authority over data categories is expressed by `delegation.authorised_paths` inside `pdtf-verified-issuer`, not by a mark per category.
 :::
 
 | ID | Slug | Purpose |

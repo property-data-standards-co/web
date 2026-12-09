@@ -4,11 +4,13 @@ description: "PDTF 2.0 specification document."
 ---
 
 
-**Version:** 0.7 (Draft)
-**Date:** 8 December 2026
+**Version:** 0.8 (Draft)
+**Date:** 9 December 2026
 **Author:** Ed Molyneux
 **Status:** Draft
 **Parent:** [00 — Architecture Overview](/specs/00-architecture-overview/)
+
+**Changes in v0.8:** Consultation questions are cited by identifier (for example Q-CREDENTIAL-FORMAT) rather than by number.
 
 **Changes in v0.7:** §4 states once who signs a status list: the issuing DID with a current key, or for a hosted DID the provider that is its `controller`. §13 and Q6 defer to it.
 
@@ -68,7 +70,7 @@ Credential revocation is the mechanism by which an issuer declares that a creden
 
 This is not optional. Credentials without revocation support MUST be rejected by conformant verifiers.
 
-**D18 and §1.1 are the single statement of PDTF's status mechanism.** 00 §7.3, 02 §2.1 and §8, 07 §3 and the documentation site defer to them. The mechanism follows the securing mechanism ([02 §2.4](/specs/02-vc-data-model/), consultation [Q20](/consultation/#q20-credential-format--securing-mechanism)), so it is provisional for the same reason.
+**D18 and §1.1 are the single statement of PDTF's status mechanism.** 00 §7.3, 02 §2.1 and §8, 07 §3 and the documentation site defer to them. The mechanism follows the securing mechanism ([02 §2.4](/specs/02-vc-data-model/), consultation [Q-CREDENTIAL-FORMAT](/consultation/#q-credential-format)), so it is provisional for the same reason.
 
 ### 1.1 Status of credentials in other formats
 
@@ -1310,7 +1312,7 @@ PDTF v1/v3 does not have credential revocation (claims are asserted through OIDC
 
 | ID | Decision | Rationale | Date |
 |----|----------|-----------|------|
-| D18 | Status list mandatory for all issuers: W3C Bitstring Status List. Provisional, following consultation Q20. Other formats are checked by their own mechanism (§1.1) | Standards-based, privacy-preserving, cacheable, simple infrastructure requirement | 2026-03-24 (revised Nov 2026, Dec 2026) |
+| D18 | Status list mandatory for all issuers: W3C Bitstring Status List. Provisional, following consultation Q-CREDENTIAL-FORMAT. Other formats are checked by their own mechanism (§1.1) | Standards-based, privacy-preserving, cacheable, simple infrastructure requirement | 2026-03-24 (revised Nov 2026, Dec 2026) |
 | D18.1 | Minimum 16KB (131,072 bit) status lists | W3C recommendation for herd privacy; storage cost negligible | 2026-03-24 |
 | D18.2 | Fail-closed for relationship credentials (SellerCapacity, Offer, Gift, Representation, TransactionRole, PropertyTitleLink) | Risk of accepting revoked credentials in property transactions too high | 2026-03-24 |
 | D18.3 | Indices never reused | Prevents confusion and replay attacks | 2026-03-24 |

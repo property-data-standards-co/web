@@ -51,9 +51,12 @@ spec change reaches the site only through a PR here that refreshes
 ## Consultation
 
 `src/content/docs/consultation/index.md` sets out the open architectural
-questions, each with options, a recommendation and the question asked. Q1 and
-Q2 record the specification's design basis and are not open questions; none of
-the others is settled. Each links to the working assumption stated in the sub-spec that owns
+questions, each with options, a recommendation and the question asked. It opens
+with the design basis (Verifiable Credentials, and the entity graph), which is
+not offered for consultation. Each open question has an identifier naming its
+subject, such as `Q-CREDENTIAL-FORMAT`, with an explicit anchor of the same name
+in lower case; questions are never numbered. None of the open questions is
+settled. Each links to the working assumption stated in the sub-spec that owns
 it. If a question's status changes, change the owning spec first and this page to
 match.
 

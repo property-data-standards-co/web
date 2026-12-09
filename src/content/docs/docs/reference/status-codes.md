@@ -10,7 +10,7 @@ Every credential issued within the PDTF 2.0 ecosystem MUST carry a revocation re
 The reference is a W3C Bitstring Status List `credentialStatus` entry, pointing to a status list credential signed by the issuer. This is the spec's provisional mechanism, and the one the current libraries implement.
 
 :::note[Provisional]
-The status mechanism is stated in [14 §1–2](/specs/14-credential-revocation/#2-w3c-bitstring-status-list) (consultation [Q20](/consultation/#q20-credential-format--securing-mechanism)). Credentials in other formats, such as SD-JWT VC or mdoc, carry their own format's status mechanism and are checked natively ([14 §1.1](/specs/14-credential-revocation/#11-status-of-credentials-in-other-formats)).
+The status mechanism is stated in [14 §1–2](/specs/14-credential-revocation/#2-w3c-bitstring-status-list) (consultation [Q-CREDENTIAL-FORMAT](/consultation/#q-credential-format)). Credentials in other formats, such as SD-JWT VC or mdoc, carry their own format's status mechanism and are checked natively ([14 §1.1](/specs/14-credential-revocation/#11-status-of-credentials-in-other-formats)).
 :::
 
 This reference covers:

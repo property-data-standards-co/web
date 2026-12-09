@@ -8,7 +8,7 @@ import { Tabs, TabItem } from '@astrojs/starlight/components';
 Every PDTF credential must carry a revocation reference that points to a status list signed by its issuer. Revocation checking is how a verifier learns that a previously valid credential is now stale, withdrawn, or superseded.
 
 :::note[Provisional]
-The spec's provisional status mechanism is the W3C Bitstring Status List (`credentialStatus`, `BitstringStatusListEntry`), which the current libraries implement and this page shows: see [14 §1–2](/specs/14-credential-revocation/#2-w3c-bitstring-status-list) (consultation [Q20](/consultation/#q20-credential-format--securing-mechanism)). The status list credentials on this page carry a Data Integrity proof; under `vc+jwt` they are secured as a JWS instead, and the bitstring check is the same.
+The spec's provisional status mechanism is the W3C Bitstring Status List (`credentialStatus`, `BitstringStatusListEntry`), which the current libraries implement and this page shows: see [14 §1–2](/specs/14-credential-revocation/#2-w3c-bitstring-status-list) (consultation [Q-CREDENTIAL-FORMAT](/consultation/#q-credential-format)). The status list credentials on this page carry a Data Integrity proof; under `vc+jwt` they are secured as a JWS instead, and the bitstring check is the same.
 :::
 
 In `@pdtf/core`, the low-level tools are `checkStatus`, `createStatusList`, `encodeStatusList`, `decodeStatusList`, and `getBit`.

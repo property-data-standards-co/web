@@ -4,9 +4,11 @@ description: "PDTF 2.0 specification document."
 ---
 
 
-**Version:** 0.9 (Draft)
+**Version:** 0.10 (Draft)
 **Date:** 9 December 2026
 **Author:** Ed Molyneux
+
+**Changes in v0.10:** Consultation questions are cited by identifier (for example Q-CREDENTIAL-FORMAT) rather than by number.
 
 **Changes in v0.9:** New §1.1 states the specification's scope once: jurisdiction (England and Wales), transactions (residential sale and purchase), what outlives a transaction, property and tenure, data, credential types, and the absence of a catch-all type. It is the specification's own scope, not a decision on a framework's. §7.5's custodial wallet no longer names a key service.
 
@@ -22,7 +24,7 @@ description: "PDTF 2.0 specification document."
 
 **Changes in v0.3:** §4.7 and Q8.3 add the `IdentityBindingCredential`, an account provider's assertion binding a Person's DID to an identity credential in another format ([02 §3.9](/specs/02-vc-data-model/)).
 
-**Changes in v0.2:** The credential format's working assumption moves to the W3C VC Data Model 2.0 in compacted JSON-LD, secured as `vc+jwt`, with Bitstring Status List for revocation (§4.4, §7.3; consultation Q20). New §4.6 on semantic grounding and schema neutrality (consultation Q21) and §4.7 on credentials in other formats and general-purpose wallets (consultation Q22). The presentation example uses DCQL. Three open questions added (§14.2, Q8.1–Q8.3).
+**Changes in v0.2:** The credential format's working assumption moves to the W3C VC Data Model 2.0 in compacted JSON-LD, secured as `vc+jwt`, with Bitstring Status List for revocation (§4.4, §7.3; consultation Q-CREDENTIAL-FORMAT). New §4.6 on semantic grounding and schema neutrality (consultation Q-GROUNDING) and §4.7 on credentials in other formats and general-purpose wallets (consultation Q-OTHER-FORMATS). The presentation example uses DCQL. Three open questions added (§14.2, Q8.1–Q8.3).
 
 ---
 
@@ -48,7 +50,7 @@ This section states what this specification covers. It is the scope of the speci
 
 **Property and tenure.** Residential property held as freehold, leasehold or a commonhold unit, on registered or unregistered land. A property with no UPRN yet, such as a new build, and a title that is not yet registered are recognised, and how their identifiers evolve, and who mints an identifier for unregistered land, are questions for implementers ([01 §9.1](/specs/01-entity-graph/), items 5 and 7). Commercial property is not modelled. Social housing and shared ownership are not modelled as such: a sale of either is a sale like any other, and their particular terms have no dedicated fields.
 
-**Data.** Whatever the PDTF schema carries: the fields of the v3 schema, about 4,000 paths covering the property information forms, searches, title, and identity and verification results, decomposed into entities ([01 §2.3](/specs/01-entity-graph/)). Credentials built to other grounded schemas are admissible as well ([02 §15.1](/specs/02-vc-data-model/); provisional, consultation Q21), so the set of fields is not closed. There is no separate list of data categories in or out of scope.
+**Data.** Whatever the PDTF schema carries: the fields of the v3 schema, about 4,000 paths covering the property information forms, searches, title, and identity and verification results, decomposed into entities ([01 §2.3](/specs/01-entity-graph/)). Credentials built to other grounded schemas are admissible as well ([02 §15.1](/specs/02-vc-data-model/); provisional, consultation Q-GROUNDING), so the set of fields is not closed. There is no separate list of data categories in or out of scope.
 
 **Credential types.** Ten named types, flat: one for each data entity (Property, Title, Transaction), one for each relationship (SellerCapacity, Offer, Gift, Representation, TransactionRole, PropertyTitleLink), and the IdentityBindingCredential ([02 §3](/specs/02-vc-data-model/)). Types do not nest or inherit, and there are no types per category of data: an EPC is a PropertyCredential ([02 §3.2](/specs/02-vc-data-model/), D4). Status list credentials are infrastructure, not a PDTF type. Person and Organisation have no credential type of their own; they are identified by DIDs.
 
@@ -82,7 +84,7 @@ The key shift is not "OIDC → DIDs" but **"platform-bound claims → portable c
 
 | Entity | Identifier | Schema | Description |
 |--------|-----------|--------|-------------|
-| **Transaction** | `did:web` | `v4/Transaction.json` | The intent to sell. Metadata, status, dates, and financial context (`saleContext`). References one Property and one or more Titles. One Property per Transaction is a provisional working assumption ([01 §9.1 Q2](/specs/01-entity-graph/), consultation [Q11](/consultation/#q11-single-property-multiple-titles)). DID document hosts service endpoints. |
+| **Transaction** | `did:web` | `v4/Transaction.json` | The intent to sell. Metadata, status, dates, and financial context (`saleContext`). References one Property and one or more Titles. One Property per Transaction is a provisional working assumption ([01 §9.1 Q2](/specs/01-entity-graph/), consultation [Q-MULTI-TITLE](/consultation/#q-multi-title)). DID document hosts service endpoints. |
 | **Property** | `urn:pdtf:uprn:{uprn}` | `v4/Property.json` | The physical land and buildings. Physical facts, construction, energy, environmental. Governed by the "logbook test" — only facts that survive the transaction belong here. |
 | **Title** | `urn:pdtf:titleNumber:{number}` | `v4/Title.json` | The legal right. Legal boundary, registered owner, tenure, charges. |
 | **Person** | `did:web` (provider-hosted) or `did:key` | `v4/Person.json` | A natural person (seller, buyer). |
@@ -128,7 +130,7 @@ How a scoped, time-limited consent should sit on top of this for finer-grained a
 
 The relationship is **Transaction-centric**, not Property → Title → Transaction. This matters because:
 - **Unregistered titles** exist — no title number, so no `urn:pdtf:titleNumber:*`. We need an identifier method for titles which are currently unregistered but for which title evidence is being gathered.
-- A transaction may involve **multiple titles** (e.g. a house and its garage on separate titles), but always one property (01 §9.1 Q2; provisional, consultation Q11).
+- A transaction may involve **multiple titles** (e.g. a house and its garage on separate titles), but always one property (01 §9.1 Q2; provisional, consultation Q-MULTI-TITLE).
 - Property and Title are related **many-to-many** outside any sale. A flat's UPRN sits on its lease and on the block freehold, and the block freehold covers every flat. The standing **PropertyTitleLink** credential carries each pairing; HMLR issues it for registered titles, and the seller's conveyancer issues it for unregistered land (01 D34). It references no Transaction. `titlesToBeSold` selects the titles being sold from the linked titles.
 - The DID-based relationship model handles this naturally — a Transaction DID document references its associated Property and Title identifiers.
 
@@ -298,11 +300,11 @@ State assembly uses MERGE semantics. A **dependency pruning pass** then strips `
 
 ### 4.4 Credential Format & Securing Mechanism
 
-:::caution[Provisional: consultation Q20]
+:::caution[Provisional: consultation Q-CREDENTIAL-FORMAT]
 The credential format and securing mechanism are stated once, in [02 §2.4](/specs/02-vc-data-model/). This section summarises them and does not restate the decision.
 :::
 
-PDTF's working choice for its own credentials is the **W3C VC Data Model 2.0 in compacted JSON-LD**, secured by an **enveloping JOSE signature** (`vc+jwt`, VC-JOSE-COSE), which every issuer MUST produce; an embedded **Data Integrity** proof MAY be added alongside it. Revocation uses the **W3C Bitstring Status List** ([14 §1](/specs/14-credential-revocation/)). The choice is provisional pending consultation [Q20](/consultation/#q20-credential-format--securing-mechanism).
+PDTF's working choice for its own credentials is the **W3C VC Data Model 2.0 in compacted JSON-LD**, secured by an **enveloping JOSE signature** (`vc+jwt`, VC-JOSE-COSE), which every issuer MUST produce; an embedded **Data Integrity** proof MAY be added alongside it. Revocation uses the **W3C Bitstring Status List** ([14 §1](/specs/14-credential-revocation/)). The choice is provisional pending consultation [Q-CREDENTIAL-FORMAT](/consultation/#q-credential-format).
 
 The JSON-LD data model is chosen for semantic grounding: the `@context` carries each field's meaning inside the signed credential, which is what lets claims built to different schemas interoperate (§4.6). The previous working assumption, SD-JWT VC, has no equivalent. Data minimisation comes from fine-grained credentials rather than per-field selective disclosure. Credentials in other formats, including mdoc and SD-JWT VC, are verified natively as first-class credentials (§4.7).
 
@@ -368,7 +370,7 @@ The `format` value for the PDTF credential is illustrative until the profile not
 
 ### 4.6 Semantic Grounding and Schema Neutrality
 
-:::caution[Provisional: consultation Q21]
+:::caution[Provisional: consultation Q-GROUNDING]
 Stated in [01 §2.4](/specs/01-entity-graph/) and [02 §10, §15.1](/specs/02-vc-data-model/). This section summarises them.
 :::
 
@@ -378,7 +380,7 @@ Grounding is what makes PDTF **schema-neutral**. PDTF proposes its v4 entity sch
 
 ### 4.7 Other Credential Formats and General-Purpose Wallets
 
-:::caution[Provisional: consultation Q22]
+:::caution[Provisional: consultation Q-OTHER-FORMATS]
 Stated in [02 §15.2–15.3](/specs/02-vc-data-model/). This section summarises it.
 :::
 
@@ -396,7 +398,7 @@ DIDs serve as identifiers for organisations, persons, and transactions within th
 
 | Entity             | DID Method           | Example                                           | Resolution                                                                                     |
 |--------------------|----------------------|---------------------------------------------------|------------------------------------------------------------------------------------------------|
-| Persons            | `did:web` or `did:key` | `did:web:platform.example.com:people:4f7a2c91` or `did:key:z6Mkh...abc` | `did:web` hosted by the person's account provider, which holds the key (the default); `did:key`, self-resolving, for a person holding their own key. Working assumption in [02 §3.2.1](/specs/02-vc-data-model/), provisional, consultation Q4 |
+| Persons            | `did:web` or `did:key` | `did:web:platform.example.com:people:4f7a2c91` or `did:key:z6Mkh...abc` | `did:web` hosted by the person's account provider, which holds the key (the default); `did:key`, self-resolving, for a person holding their own key. Working assumption in [02 §3.2.1](/specs/02-vc-data-model/), provisional, consultation Q-CONSUMER-WALLET |
 | Organisations      | `did:web`            | `did:web:platform.example.com:orgs:a81f03b7` or `did:web:smithandjones.co.uk` | Under the account provider's domain when it manages the firm (the default, [03 D35](/specs/03-did-methods/)); at the firm's own domain when self-hosting identity |
 | Transactions       | `did:web`            | `did:web:platform.example.com:transactions:abc123`         | Hosted DID document at `https://platform.example.com/transactions/abc123/did.json`                      |
 | Trusted Adapters   | `did:web`            | `did:web:adapters.propdata.org.uk:hmlr`           | Hosted DID document with service endpoints for VC requests + federation entity configuration   |
@@ -440,7 +442,7 @@ To access restricted or confidential VCs (or the pre-composed state derived from
 3. **Revocation check** — the presented credential must not be revoked (status list check, [14 §1](/specs/14-credential-revocation/))
 4. **termsOfUse filtering** — the system returns only VCs whose `termsOfUse` policy permits access for the requester's role
 
-Only `public` VCs require no authentication: EPCs, flood risk zones and council tax bands, for example. Title register extracts and local authority searches are `transactionParticipants`, because the register names the proprietors. The classification vocabulary and its examples are stated in [02 §7.2–7.3](/specs/02-vc-data-model/) (provisional, consultation Q17).
+Only `public` VCs require no authentication: EPCs, flood risk zones and council tax bands, for example. Title register extracts and local authority searches are `transactionParticipants`, because the register names the proprietors. The classification vocabulary and its examples are stated in [02 §7.2–7.3](/specs/02-vc-data-model/) (provisional, consultation Q-ACCESS-CONTROL).
 
 ---
 
@@ -530,8 +532,8 @@ Trust marks are the PDTF-specific mechanism for expressing what an entity is aut
 
 Each trust mark is a signed JWT issued by the trust anchor (or a delegated trust mark issuer), asserting that an entity meets the requirements for a specific role.
 
-:::note[Catalogue: provisional, consultation Q7]
-The trust mark catalogue is stated once, in [04 §5](/specs/04-openid-federation/): `pdtf-verified-issuer`, `account-provider` and `regulated-conveyancer`. It is provisional pending consultation [Q7](/consultation/#q7-trust-mark-granularity). Data-category authority, such as title data or EPC data, is not a separate trust mark. It is the `delegation.authorised_paths` inside a `pdtf-verified-issuer` mark.
+:::note[Catalogue: provisional, consultation Q-TRUST-MARKS]
+The trust mark catalogue is stated once, in [04 §5](/specs/04-openid-federation/): `pdtf-verified-issuer`, `account-provider` and `regulated-conveyancer`. It is provisional pending consultation [Q-TRUST-MARKS](/consultation/#q-trust-marks). Data-category authority, such as title data or EPC data, is not a separate trust mark. It is the `delegation.authorised_paths` inside a `pdtf-verified-issuer` mark.
 :::
 
 **Trust mark structure** (see [04 §5.1](/specs/04-openid-federation/)):
@@ -606,7 +608,7 @@ EBSI's Root-TAO/TAO hierarchy is conceptually elegant — trust chains are VCs a
 ### 6.5 Three-Phase Evolution
 
 **Phase 1 (now): The Platform as Federation Trust Anchor**
-- The platform operator runs the interim Trust Anchor at `https://propdata.org.uk` ([04 §3](/specs/04-openid-federation/); who operates it is held open by consultation [Q6](/consultation/#q6-trust-anchor-governance))
+- The platform operator runs the interim Trust Anchor at `https://propdata.org.uk` ([04 §3](/specs/04-openid-federation/); who operates it is held open by consultation [Q-TRUST-ANCHOR](/consultation/#q-trust-anchor))
 - Existing collectors become OID4VCI credential issuers (adapters) as leaf entities
 - Each adapter holds trust marks issued by the trust anchor
 - Federation metadata is served from the Trust Anchor's `.well-known/openid-federation` and federation endpoints
@@ -719,7 +721,7 @@ To solve this while retaining cryptographic provenance, PDTF platforms use a **C
 1. **Onboarding & IDV:** The platform performs AML/ID checks and issues an Identity VC for the user.
 2. **Key Provisioning:** The platform generates a unique key pair for that specific user, held in a managed, HSM-backed key service ([06 §4](/specs/06-key-management/)).
 3. **Session Binding:** When the user logs into the web portal, their session is securely bound to that cloud wallet key.
-4. **Seamless Issuance:** As the user fills out forms, the platform issues each assertion as a credential under the user's own DID, a `did:web` it hosts, signing with the user's KMS key. The DID document names the platform as `controller`, so the custody is on the record. The working assumption is stated in [02 §3.2.1](/specs/02-vc-data-model/); it is provisional, consultation Q4.
+4. **Seamless Issuance:** As the user fills out forms, the platform issues each assertion as a credential under the user's own DID, a `did:web` it hosts, signing with the user's KMS key. The DID document names the platform as `controller`, so the custody is on the record. The working assumption is stated in [02 §3.2.1](/specs/02-vc-data-model/); it is provisional, consultation Q-CONSUMER-WALLET.
 5. **Presentation:** The platform uses the user's KMS key to sign the presentation (`vp+jwt`). It delivers the assertions plus the Identity VC to the verifier (e.g. the buyer's conveyancer) through OID4VP.
 
 To the verifier, this looks exactly like a standard OpenID presentation from a personal digital wallet. They receive a credential signed under the person's DID, a DID document showing that an accredited account provider holds the key, and proof that the same key controls the presentation. To the user, it feels like a normal web application.
@@ -782,7 +784,7 @@ Each adapter is an **OID4VCI credential issuer** and an **OpenID Federation leaf
 
 ### 9.2 Initial Adapters (from existing collectors)
 
-Every adapter holds the `pdtf-verified-issuer` trust mark ([04 §5](/specs/04-openid-federation/); catalogue provisional, consultation Q7). What differs between adapters is the `delegation.authorised_paths` inside it.
+Every adapter holds the `pdtf-verified-issuer` trust mark ([04 §5](/specs/04-openid-federation/); catalogue provisional, consultation Q-TRUST-MARKS). What differs between adapters is the `delegation.authorised_paths` inside it.
 
 | Adapter | Source API | Credential Types | Authorised paths (`delegation`) | Priority |
 |---------|-----------|-----------------|------------|----------|
@@ -1006,7 +1008,7 @@ When a participant is removed or a credential is revoked:
 
 #### Confidentiality Tiers
 
-Not all VCs need encryption. The encryption model follows the `termsOfUse` confidentiality levels defined in [02 §7.2–7.3](/specs/02-vc-data-model/), which are provisional (consultation Q17, Q19):
+Not all VCs need encryption. The encryption model follows the `termsOfUse` confidentiality levels defined in [02 §7.2–7.3](/specs/02-vc-data-model/), which are provisional (consultation Q-ACCESS-CONTROL, Q-FILE-ACCESS):
 
 | Confidentiality | Encryption | Rationale |
 |----------------|------------|-----------|
@@ -1125,11 +1127,11 @@ All architectural decisions made through v0.4 of this document are baked into th
 
 | # | Question | Spec Ref | Decision | Date |
 |---|----------|----------|----------|------|
-| Q2.1 | Multi-property transactions: how do overlays, form mappings, and v3 `propertyPack` (singular) handle multiple properties? | 01 §9.1 Q2, 07 §12.1 | Working assumption: one Property, one or more Titles per Transaction (01 §9.1 Q2). Held open by consultation Q11. | |
+| Q2.1 | Multi-property transactions: how do overlays, form mappings, and v3 `propertyPack` (singular) handle multiple properties? | 01 §9.1 Q2, 07 §12.1 | Working assumption: one Property, one or more Titles per Transaction (01 §9.1 Q2). Held open by consultation Q-MULTI-TITLE. | |
 
-| Q8.1 | Credential format and securing mechanism | 02 §2.4, §13.4 | **Revised Dec 2026.** Working assumption: W3C VCDM 2.0 in compacted JSON-LD, issuers MUST issue `vc+jwt`, Data Integrity MAY be added alongside, Bitstring Status List. Open: whether Data Integrity stays permitted, and whether PDTF also defines an SD-JWT VC form of person-centric credentials. Consultation Q20. | Dec 2026 |
-| Q8.2 | Schema neutrality: may claims built to other grounded property-data schemas be accepted and composed? | 01 §2.4, 02 §10, §15.1, 07 §3.5 | Working assumption: yes, on the conditions in 02 §15.1. Open: authorisation over terms rather than paths (04 §13 Q6), and the harmonisation route for provisional terms. Consultation Q21. | Dec 2026 |
-| Q8.3 | Other credential formats and multi-format presentation | 02 §3.9, §15.2–15.3 | Working assumption: verified natively as first-class; bound to one holder by presentation and attribute matching, and by an account provider's `IdentityBindingCredential` recording a check it procured. Open: whether relying parties may rely on a binding for their own obligations, recognition of external trust frameworks (04 §13 Q7), and cryptographic binding across formats. Consultation Q22. | Dec 2026 |
+| Q8.1 | Credential format and securing mechanism | 02 §2.4, §13.4 | **Revised Dec 2026.** Working assumption: W3C VCDM 2.0 in compacted JSON-LD, issuers MUST issue `vc+jwt`, Data Integrity MAY be added alongside, Bitstring Status List. Open: whether Data Integrity stays permitted, and whether PDTF also defines an SD-JWT VC form of person-centric credentials. Consultation Q-CREDENTIAL-FORMAT. | Dec 2026 |
+| Q8.2 | Schema neutrality: may claims built to other grounded property-data schemas be accepted and composed? | 01 §2.4, 02 §10, §15.1, 07 §3.5 | Working assumption: yes, on the conditions in 02 §15.1. Open: authorisation over terms rather than paths (04 §13 Q6), and the harmonisation route for provisional terms. Consultation Q-GROUNDING. | Dec 2026 |
+| Q8.3 | Other credential formats and multi-format presentation | 02 §3.9, §15.2–15.3 | Working assumption: verified natively as first-class; bound to one holder by presentation and attribute matching, and by an account provider's `IdentityBindingCredential` recording a check it procured. Open: whether relying parties may rely on a binding for their own obligations, recognition of external trust frameworks (04 §13 Q7), and cryptographic binding across formats. Consultation Q-OTHER-FORMATS. | Dec 2026 |
 
 ### 14.2.1 Theme 7: Entity Model Boundaries
 

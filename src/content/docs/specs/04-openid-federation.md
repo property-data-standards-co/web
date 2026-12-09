@@ -4,11 +4,13 @@ description: "PDTF 2.0 specification document."
 ---
 
 
-**Version:** 0.6 (Draft)
-**Date:** 8 December 2026
+**Version:** 0.7 (Draft)
+**Date:** 9 December 2026
 **Author:** Ed Molyneux
 **Status:** Draft
 **Parent:** [00 — Architecture Overview](/specs/00-architecture-overview/)
+
+**Changes in v0.7:** Consultation questions are cited by identifier (for example Q-CREDENTIAL-FORMAT) rather than by number.
 
 **Changes in v0.6:** A `trusted_proxy` credential's evidence MUST include an `ElectronicRecord` for the source call (§8.2).
 
@@ -111,7 +113,7 @@ The PDTF Trust Anchor is operated at:
 | Trust Mark issuance | `https://propdata.org.uk/federation/trust_mark` |
 | Trust Mark status | `https://propdata.org.uk/federation/trust_mark_status` |
 
-**Operator and hostname.** In Phase 1 the Trust Anchor is operated by the platform operator as an interim, project-led Trust Anchor (§10.1). Who operates it in the long term is held open by consultation [Q6](/consultation/#q6-trust-anchor-governance). `https://propdata.org.uk` is the single hostname used throughout the specification and documentation for the Trust Anchor and for trust mark identifiers. If operation passes to a consortium or regulator, the entity identifier changes with it, and verifiers re-pin the new Trust Anchor key (§12.1). Earlier drafts also used `trust.pdtf.org`. That name is retired.
+**Operator and hostname.** In Phase 1 the Trust Anchor is operated by the platform operator as an interim, project-led Trust Anchor (§10.1). Who operates it in the long term is held open by consultation [Q-TRUST-ANCHOR](/consultation/#q-trust-anchor). `https://propdata.org.uk` is the single hostname used throughout the specification and documentation for the Trust Anchor and for trust mark identifiers. If operation passes to a consortium or regulator, the entity identifier changes with it, and verifiers re-pin the new Trust Anchor key (§12.1). Earlier drafts also used `trust.pdtf.org`. That name is retired.
 
 ### 3.1 Entity Configuration
 
@@ -241,8 +243,8 @@ The `jwks` in the subordinate statement pins the keys the Trust Anchor has witne
 
 A **Trust Mark** is a signed JWT asserting that a subject entity meets a named policy.
 
-:::caution[Catalogue: provisional, consultation Q7]
-The table below is the single PDTF trust mark catalogue. 00 §6.2 and the documentation site defer to it. It is provisional pending consultation [Q7](/consultation/#q7-trust-mark-granularity), which asks how granular trust must be. The working assumption is that authority over data categories is expressed by `delegation.authorised_paths` (§6) inside one `pdtf-verified-issuer` mark, not by a mark per category. Earlier drafts listed per-category marks such as `title-data-provider`, `property-data-provider`, `search-provider`, `energy-data-provider` and `environmental-data-provider`. Those marks are withdrawn.
+:::caution[Catalogue: provisional, consultation Q-TRUST-MARKS]
+The table below is the single PDTF trust mark catalogue. 00 §6.2 and the documentation site defer to it. It is provisional pending consultation [Q-TRUST-MARKS](/consultation/#q-trust-marks), which asks how granular trust must be. The working assumption is that authority over data categories is expressed by `delegation.authorised_paths` (§6) inside one `pdtf-verified-issuer` mark, not by a mark per category. Earlier drafts listed per-category marks such as `title-data-provider`, `property-data-provider`, `search-provider`, `energy-data-provider` and `environmental-data-provider`. Those marks are withdrawn.
 :::
 
 PDTF defines the following trust marks:
@@ -552,7 +554,7 @@ Reference implementations SHOULD ship with a bundled snapshot of the Trust Ancho
 
 ### 10.1 Phase 1
 
-The Trust Anchor is operated by the platform operator, as the interim, project-led arrangement ([00 §6.5](/specs/00-architecture-overview/)). Long-term governance is held open by consultation [Q6](/consultation/#q6-trust-anchor-governance).
+The Trust Anchor is operated by the platform operator, as the interim, project-led arrangement ([00 §6.5](/specs/00-architecture-overview/)). Long-term governance is held open by consultation [Q-TRUST-ANCHOR](/consultation/#q-trust-anchor).
 
 | Role | Responsibility | Phase 1 Holder |
 |------|---------------|----------------|
@@ -655,8 +657,8 @@ The federation endpoints are public. They reveal which organisations participate
 | Q3 | How should "multi-path" credentials be handled when some paths are covered and some are not? | Leaning: ALL paths must be covered |
 | Q4 | Separate Trust Anchor for test/staging, or a `test` marker on trust marks? | Open |
 | Q5 | Should the federation publish a separate `proxy_for` trust mark for proxies of non-root data? | Open |
-| Q6 | When a credential is built to another grounded schema ([02 §15.1](/specs/02-vc-data-model/)), `authorised_paths` is applied to the PDTF paths its fields translate to ([07 §3.5](/specs/07-state-assembly/)). Should Trust Marks instead, or also, authorise grounded terms, so that authorisation does not depend on a translation to PDTF paths? | Open (consultation Q21) |
-| Q7 | How does a verifier establish trust in issuers of credentials in other formats that sit outside this federation, such as a mobile driving licence issued under an ISO/IEC 18013-5 trust list ([02 §15.2](/specs/02-vc-data-model/))? Does the Trust Anchor publish which external trust frameworks it recognises, and for which purposes? | Open (consultation Q22) |
+| Q6 | When a credential is built to another grounded schema ([02 §15.1](/specs/02-vc-data-model/)), `authorised_paths` is applied to the PDTF paths its fields translate to ([07 §3.5](/specs/07-state-assembly/)). Should Trust Marks instead, or also, authorise grounded terms, so that authorisation does not depend on a translation to PDTF paths? | Open (consultation Q-GROUNDING) |
+| Q7 | How does a verifier establish trust in issuers of credentials in other formats that sit outside this federation, such as a mobile driving licence issued under an ISO/IEC 18013-5 trust list ([02 §15.2](/specs/02-vc-data-model/))? Does the Trust Anchor publish which external trust frameworks it recognises, and for which purposes? | Open (consultation Q-OTHER-FORMATS) |
 
 ---
 
@@ -701,7 +703,7 @@ const result = await verifyCredential(credential, {
 
 | Decision | Summary | Status |
 |----------|---------|--------|
-| **D8** | Trust infrastructure is OpenID Federation with the PDTF Trust Anchor at `https://propdata.org.uk` (interim operator; governance held open, consultation Q6) | ✅ Confirmed (supersedes earlier GitHub-TIR decision) |
+| **D8** | Trust infrastructure is OpenID Federation with the PDTF Trust Anchor at `https://propdata.org.uk` (interim operator; governance held open, consultation Q-TRUST-ANCHOR) | ✅ Confirmed (supersedes earlier GitHub-TIR decision) |
 | **D20** | Authorisation expressed as entity:path combinations inside the Trust Mark `delegation` claim | ✅ Confirmed |
 | **D21** | Account providers carry an `account-provider` Trust Mark; hosted user and organisation DIDs traced via `delegation.hosted_dids` and the DID document's `controller` (§5.4) | ✅ Confirmed (mechanism revised in v0.5) |
 | **D24** | 3-phase evolution: platform proxies → independently hosted adapters → primary-source root issuers | ✅ Confirmed |
