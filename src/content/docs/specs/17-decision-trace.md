@@ -4,10 +4,12 @@ description: "PDTF 2.0 specification document."
 ---
 
 
-**Version:** 0.1 (Draft)
+**Version:** 0.2 (Draft)
 **Date:** 9 December 2026
 **Author:** Ed Molyneux
-**Status:** Draft. The root decisions are traced; the decisions within the strands are not yet
+**Status:** Draft. The ten root decisions are traced, and twelve of the decisions within the strands
+
+**Changes in v0.2:** Twelve decisions within the strands are traced: S2-3, S2-4, S2-5, S3-2, S3-9, S5-10, S6-5, S6-9, S6-10, S7-3, S7-4 and S7-5. The trace also cites the governance options paper, which letters the options for some of them.
 **Parent:** [00 — Architecture Overview](/specs/00-architecture-overview/)
 
 ---
@@ -22,7 +24,7 @@ This sub-spec records, decision by decision, which option the design of this spe
 
 ### 2.1 Readings
 
-Each entry gives a **reading**: the option letter, or letters, in the decision map that the specification's design corresponds to. Where the design composes options, the first letter is the principal one. Where it fits no option well, the entry says so.
+Each entry gives a **reading**: the option letter, or letters, in the decision map or the options paper that the specification's design corresponds to. Where the design composes options, the first letter is the principal one. Where it fits no option well, the entry says so. Most decisions within the strands have no lettered options in the governance record; for those the reading is "options not lettered", and the entry states the design in words. That is different from "no position".
 
 Each entry then gives the **reasons**, stated in requirement terms only; the **strongest counter-argument** to the reading; **what would change the reading**; the **status** of the relevant text in this specification (specified, provisional with the consultation question that holds it open, or proposed); the **requirements** the reading bears on; and the **sections** of this specification where the design is stated.
 
@@ -34,7 +36,7 @@ The counter-argument is part of the entry, not an afterthought. A reading with n
 
 ### 2.3 Source and Maintenance
 
-The trace cites the decision map and the requirement set at the governance commit named in `trace/decisions.json`. Option letters are cited as the decision map gives them; the map never renumbers an option, so a letter keeps its meaning when options are added.
+The trace cites the decision map, the options paper and the requirement set at the governance commit named in `trace/decisions.json`. Option letters are cited as the decision map gives them; the map never renumbers an option, so a letter keeps its meaning when options are added.
 
 The entries are kept in `trace/decisions.json`. `scripts/build-registry.py` checks each entry (identifier, option letters, requirement identifiers against the requirement set, specification references), writes the generated sections of this document from it, and copies the trace into the registry. Edit the data file, not the generated sections; the check fails if they differ.
 
@@ -56,6 +58,18 @@ When a design changes, the entry for each decision it bears on changes in the sa
 | [PDR-S7-1](#48-pdr-s7-1-lifecycle-and-currency) Lifecycle and currency | (c), with (b), (d) | Provisional (consultation Q-CREDENTIAL-FORMAT, through the status mechanism); 14 §16 is proposed | R-WITHDRAWAL, R-REUSE, R-LIABILITY | [02 §8.1](/specs/02-vc-data-model/); [14 §1, §2, §16](/specs/14-credential-revocation/) |
 | [PDR-S8-1](#49-pdr-s8-1-framework-operation) Framework operation | No position | Not a matter for the specification (consultation Q-TRUST-ANCHOR) | R-PARTICIPATION, R-DATA-PATH, R-ENTRY | [04 §1.2, §3, §10.1, §10.4, §10.5](/specs/04-openid-federation/) |
 | [PDR-S9-1](#410-pdr-s9-1-adoption-path) Adoption path | No position | Not a matter for the specification | R-INCREMENTAL, R-SMALL-FIRM | [00 §8.2](/specs/00-architecture-overview/); [07 §5.1, §8](/specs/07-state-assembly/) |
+| [PDR-S2-3](#51-pdr-s2-3-identifier-scheme-per-subject-type) Identifier scheme per subject type | Options not lettered | Specified; the Person identifier is provisional (consultation Q-CONSUMER-WALLET) | R-SUBJECT, R-IDENTIFIERS | [01 §5.1](/specs/01-entity-graph/); [03 §1.3, §2.2, §3.2](/specs/03-did-methods/); [02 §3.2](/specs/02-vc-data-model/) |
+| [PDR-S2-4](#52-pdr-s2-4-relationship-model) Relationship model | Options not lettered | Specified (D32, D33, D34) | R-INDEPENDENCE, R-WITHDRAWAL, R-ENTITLEMENT | [00 §3.3, §3.4](/specs/00-architecture-overview/); [01 §3.2, §3.3](/specs/01-entity-graph/); [16 §6.1](/specs/16-framework-ontology/) |
+| [PDR-S2-5](#53-pdr-s2-5-identifier-evolution) Identifier evolution | Options not lettered | Provisional (consultation Q-EVOLVING-IDS) | R-SUBJECT, R-IDENTIFIERS | [01 §4.2, §9.1](/specs/01-entity-graph/); [03 §10.1](/specs/03-did-methods/) |
+| [PDR-S3-2](#54-pdr-s3-2-credential-format) Credential format | (b), with (d) | Provisional (consultation Q-CREDENTIAL-FORMAT) | R-SEMANTICS, R-INTEROPERATION, R-ALIGNMENT, R-MINIMISATION, R-CLASSIFICATION, R-ARTEFACT | [02 §2.4, §9, §15.2](/specs/02-vc-data-model/); [00 §4.4](/specs/00-architecture-overview/); [14 §1](/specs/14-credential-revocation/) |
+| [PDR-S3-9](#55-pdr-s3-9-credential-typology) Credential typology | Options not lettered | Specified (D4) for S3-9a, S3-9b, S3-9c, S3-9g and S3-9h; no position on S3-9d, S3-9e and S3-9f | R-SEMANTICS, R-EXTENSION, R-INDEPENDENCE, R-LIABILITY | [00 §1.1](/specs/00-architecture-overview/); [02 §3.1, §3.2](/specs/02-vc-data-model/); [04 §6.1](/specs/04-openid-federation/); [07 §3.5](/specs/07-state-assembly/) |
+| [PDR-S5-10](#56-pdr-s5-10-subject-discovery) Subject discovery | Options not lettered | Provisional (consultation Q-SUBJECT-DISCOVERY) | R-DISCOVERY, R-ENTITLEMENT, R-CONTROLLER, R-DATA-PATH | [03 §6.4, §6.5](/specs/03-did-methods/); [00 §5.3](/specs/00-architecture-overview/) |
+| [PDR-S6-5](#57-pdr-s6-5-encryption-between-parties-and-at-rest) Encryption between parties and at rest | Options not lettered | Specified as a target only; the access tiers are provisional (consultation Q-ACCESS-CONTROL, Q-FILE-ACCESS) | R-CONFIDENTIALITY, R-MINIMISATION, R-CONTROLLER, R-ARTEFACT, R-COPIES | [00 §12.4, §12.5](/specs/00-architecture-overview/); [02 §6.6, §7.7](/specs/02-vc-data-model/) |
+| [PDR-S6-9](#58-pdr-s6-9-disclosure-classification) Disclosure classification | Options not lettered | Provisional (consultation Q-ACCESS-CONTROL, Q-FILE-ACCESS) | R-CLASSIFICATION, R-PUBLIC, R-ENTITLEMENT, R-COPIES | [02 §7.1, §7.2, §7.3](/specs/02-vc-data-model/); [07 §4.5](/specs/07-state-assembly/); [16 §8.2](/specs/16-framework-ontology/) |
+| [PDR-S6-10](#59-pdr-s6-10-entitlement-demonstration) Entitlement demonstration | Options not lettered | Provisional (consultation Q-ACCESS-CONTROL) | R-ENTITLEMENT, R-ABSENCE, R-PARTICIPATION | [00 §5.4, §12.3](/specs/00-architecture-overview/); [02 §7.4, §7.5, §7.7](/specs/02-vc-data-model/) |
+| [PDR-S7-3](#510-pdr-s7-3-validity-and-refresh-policy-per-data-type) Validity and refresh policy per data type | (c), with (b) | Proposed (14 §16, no consultation question) | R-REUSE, R-WITHDRAWAL, R-LIABILITY | [14 §16.2, §16.3, §16.4, §16.5](/specs/14-credential-revocation/); [07 §4.5](/specs/07-state-assembly/) |
+| [PDR-S7-4](#511-pdr-s7-4-correction-versus-withdrawal) Correction versus withdrawal | Options not lettered | Specified for revocation and suspension; the replacement reason is proposed (14 §16.1) | R-WITHDRAWAL, R-LIABILITY | [14 §1, §8, §16.1, §16.6](/specs/14-credential-revocation/) |
+| [PDR-S7-5](#512-pdr-s7-5-supersession) Supersession | (d) | Specified for revocation on replacement (14 §1); the back-reference is proposed (14 §16.1) | R-WITHDRAWAL, R-LIABILITY | [14 §1, §16.1](/specs/14-credential-revocation/); [02 §5.5](/specs/02-vc-data-model/); [07 §7.3](/specs/07-state-assembly/) |
 
 ## 4. Root Decisions
 
@@ -240,5 +254,218 @@ When a design changes, the entry for each decision it bears on changes in the sa
 
 ## 5. Decisions Within the Strands
 
-None is traced yet.
+### 5.1 PDR-S2-3: Identifier scheme per subject type
+
+**Reading: Options not lettered.** Property by UPRN and Title by title number, as URNs; a Transaction, an Organisation and a Person by `did:web`, a Person's hosted by the account provider, with `did:key` for a person who holds their own key; relationship credentials by URN with a random identifier.
+
+**Reasons.** Property and Title take identifiers that already exist and persist beyond any transaction, so the next sale reaches the same subject (R-SUBJECT). Parties that sign or host endpoints take a resolvable identifier; a person gets one without running any infrastructure, and an organisation can host its own or use a provider's (R-IDENTIFIERS).
+
+**Strongest counter-argument.** A URN for a UPRN or title number does not resolve to anything: knowing the identifier does not tell a party where facts about it are held (see S5-10). A person's identifier is hosted and keyed by a provider, which makes the provider's continuity part of the person's identity, mitigated but not removed by the succession rule (03 §8.4).
+
+**What would change the reading.** A decision that persons hold their own keys in a wallet as the norm (S2-7, consultation Q-CONSUMER-WALLET) would make `did:key` or a wallet-native method the primary Person identifier, with hosted `did:web` the fallback.
+
+**Status in the specification.** Specified; the Person identifier is provisional (consultation Q-CONSUMER-WALLET).
+
+**Requirements.** R-SUBJECT, R-IDENTIFIERS.
+
+**Specification.** [01 §5.1](/specs/01-entity-graph/); [03 §1.3, §2.2, §3.2](/specs/03-did-methods/); [02 §3.2](/specs/02-vc-data-model/).
+
+---
+
+### 5.2 PDR-S2-4: Relationship model
+
+**Reading: Options not lettered.** Relationships are signed credentials, each separately revocable. A role exists only on such a credential, every role-bearing credential references the Transaction, and nothing nests. The standing link between a property and its titles references no transaction.
+
+**Reasons.** A relationship that is a signed assertion can be checked against its issuer's key rather than taken from whoever serves the record (R-INDEPENDENCE). One copy of each role means revoking it removes it everywhere (R-WITHDRAWAL). The same credential is what a party presents to show entitlement, so the decision map's link from S2-4 to S6-10 holds by construction (R-ENTITLEMENT).
+
+**Strongest counter-argument.** Relationship credentials are issued by the account provider or the platform running the transaction, so checking one independently shows that the provider asserted the relationship, not that it is true. Who may issue a role credential, and whether that issuer may refuse, is stated in prose (16 §9) rather than as a rule a verifier can check.
+
+**What would change the reading.** If relationship issuers could not be held to a verifiable rule, the advantage over fields on a record would reduce to revocability, and S6-10 would need another source of entitlement.
+
+**Status in the specification.** Specified (D32, D33, D34).
+
+**Requirements.** R-INDEPENDENCE, R-WITHDRAWAL, R-ENTITLEMENT.
+
+**Specification.** [00 §3.3, §3.4](/specs/00-architecture-overview/); [01 §3.2, §3.3](/specs/01-entity-graph/); [16 §6.1](/specs/16-framework-ontology/).
+
+---
+
+### 5.3 PDR-S2-5: Identifier evolution
+
+**Reading: Options not lettered.** On first registration, the Title credential issued under the title number lists the unregistered identifier in `alsoKnownAs`, and the registry's link to the property supersedes the one asserted before registration. Who mints an identifier for unregistered land is held open.
+
+**Reasons.** Facts recorded under the old identifier stay reachable after the change, and there is one authoritative link after registration rather than two competing ones (R-SUBJECT).
+
+**Strongest counter-argument.** A property with no UPRN yet, such as a new build, has no identifier at all, because the Property identifier is UPRN only. De-duplicating minted identifiers for unregistered land needs a way to find existing ones, which depends on discovery (S5-10).
+
+**What would change the reading.** An authority that mints identifiers for properties without a UPRN, or for unregistered land, would replace the minting options held open here.
+
+**Status in the specification.** Provisional (consultation Q-EVOLVING-IDS).
+
+**Requirements.** R-SUBJECT, R-IDENTIFIERS.
+
+**Specification.** [01 §4.2, §9.1](/specs/01-entity-graph/); [03 §10.1](/specs/03-did-methods/).
+
+---
+
+### 5.4 PDR-S3-2: Credential format
+
+**Reading: (b), with (d).** (b) for the specification's own credentials, with (d) on the accepting side. Its credentials use the W3C data model in JSON-LD, secured as `vc+jwt`, with Data Integrity permitted alongside. Credentials in other formats, mdoc and SD-JWT VC, are verified natively against their own frameworks.
+
+**Reasons.** The JSON-LD context carries grounded meaning with each credential, which is what lets credentials built to different schemas be composed (R-SEMANTICS, R-INTEROPERATION). One required securing mechanism means a verifier that supports it can verify every conformant credential (R-INTEROPERATION). The access policy travels inside the signed credential and source documents are bound by digest, so classification and artefact references need no extension (R-CLASSIFICATION, R-ARTEFACT). Accepting other formats natively keeps identity wallets usable (R-ALIGNMENT).
+
+**Strongest counter-argument.** The options paper names wallet acceptance as the deciding constraint, and wallets limited to the formats of current high-assurance profiles cannot hold these credentials (R-ALIGNMENT). There is no native selective disclosure (R-MINIMISATION). The decisive reason rests on grounding that is still a pilot (02 §10.6), and the reference libraries do not yet implement the required securing mechanism.
+
+**What would change the reading.** Confirmation that the target wallets and profiles will not accept this format, or a grounding approach that works as well with SD-JWT VC, would move the reading to (a) or to (d) with SD-JWT VC as the required minimum.
+
+**Status in the specification.** Provisional (consultation Q-CREDENTIAL-FORMAT).
+
+**Requirements.** R-SEMANTICS, R-INTEROPERATION, R-ALIGNMENT, R-MINIMISATION, R-CLASSIFICATION, R-ARTEFACT.
+
+**Specification.** [02 §2.4, §9, §15.2](/specs/02-vc-data-model/); [00 §4.4](/specs/00-architecture-overview/); [14 §1](/specs/14-credential-revocation/).
+
+---
+
+### 5.5 PDR-S3-9: Credential typology
+
+**Reading: Options not lettered.** Yes: a fixed, flat set of ten named types, one for each entity and relationship, binding for the specification's own credentials. No type per category of data and no catch-all type. The sub-decisions: the axis is the entity (S3-9a); ten types, flat (S3-9b); binding (S3-9c); migration by parallel running (S3-9h). Versioning (S3-9d), facts spanning types (S3-9e) and composition invariance (S3-9f) have no position.
+
+**Reasons.** Types follow subjects, so a type never spans two subjects and a credential's subject is fixed by its type (R-SEMANTICS). Authority within a type is expressed by paths, the fallback the decision map anticipates for a type that spans authorities (R-INDEPENDENCE, R-LIABILITY). Without a catch-all type, every fact has a defined home, and grounded facts with no equivalent go to a marked sidecar rather than an untyped credential (R-EXTENSION).
+
+**Strongest counter-argument.** Typing by entity puts every property fact, from a flood risk to an EPC, under one type, so a type says little about what a credential contains or who may issue it; path authorisation carries the weight. The three sub-decisions without a position are the ones the decision map ties to change over time, and composition is not yet shown to be invariant (02 §5.5; 07 §3.5).
+
+**What would change the reading.** If path authorisation proves unmanageable at type granularity in practice, a typology by authoritative source (the S3-9a alternative) would serve R-LIABILITY better.
+
+**Status in the specification.** Specified (D4) for S3-9a, S3-9b, S3-9c, S3-9g and S3-9h; no position on S3-9d, S3-9e and S3-9f.
+
+**Requirements.** R-SEMANTICS, R-EXTENSION, R-INDEPENDENCE, R-LIABILITY.
+
+**Specification.** [00 §1.1](/specs/00-architecture-overview/); [02 §3.1, §3.2](/specs/02-vc-data-model/); [04 §6.1](/specs/04-openid-federation/); [07 §3.5](/specs/07-state-assembly/).
+
+---
+
+### 5.6 PDR-S5-10: Subject discovery
+
+**Reading: Options not lettered.** A federated query. Hubs are found through the federation; each advertises a query service, takes one subject identifier, and returns the holdings the requester may learn of plus any public credentials. A hub holding the relevant trust mark has to answer, even if the answer is empty. A transaction is found through its own identifier. There is no central index.
+
+**Reasons.** A party holding only a UPRN or title number can locate every hub with holdings about it, without prior arrangement, and the obligation to answer makes the query complete (R-DISCOVERY). No party sees every query or sits in the data path (R-DATA-PATH). Restricted credentials are never returned by the query, only through the normal access route (R-ENTITLEMENT), and hubs are asked to record queries so a subject can learn who asked (R-CONTROLLER).
+
+**Strongest counter-argument.** The decision map separates whether a subject's existence is disclosable from what is true of it, and the specification does not settle the first: until it does, only a requester already entitled to read something learns of a holding, which excludes the newly instructed party the requirement describes. If nobody holds Property and Title between sales, there is nothing to find.
+
+**What would change the reading.** A decision that existence may be disclosed to any accredited requester would make the query serve R-DISCOVERY fully. A decision that it may not would leave discovery dependent on prior entitlement, and a central index with its own access control would become a serious alternative.
+
+**Status in the specification.** Provisional (consultation Q-SUBJECT-DISCOVERY).
+
+**Requirements.** R-DISCOVERY, R-ENTITLEMENT, R-CONTROLLER, R-DATA-PATH.
+
+**Specification.** [03 §6.4, §6.5](/specs/03-did-methods/); [00 §5.3](/specs/00-architecture-overview/).
+
+---
+
+### 5.7 PDR-S6-5: Encryption between parties and at rest
+
+**Reading: Options not lettered.** As a target, credentials replicated between platforms are encrypted, with a content key wrapped for each recipient chosen by the credential's access policy; source documents are referenced by digest and encrypted in the same way when synchronised. Not implemented in the first phase, and the detail is deferred to a sub-spec not yet written.
+
+**Reasons.** A platform that relays credentials for a transaction it is not party to cannot read them (R-CONFIDENTIALITY). The recipient set follows the signed access policy, so a copy is readable only by those the original was for (R-COPIES). The digest binds a document to the credential wherever it was fetched from (R-ARTEFACT).
+
+**Strongest counter-argument.** Until the sub-spec exists, confidentiality between parties rests on each host's access control, which R-CONFIDENTIALITY does not accept. Encryption at rest is not addressed apart from replication. Whether a platform that cannot decrypt is a processor, a controller or neither is for S6-4, and the design should not be read as answering it.
+
+**What would change the reading.** If per-recipient wrapping proved unworkable at the rate parties join and leave a transaction, a service that re-encrypts on request would be needed, which reintroduces a party in the data path.
+
+**Status in the specification.** Specified as a target only; the access tiers are provisional (consultation Q-ACCESS-CONTROL, Q-FILE-ACCESS).
+
+**Requirements.** R-CONFIDENTIALITY, R-MINIMISATION, R-CONTROLLER, R-ARTEFACT, R-COPIES.
+
+**Specification.** [00 §12.4, §12.5](/specs/00-architecture-overview/); [02 §6.6, §7.7](/specs/02-vc-data-model/).
+
+---
+
+### 5.8 PDR-S6-9: Disclosure classification
+
+**Reading: Options not lettered.** Four levels (public, transaction participants, role-restricted, party only) and a personal-data flag. The issuer assigns them inside the signed credential, every credential carries exactly one access policy, and the policy travels with the fact into composed state and copies.
+
+**Reasons.** A fact's class can be read from the fact itself, without asking the issuer, and no holder or relaying platform can change it (R-CLASSIFICATION). Anyone passing composed state on applies each path's policy to the receiver (R-COPIES). Role restrictions narrow access below the transaction (R-ENTITLEMENT).
+
+**Strongest counter-argument.** Title register extracts are classed for transaction participants although the register is public, so the framework adds a step the source does not, which is the case R-PUBLIC tests (02 §7.3 gives the reason). The participants level gives every role in a transaction every fact at that level, including personal data such as proprietors' names. The taxonomy is not reasoned against S6-4 and S6-8.
+
+**What would change the reading.** A decision that facts public at source stay public in the framework would reclassify the title register. Evidence that the participants level discloses more than roles need would argue for finer classes or per-recipient issue as the norm.
+
+**Status in the specification.** Provisional (consultation Q-ACCESS-CONTROL, Q-FILE-ACCESS).
+
+**Requirements.** R-CLASSIFICATION, R-PUBLIC, R-ENTITLEMENT, R-COPIES.
+
+**Specification.** [02 §7.1, §7.2, §7.3](/specs/02-vc-data-model/); [07 §4.5](/specs/07-state-assembly/); [16 §8.2](/specs/16-framework-ontology/).
+
+---
+
+### 5.9 PDR-S6-10: Entitlement demonstration
+
+**Reading: Options not lettered.** A party presents a role-bearing relationship credential with proof of possession; status is checked and a revoked credential fails. The access policy of each credential is then applied for that role, or for named recipients. Public data needs no presentation.
+
+**Reasons.** The credential that establishes the relationship is the proof of entitlement, so no separate access list is consulted (R-ENTITLEMENT). Relationship credentials are issued by providers, so the data subject need not be online for a party to be admitted (R-ABSENCE).
+
+**Strongest counter-argument.** Entitlement is role-level unless the issuer names recipients, so a party with a role can obtain facts it has no need for at that role's level. Who may issue a transaction role, and whether that issuer may refuse, is unstated, which is a point at which one organisation could refuse a conformant participant (R-PARTICIPATION).
+
+**What would change the reading.** If the flow-by-flow controller analysis (S6-4) finds a flow whose lawful basis does not follow from a role, entitlement for that flow needs a consent or delegation artefact (S6-3), which the specification does not define.
+
+**Status in the specification.** Provisional (consultation Q-ACCESS-CONTROL).
+
+**Requirements.** R-ENTITLEMENT, R-ABSENCE, R-PARTICIPATION.
+
+**Specification.** [00 §5.4, §12.3](/specs/00-architecture-overview/); [02 §7.4, §7.5, §7.7](/specs/02-vc-data-model/).
+
+---
+
+### 5.10 PDR-S7-3: Validity and refresh policy per data type
+
+**Reading: (c), with (b).** (c), with (b), as a mechanism without periods. Each relying party publishes acceptance windows as policy, keyed to data type and milestone; the issuer can set a hard expiry; each schema path has a currency class; the composer flags a path outside a window and never drops it. Any body can publish a baseline policy that a party adopts or tightens, which approaches (d) without a framework-set maximum. The periods are left to the bodies that produce and rely on the data.
+
+**Reasons.** Every credential has a capture date, so a later party can judge age without asking the issuer, and re-collection is forced by age rather than by structure (R-REUSE). A stale path is visible in composed state rather than silently used (R-LIABILITY).
+
+**Strongest counter-argument.** The options paper notes that periods cannot be invented and that the producing bodies are not at the table. The mechanism is untested across more than one implementation, and an acceptance window set by each relying party may diverge enough to recreate the re-collection R-REUSE exists to avoid.
+
+**What would change the reading.** If relying parties' windows diverge widely in a build round, framework-set periods for the categories concerned, (a) or (d), would serve R-REUSE better than consumer-set ones.
+
+**Status in the specification.** Proposed (14 §16, no consultation question).
+
+**Requirements.** R-REUSE, R-WITHDRAWAL, R-LIABILITY.
+
+**Specification.** [14 §16.2, §16.3, §16.4, §16.5](/specs/14-credential-revocation/); [07 §4.5](/specs/07-state-assembly/).
+
+---
+
+### 5.11 PDR-S7-4: Correction versus withdrawal
+
+**Reading: Options not lettered.** Not distinct operations on status: a correction is a revocation plus a reissue, a withdrawal is a revocation. They are distinguished on the replacement, which names what it replaces with a reason (corrected, updated or renewed). Suspension is the one distinct status operation, for disputes and investigations.
+
+**Reasons.** One status operation keeps the status list simple and cacheable. The reason on the replacement lets a consumer tell a correction from an update and find the successor, and subscribers are told of the change (R-WITHDRAWAL, R-LIABILITY).
+
+**Strongest counter-argument.** A withdrawal with no replacement carries no reason at all, because status is a bit, so a consumer cannot tell an error from, say, the end of a relationship. Revocation by a party other than the issuer is unresolved.
+
+**What would change the reading.** Evidence that consumers act differently on withdrawal for error than on other revocations would argue for a reason on status itself, at a cost in status-list privacy (S7-6).
+
+**Status in the specification.** Specified for revocation and suspension; the replacement reason is proposed (14 §16.1).
+
+**Requirements.** R-WITHDRAWAL, R-LIABILITY.
+
+**Specification.** [14 §1, §8, §16.1, §16.6](/specs/14-credential-revocation/).
+
+---
+
+### 5.12 PDR-S7-5: Supersession
+
+**Reading: (d).** (d): the replacement names the credential it supersedes and why, for audit, and the old credential is revoked, for discovery. An issuer replacing its own credential has to revoke the old one. A credential whose paths are pruned by another issuer's later credential stays valid, and conflict resolution between issuers is not prescribed.
+
+**Reasons.** Status makes the old credential's withdrawal discoverable by anyone holding it; the back-reference gives an audit trail from old to new and the reason for the change (R-WITHDRAWAL, R-LIABILITY).
+
+**Strongest counter-argument.** The options paper expects the difficulty to surface in interaction with per-type versioning, which has no position here (S3-9d), and only in real reissue sequences across more than one implementation. Supersession between different issuers is deliberately not expressed as a reference, so a consumer finds it only through composition.
+
+**What would change the reading.** A build round in which back-references and revocation diverge, for example a replacement issued before the old credential is revoked, would argue for one of (a) or (b) alone, with an ordering rule.
+
+**Status in the specification.** Specified for revocation on replacement (14 §1); the back-reference is proposed (14 §16.1).
+
+**Requirements.** R-WITHDRAWAL, R-LIABILITY.
+
+**Specification.** [14 §1, §16.1](/specs/14-credential-revocation/); [02 §5.5](/specs/02-vc-data-model/); [07 §7.3](/specs/07-state-assembly/).
+
 <!-- trace:end -->
