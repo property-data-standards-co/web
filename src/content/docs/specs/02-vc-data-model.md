@@ -4,11 +4,13 @@ description: "PDTF 2.0 specification document."
 ---
 
 
-**Version:** 0.9 (Draft)
+**Version:** 0.10 (Draft)
 **Date:** 8 December 2026
 **Author:** Ed Molyneux
 **Status:** Draft
 **Parent:** [00 — Architecture Overview](/specs/00-architecture-overview/)
+
+**Changes in v0.10:** §9.4 states once when an old key may be removed: not on revocation alone, because a revoked credential must stay verifiable. The §4.1 subject table adds the unregistered-title form and PropertyTitleLink.
 
 **Changes in v0.9:** The §10.8 context excerpt adds `recipients`, `relyingParty` and `relianceTerms` (§7.7, §7.8). §7.8 is held open by the new consultation Q23.
 
@@ -942,12 +944,13 @@ The `credentialSubject.id` field identifies the entity the credential makes asse
 | Credential Type | Subject ID Format | Example |
 |----------------|-------------------|---------|
 | PropertyCredential | `urn:pdtf:uprn:{uprn}` | `urn:pdtf:uprn:100023456789` |
-| TitleCredential | `urn:pdtf:titleNumber:{n}` | `urn:pdtf:titleNumber:AB12345` |
+| TitleCredential | `urn:pdtf:titleNumber:{n}`, or `urn:pdtf:unregisteredTitle:{id}` for unregistered land | `urn:pdtf:titleNumber:AB12345` |
 | SellerCapacityCredential | `urn:pdtf:capacity:{id}` | `urn:pdtf:capacity:7c9e6679-7425-40de-944b-e07fc1f90ae7` |
 | OfferCredential | `urn:pdtf:offer:{id}` | `urn:pdtf:offer:c3d4e5f6-a7b8-4c9d-8e1f-2a3b4c5d6e7f` |
 | GiftCredential | `urn:pdtf:gift:{id}` | `urn:pdtf:gift:b2c3d4e5-f6a7-4b8c-9d0e-1f2a3b4c5d6e` |
 | RepresentationCredential | `urn:pdtf:representation:{id}` | `urn:pdtf:representation:a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d` |
 | TransactionRoleCredential | `urn:pdtf:role:{id}` | `urn:pdtf:role:d4e5f6a7-b8c9-4d0e-9f2a-3b4c5d6e7f8a` |
+| PropertyTitleLinkCredential | `urn:pdtf:propertyTitleLink:{id}` | `urn:pdtf:propertyTitleLink:e5f6a7b8-c9d0-4e1f-8a2b-3c4d5e6f7a8b` |
 | TransactionCredential | `did:web:{host}:transactions:{id}` | `did:web:platform.example.com:transactions:tx-789` |
 | IdentityBindingCredential | the Person's DID | `did:web:platform.example.com:people:4f7a2c91` |
 
@@ -1961,9 +1964,11 @@ When an issuer rotates keys:
 1. New key is added to the DID document's `verificationMethod` array (e.g. `#key-2`).
 2. New credentials reference `#key-2` in their `verificationMethod`.
 3. Old key (`#key-1`) is retained in the DID document for a transition period (existing credentials still verify).
-4. After all credentials signed with `#key-1` are expired or revoked, the old key can be removed.
+4. The old key is removed only when nothing it signed still needs verifying (below).
 
 The DID document is the single source of truth for which keys are valid. Key rotation does not require re-issuing existing credentials.
+
+**When an old key may be removed.** This is the single statement of the rule; 00 §7.2 and 03 §8.2.2 defer to it. An issuer MUST keep a key in its DID document while any credential that key signed is still within its `validUntil`, or has no `validUntil` and has not been re-issued under a current key. Revocation alone does not release a key: a revoked credential MUST stay verifiable, so that a relying party can show what was asserted, by whom and when. A key MAY be removed once every credential it signed has expired, or has been re-issued under a current key and the original revoked. A compromised key is the exception: it is removed at once, and what it signed is re-issued ([06 §12.4](/specs/06-key-management/)).
 
 ---
 

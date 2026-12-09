@@ -4,11 +4,13 @@ description: "PDTF 2.0 specification document."
 ---
 
 
-**Version:** 0.6 (Draft)
+**Version:** 0.7 (Draft)
 **Date:** 8 December 2026
 **Author:** Ed Molyneux
 **Status:** Draft
 **Parent:** [00 — Architecture Overview](/specs/00-architecture-overview/)
+
+**Changes in v0.7:** Key removal (§8.2.2) defers to 02 §9.4.
 
 **Changes in v0.6:** D7 and D35 are revised. A person's DID is by default a `did:web` under their account provider's domain, with the provider as `controller` (§2.2, §4.1.1); `did:key` remains for self-custody (§2.1, §4.1.2). A provider-managed organisation is a `did:web` under the provider's domain (§4.2.1), replacing provider-managed `did:key` and the managed-organisations list. New §8.4 makes a passing provision for moving provider.
 
@@ -967,7 +969,7 @@ Phase 2 — Switch primary:
   Stop signing with key-1
   Keep key-1 in verificationMethod for verification of old credentials
 
-Phase 3 — Remove old key (after all old credentials expire or are re-issued):
+Phase 3 — Remove old key (only as 02 §9.4 allows: every credential it signed has expired, or has been re-issued and the original revoked):
   verificationMethod: [key-2]
   assertionMethod: [key-2]
 ```

@@ -4,9 +4,11 @@ description: "PDTF 2.0 specification document."
 ---
 
 
-**Version:** 0.7 (Draft)
+**Version:** 0.8 (Draft)
 **Date:** 8 December 2026
 **Author:** Ed Molyneux
+
+**Changes in v0.8:** Key rotation (§7.2) defers to the single key-removal rule in 02 §9.4, under which revocation alone does not release a key; the key-generation step names no product. The §3.4 lender example no longer relies on an undefined credential.
 
 **Changes in v0.7:** Persons hold a `did:web` hosted by their account provider, which holds the key, and a person's statements are issued under that DID; `did:key` remains for a person holding their own key. Provider-managed organisations follow the same model (§5.1, §7.1, §7.4, §7.5, §12.5; working assumption in 02 §3.2.1).
 
@@ -89,10 +91,10 @@ Why: a second copy would not be revoked. Firing a conveyancer means revoking the
 
 ### 3.4 Access Control and Traversal
 
-Because every relationship is a credential that references the Transaction, the graph itself is the access control model. No central ACL is required.
+Because every role-bearing relationship is a credential that references the Transaction, the graph itself is the access control model. No central ACL is required.
 
 Consider a mortgage lender who needs to view the property data to issue a formal mortgage offer:
-1. **Decision in Principle:** The buyer holds a `MortgagePromise` VC issued by the lender. The buyer presents this to the agent as part of their `Offer`.
+1. **Decision in Principle:** The buyer has a decision in principle from the lender and mentions it with their `Offer`. PDTF defines no credential for it yet; a mortgage entity is future work ([01 §3.1](/specs/01-entity-graph/)).
 2. **Participation:** If the offer is accepted, the lender is added to the roster and issued a `TransactionRole` credential (`role: "Lender"`). They don't have a `Representation` (they aren't acting *for* the buyer, they are funding them).
 3. **Graph Resolution:** The `TransactionRole` acts as the capability token. The lender presents it to the agent's MCP server/adapter. The server validates the chain: "This lender holds a TransactionRole on this `Transaction`, whose buyer holds an accepted `Offer`." Therefore, the lender is authorised to traverse the transaction graph and read the `Property` and `Title` VCs, subject to `termsOfUse`.
 
@@ -637,14 +639,14 @@ Both reference the same underlying key material. The federation JWKS uses standa
 
 Key rotation follows **OpenID Federation metadata update semantics**:
 
-1. Generate new key pair in Cloud KMS
+1. Generate a new key pair in the key management service
 2. Update the entity configuration to include both old and new keys in the JWKS (overlap period)
 3. Update the DID document's `verificationMethod` to include the new key
 4. Begin signing new credentials and entity statements with the new key
-5. After the overlap period (determined by `exp` on existing credentials and entity statements), remove the old key
+5. Remove the old key only when nothing it signed still needs verifying. For credentials the rule is in [02 §9.4](/specs/02-vc-data-model/): revocation alone does not release a key. For entity statements, it is when the last statement signed with the old key has passed its `exp`
 6. Trust anchor re-issues subordinate entity statements referencing the updated JWKS
 
-The overlap period ensures that credentials signed with the old key remain verifiable until they expire or are superseded. Federation entity statements have their own `exp` — rotating the statement key requires the trust anchor to re-issue the subordinate statement.
+The overlap period ensures that credentials signed with the old key remain verifiable, including after revocation, for as long as 02 §9.4 requires. Federation entity statements have their own `exp` — rotating the statement key requires the trust anchor to re-issue the subordinate statement.
 
 ### 7.3 Credential Revocation
 

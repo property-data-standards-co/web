@@ -4,11 +4,13 @@ description: "PDTF 2.0 specification document."
 ---
 
 
-**Version:** 0.5 (Draft)
+**Version:** 0.6 (Draft)
 **Date:** 8 December 2026
 **Author:** Ed Molyneux
 **Status:** Draft
 **Parent:** [00 — Architecture Overview](/specs/00-architecture-overview/)
+
+**Changes in v0.6:** A `trusted_proxy` credential's evidence MUST include an `ElectronicRecord` for the source call (§8.2).
 
 **Changes in v0.5:** The `account-provider` Trust Mark declares `delegation.hosted_dids`, the prefixes under which the provider hosts people's and organisations' DIDs; §5.4 replaces the managed-organisations document with that prefix and the DID document's `controller`. §6.5 and §8.4 identify an assertion by its issuer being a person's DID, not by `UserAttestation` evidence.
 
@@ -483,7 +485,7 @@ The primary authoritative source for the data. Issues VCs directly from its own 
 
 ### 8.2 `trusted_proxy`
 
-An authorised intermediary that fetches data from a primary source's API and repackages it as signed VCs. `delegation.proxy_for` is REQUIRED and references the root issuer's entity identifier. The VC's `evidence` section should reference the source API call for auditability.
+An authorised intermediary that fetches data from a primary source's API and repackages it as signed VCs. `delegation.proxy_for` is REQUIRED and references the root issuer's entity identifier. The VC's `evidence` MUST include an `ElectronicRecord` for the source call it was built from, carrying the source in `source` and the time of the call in `retrievedAt`, and SHOULD carry `apiEndpoint` and `requestId` ([02 §6.4](/specs/02-vc-data-model/)), so that each claim can be traced back to the primary source.
 
 ### 8.3 `account_provider`
 

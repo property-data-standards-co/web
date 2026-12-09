@@ -4,11 +4,13 @@ description: "PDTF 2.0 specification document."
 ---
 
 
-**Version:** 0.5 (Draft)
+**Version:** 0.6 (Draft)
 **Date:** 8 December 2026
 **Author:** Ed Molyneux
 **Status:** Draft
 **Parent:** [00 — Architecture Overview](/specs/00-architecture-overview/)
+
+**Changes in v0.6:** §2 lists `@pdtf/core`, which holds the federation client and is the conformance interop counterparty.
 
 **Changes in v0.5:** Stage 4 checks a hosted issuer DID against the account provider's `delegation.hosted_dids` and the DID document's `controller`, replacing the managed-organisations lookup.
 
@@ -59,6 +61,7 @@ All repositories live under the [`property-data-standards-co`](https://github.co
 | `pdtf-did-resolver` | `@pdtf/did-resolver` | DID resolution for `did:key` and `did:web` |
 | `pdtf-vc-builder` | `@pdtf/vc-builder` | Credential construction and signing |
 | `pdtf-schemas` | `@pdtf/schemas` | JSON schemas, entity types, and Graph Composer |
+| `core` | `@pdtf/core` | Signing, verification, DIDs, status lists and the federation client, including trust-chain resolution ([04 §14.1](/specs/04-openid-federation/)). The interop counterparty for conformance ([15 §3](/specs/15-conformance-testing/)) |
 
 ### 2.1 Dependency Graph
 
