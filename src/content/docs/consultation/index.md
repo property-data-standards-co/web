@@ -398,6 +398,30 @@ Adopting existing OIDF standards ensures compatibility with generic enterprise i
 
 ---
 
+<a id="q-subject-discovery"></a>
+
+### Q-SUBJECT-DISCOVERY: Finding Who Holds Data About a Property
+
+**The Problem:**
+A party newly instructed on a sale may know only a UPRN or a title number. Nothing tells it which systems hold credentials about that property or title, so today it depends on being told, out of band, where to look. Any mechanism that answers the question also reveals something: that a property is in a transaction is itself information about the seller, often before it is marketed.
+
+**The Options:**
+- **Option A (Central Index):** One register maps each UPRN and title number to the systems holding data about it. Simple to query and complete by construction, but one body sees every query and every holding, and sits in the path of every discovery.
+- **Option B (Federated Query):** Each hub answers for itself. A querier asks every hub that holds the relevant trust mark, which the federation already lists, and each returns the holdings the querier may learn of and any `public` credentials. Answering is a conformance obligation on every hub, which is what makes the query complete. No body sees every query.
+- **Option C (No Discovery):** Parties continue to be told where the data is, by the seller, the agent or the other side's conveyancer. Nothing new to build or govern, but reuse then depends on prior arrangement.
+
+**Our Recommendation (Option B):**
+It removes the dependence on being told without creating a body that sees every query or holding. Its weakness is disclosure: until it is settled who may learn that a property is in a transaction, a hub confirms a holding only to a requester already entitled to read something in it, which limits what a newly instructed party can find.
+
+**Working assumption in the spec:** [Sub-spec 03 §6.5](/specs/03-did-methods/#65-subject-discovery).
+
+**Consultation Questions:**
+> *Is a federated query, answered by each hub for itself, the right model for finding who holds data about a property or title?*
+
+> *To whom, and on what evidence of instruction, may a hub confirm that it holds a transaction for a property before the property is marketed?*
+
+---
+
 <a id="q-file-access"></a>
 
 ### Q-FILE-ACCESS: File Handling and Evidence Access
