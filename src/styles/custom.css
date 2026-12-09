@@ -366,6 +366,73 @@ html[data-has-hero] .main-frame {
 	);
 }
 
+/* Separation from the streaks. The veil above handles the centre of the hero;
+   these give the text, the buttons and the first section a soft halo in the
+   page colour, so they lift off the streaks wherever the two overlap. The halo
+   follows the theme because it is drawn in --sl-color-bg. */
+:root {
+	--hero-halo: color-mix(in srgb, var(--sl-color-bg) 92%, transparent);
+	--hero-halo-soft: color-mix(in srgb, var(--sl-color-bg) 85%, transparent);
+}
+
+.hero h1,
+.hero .tagline,
+html[data-has-hero] .home > .home-section:first-child > h2,
+html[data-has-hero] .home > .home-section:first-child > p {
+	text-shadow:
+		0 0 2px var(--hero-halo),
+		0 0 6px var(--hero-halo),
+		0 0 14px var(--hero-halo-soft),
+		0 0 28px var(--hero-halo-soft);
+}
+
+/* One glow behind both buttons, so neither button's glow washes over the other. */
+html[data-has-hero] .hero .actions {
+	position: relative;
+	/* Shrink to the buttons, so the glow below covers them and not the page width. */
+	width: fit-content;
+	max-width: 100%;
+	margin-inline: auto;
+}
+
+.hero .actions::before {
+	content: '';
+	position: absolute;
+	z-index: -1;
+	inset: -0.75rem -1.5rem;
+	border-radius: 2rem;
+	background: var(--hero-halo);
+	filter: blur(14px);
+	pointer-events: none;
+}
+
+.hero .actions .sl-link-button.secondary {
+	background-color: var(--sl-color-bg);
+}
+
+/* The first section sits on the fading tail of the streaks: give it a
+   feathered backing in the page colour rather than a hard-edged box. */
+html[data-has-hero] .home > .home-section:first-child {
+	position: relative;
+	z-index: 0; /* its own stacking context, painted above the hero's canvas */
+}
+
+html[data-has-hero] .home > .home-section:first-child::before {
+	content: '';
+	position: absolute;
+	z-index: -1;
+	inset: -2rem -10rem 0;
+	background: radial-gradient(
+		ellipse 62% 48% at 50% 22%,
+		var(--hero-halo) 0,
+		var(--hero-halo-soft) 50%,
+		transparent 100%
+	);
+	-webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 3rem);
+	mask-image: linear-gradient(to bottom, transparent 0, #000 3rem);
+	pointer-events: none;
+}
+
 /* ──────────── Hero (splash) page ──────────── */
 /* Centred layout with Fern-style soft radial tinting in the background.
    Override Starlight's default 7fr/4fr grid so content takes full width
