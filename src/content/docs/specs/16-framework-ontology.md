@@ -4,11 +4,13 @@ description: "PDTF 2.0 specification document."
 ---
 
 
-**Version:** 0.3 (Draft)
-**Date:** 8 December 2026
+**Version:** 0.4 (Draft)
+**Date:** 9 December 2026
 **Author:** Ed Molyneux
 **Status:** Draft proposal. Nothing in it is published or implemented
 **Parent:** [00 — Architecture Overview](/specs/00-architecture-overview/)
+
+**Changes in v0.4:** §2 defers the jurisdiction to 00 §1.1, which now states it once for the specification (F6).
 
 **Changes in v0.3:** §8 expresses `recipients` as a constraint on `requesterDid`. §8.4 and §12 Q8 record that reliance now has a proposed mechanism (02 §7.8).
 
@@ -50,7 +52,7 @@ This is a first draft, written to be argued with. Every definition, identity rul
 
 **It does not change the wire format.** Credentials, schemas and the `termsOfUse` object are as the other sub-specs define them. A verifier is still not required to run a JSON-LD, RDF, SHACL or ODRL processor ([02 §10.1](/specs/02-vc-data-model/)). The artefacts in §11 are a precise statement of what a conformant implementation does, in whatever language it does it.
 
-**It covers England and Wales.** The model follows conveyancing practice and land registration in England and Wales. Practice elsewhere, such as the Scottish note of interest, is not modelled.
+**It covers England and Wales,** the jurisdiction stated once for the whole specification in [00 §1.1](/specs/00-architecture-overview/).
 
 **It is not the fact vocabulary.** Terms for facts about a property or a title (built form, tenure, flood history) are grounded under [02 §10](/specs/02-vc-data-model/). This document covers the terms the framework is built from.
 
