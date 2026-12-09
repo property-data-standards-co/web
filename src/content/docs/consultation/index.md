@@ -9,11 +9,15 @@ PDTF 2.0 represents a significant architectural shift from the first iteration o
 
 This consultation is structured to present the problem, the viable options, our current recommendation, and the specific question we are seeking feedback on.
 
-None of these questions is settled. Where the specification needs an answer in order to proceed, it states a **working assumption** once, in the sub-spec that owns the question, and marks it provisional. Every other document defers to that statement. Each question below links to it.
+Q1 and Q2 are different from the rest. They record the design basis of the specification, Verifiable Credentials and the entity graph, with the alternatives that were weighed. Everything else in PDTF 2.0 is built on them, so they are not offered as open questions. Comments on them are still welcome.
+
+None of the other questions is settled. Where the specification needs an answer in order to proceed, it states a **working assumption** once, in the sub-spec that owns the question, and marks it provisional. Every other document defers to that statement. Each question below links to it.
 
 ---
 
-## Section 1: The Data Foundation
+## Section 1: The Data Foundation (design basis)
+
+These two questions are not open. They are set out in the same form as the others so that the reasoning and the alternatives are on the record.
 
 ### Q1. Core Data Structure
 
@@ -25,11 +29,10 @@ Currently, property data is exchanged via proprietary API integrations. Each int
 - **Option B (OIDC Claims):** Use standard OAuth/OIDC to verify claims against a central property identity provider.
 - **Option C (Verifiable Credentials):** Issue data as W3C Verifiable Credentials (VCs). Data becomes cryptographically verifiable, independent of the platform that issued it, and highly portable.
 
-**Our Recommendation (Option C):** 
+**The Basis (Option C):** 
 Verifiable Credentials are the globally adopted standard for digital trust. Aligning with VCs prepares the UK property market for interoperability with GOV.UK One Login, the EU Digital Identity Architecture, and Smart Data initiatives.
 
-**Consultation Question:**
-> *Do you agree that W3C Verifiable Credentials are the correct foundational data structure for the next generation of property data exchange?*
+**Status:** Design basis, not an open question. The rest of the specification depends on it.
 
 ---
 
@@ -42,11 +45,10 @@ PDTF v1 represents a property transaction as a single JSON document (around 4,00
 - **Option A (Unified Document):** Retain a single, comprehensive transaction document covering all data paths. *Benefits:* Extremely simple to query, transmit, and store (one API call gets everything), avoids the complexity of graph traversal, and perfectly matches the mental model of a traditional assembled property "pack".
 - **Option B (Entity Graph):** Decompose the schema into ten distinct, independently credentialed entities: `Property` (physical facts), `Title` (legal facts), `Transaction` (this-sale facts), `Person`, `Organisation`, and relationship credentials that embody each party's role (`SellerCapacity`, `Offer`, `Gift`, `Representation`, `TransactionRole`). *Benefits:* Enables genuine data reuse across aborted transactions (facts survive the transaction context), reduces payload sizes for targeted updates, and aligns cleanly with disparate authoritative sources.
 
-**Our Recommendation (Option B):** 
+**The Basis (Option B):** 
 The entity graph follows the "Logbook Test" — facts that belong to the property (EPCs, flood risks) stay with the property entity and survive the transaction. Facts that belong to the title stay with the title. This enables genuine data reuse across aborted transactions.
 
-**Consultation Question:**
-> *Does the proposed Entity Graph cleanly separate physical property facts, legal title facts, and transient transaction state? Are there any missing entities?*
+**Status:** Design basis, not an open question. Where a fact belongs within the graph is still open to comment, and particular boundaries are asked about in Section 4 (Q11–Q16).
 
 ---
 
@@ -194,20 +196,24 @@ Beyond the policy question of *whether* to accept cross-party identity, there is
 
 **The Options:**
 
-**Part 1 — Should cross-party acceptance happen?**
+**Part 1 — What does a second party get from the first check?**
 - **Option A:** Each party continues to run independent AML/KYC checks regardless of prior verification.
 - **Option B (Cross-Party Acceptance):** A verified identity credential (at the appropriate assurance level) is accepted as sufficient AML/KYC evidence by all parties in the transaction. Each party can independently verify the credential's validity and revocation status without trusting the platform that first received it.
+- **Option C (Fact-Based Credential):** The result of the check is issued as a credential of facts: who was checked, by whom, by what method, to what level and when. It is shared for information with every authorised party, each of which can verify it. It carries no reliance. A party with its own obligation decides whether the facts are enough or runs its own check.
+- **Option D (Fact-Based Credential, Reliance on Request):** As Option C, and a party that needs to rely on the check for its own obligations asks the provider of the check for a version issued for it. That credential names the party as `relyingParty` and points to the terms of reliance, and the provider may charge for it. This is the general mechanism of [Q23](#q23-reliance-on-shared-credentials) applied to identity checks.
 
 **Part 2 — How is the identity assertion trusted?**
 - **Option A (Bearer VC Presentation):** The person holds an identity Verifiable Credential and presents it directly to the new party. The receiving firm verifies the signature and checks the issuer in the Federated Registry. Simple, but without holder-binding the credential is a bearer token — anyone with a copy can present it. Requires additional anti-replay measures (audience restriction, nonce binding).
 - **Option B (Firm-to-Firm Transfer with Consent):** The person authorises their current firm to share the identity credential with the new firm. The platform brokers the handoff. No key management for the person, but they have no independent control — reuse is tied to the originating firm's willingness to share.
 - **Option C (DID-Bound Credential with Proof of Control):** The person's identity VC is bound to their DID via `credentialSubject.id`. When entering a new transaction, the platform proves DID control on their behalf (signing a challenge with the person's platform-managed key) and presents the credential. The receiving firm verifies: credential signature valid, DID binding matches, challenge signature proves control, issuer in Federated Registry, credential not revoked. Cryptographically clean — the assertion "this is my identity" is provable, not just claimed. Forward-compatible with self-sovereign wallets.
 
-**Our Recommendation (Part 1: Option B, Part 2: Option C):**
-Cross-party acceptance eliminates redundant checks, reduces transaction costs, and speeds up the process. For the trust mechanism, DID-bound credentials with platform-managed proof of control provide the strongest guarantees: the identity assertion is cryptographically provable (not just claimed), the person doesn't need to manage keys (the platform does it on their behalf via KMS), and the format is identical whether the key is platform-managed today or wallet-held in the future. See [Sub-spec 03 §10.5](/specs/03-did-methods/#105-cross-party-identity-reuse) for the full verification flow.
+**Our Recommendation (Part 1: Option D, Part 2: Option C):**
+Every party learns from one check that the person's identity has been verified, so most parties need not repeat it. A party that must rely on the check, such as a lender meeting its own anti-money-laundering obligations, gets a credential made out to it, under terms that name it, rather than relying on a copy many parties hold. Option B gives the same saving but leaves open who may rely on the credential and on what terms. Part 1 is Q23 asked for identity, and the two are answered together. For the trust mechanism, DID-bound credentials with platform-managed proof of control provide the strongest guarantees: the identity assertion is cryptographically provable (not just claimed), the person doesn't need to manage keys (the platform does it on their behalf via KMS), and the format is identical whether the key is platform-managed today or wallet-held in the future. See [Sub-spec 03 §10.5](/specs/03-did-methods/#105-cross-party-identity-reuse) for the full verification flow.
+
+**Working assumption in the spec:** [Sub-spec 03 §10.5](/specs/03-did-methods/#105-cross-party-identity-reuse) for presentation; [Sub-spec 02 §7.8](/specs/02-vc-data-model/#78-reliance) for reliance.
 
 **Consultation Questions:**
-> *Should a verified identity credential be accepted as sufficient AML/KYC evidence across all parties in a transaction?*
+> *Should the result of an identity check be shared as a credential of facts, with a party that needs to rely on it requesting a credential issued for it (Option D), or should one verified identity credential be accepted as sufficient AML/KYC evidence by every party (Option B)?*
 
 > *Is DID-bound proof of control (Option C) the right default mechanism for cross-party identity presentation, or does the industry prefer a simpler bearer model or firm-to-firm delegation?*
 
@@ -311,15 +317,17 @@ Some properties lack a UPRN (new builds). Some titles are unregistered. Over the
 **The Problem:**
 Local authority searches, environmental reports, and other third-party documents need stable identifiers within the graph. Some providers issue their own reference numbers; others (especially PDF-based results) have no native identifier at all.
 
+A central registry of search products is not proposed. Searches and reports come from many providers, in many formats, and no single body issues or indexes them all. The question is how identifiers are minted without one.
+
 **The Options:**
-- **Option A:** Mandate a central ID registry for all search products.
-- **Option B (Provider-Minted IDs):** Allow providers to mint their own globally unique identifiers (URNs or UUIDs). For documents extracted from PDFs without a native ID, the platform synthesises a deterministic identifier (e.g., a hash of search type + provider + date).
+- **Option A (Random IDs Where None Exists):** Providers mint their own globally unique identifiers (URNs or UUIDs). Where a document has no native ID, the platform that ingests it mints a random UUID. Simple, but two platforms ingesting the same PDF give it two identifiers.
+- **Option B (Provider-Minted IDs, Deterministic Synthetic IDs):** Providers mint their own globally unique identifiers. For documents extracted from PDFs without a native ID, the platform synthesises a deterministic identifier (e.g., a hash of search type + provider + date), so the same document receives the same identifier wherever it is ingested.
 
 **Our Recommendation (Option B):**
-This avoids a central bottleneck while ensuring every credential has a stable, unique subject identifier.
+Every credential has a stable, unique subject identifier, and the same document is recognised as the same wherever it enters the graph.
 
 **Consultation Question:**
-> *Is provider-minted identification (with synthetic IDs for unstructured documents) sufficient, or do we need a central search product registry?*
+> *Is provider-minted identification, with deterministic synthetic IDs for documents that have none, sufficient? Which fields should a synthetic ID be derived from so that it is stable but does not collide?*
 
 ---
 
@@ -468,6 +476,8 @@ Once a check has been done, such as an identity check or a source-of-funds check
 
 **Our Recommendation (Option C):**
 Each reliant party holds a credential made for it, under terms that name it, which is a simpler position to audit than reliance on a credential many parties hold. It needs no new message flow back to the issuer. The specification defines the mechanism only. Who may rely on what, and with what liability, is a legal and regulatory matter outside it.
+
+[Q10](#q10-cross-party-identity-reuse) Part 1 asks this question for identity checks, where it arises most often, and the two are answered together.
 
 **Working assumption in the spec:** [Sub-spec 02 §7.8](/specs/02-vc-data-model/#78-reliance), with a worked example of an identity check reissued for a lender. Named recipients are [§7.7](/specs/02-vc-data-model/#77-named-recipients).
 
