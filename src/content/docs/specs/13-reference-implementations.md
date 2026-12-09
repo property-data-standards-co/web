@@ -4,11 +4,13 @@ description: "PDTF 2.0 specification document."
 ---
 
 
-**Version:** 0.6 (Draft)
-**Date:** 8 December 2026
+**Version:** 0.7 (Draft)
+**Date:** 9 December 2026
 **Author:** Ed Molyneux
 **Status:** Draft
 **Parent:** [00 — Architecture Overview](/specs/00-architecture-overview/)
+
+**Changes in v0.7:** §5.2 describes the production signer as an adapter to any key service meeting 06 §4, without naming a service.
 
 **Changes in v0.6:** §2 lists `@pdtf/core`, which holds the federation client and is the conformance interop counterparty.
 
@@ -420,23 +422,18 @@ const signer = createLocalSigner({
 });
 ```
 
-**Google Cloud KMS Signer:**
+**Managed key service signer:**
+
+A production signer wraps a managed, HSM-backed key service that meets [06 §4](/specs/06-key-management/): the private key is generated in the service and never leaves it, and the signer sends the bytes to be signed and receives the signature. One adapter is provided per key service, each implementing `Signer`; the library's README lists them and their setup.
 
 ```typescript
-import { createGcpKmsSigner } from '@pdtf/vc-builder/kms/gcp';
-
-const signer = createGcpKmsSigner({
-  projectId: 'pdtf-platform-prod',
-  locationId: 'europe-west2',
-  keyRingId: 'pdtf-signing',
-  keyId: 'property-credentials',
-  keyVersion: '1',
-  did: 'did:web:platform.example.com',
-  verificationMethodFragment: '#key-1',
-});
+const signer: Signer = {
+  keyId: 'did:web:platform.example.com#key-1',
+  algorithm: 'EdDSA',
+  // Ed25519 over the raw message, not a pre-hashed variant
+  sign: (data) => keyService.sign(process.env.PDTF_KEY_REF!, data),
+};
 ```
-
-The GCP KMS signer calls `asymmetricSign` on the Cloud KMS API, requires the `cloudkms.cryptoKeyVersions.useToSign` IAM permission, and supports the `EC_SIGN_ED25519` key type.
 
 ### 5.3 Build API
 

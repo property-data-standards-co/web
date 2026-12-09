@@ -4,9 +4,11 @@ description: "PDTF 2.0 specification document."
 ---
 
 
-**Version:** 0.8 (Draft)
-**Date:** 8 December 2026
+**Version:** 0.9 (Draft)
+**Date:** 9 December 2026
 **Author:** Ed Molyneux
+
+**Changes in v0.9:** New §1.1 states the specification's scope once: jurisdiction (England and Wales), transactions (residential sale and purchase), what outlives a transaction, property and tenure, data, credential types, and the absence of a catch-all type. It is the specification's own scope, not a decision on a framework's. §7.5's custodial wallet no longer names a key service.
 
 **Changes in v0.8:** Key rotation (§7.2) defers to the single key-removal rule in 02 §9.4, under which revocation alone does not release a key; the key-generation step names no product. The §3.4 lender example no longer relies on an undefined credential.
 
@@ -33,6 +35,24 @@ Where PDTF v1 bound property data to a single platform's verified claims model, 
 PDTF's unique contribution is the **domain layer**: an entity graph that decomposes a property transaction into its constituent parts (Transaction, Property, Title, Person, Organisation, and the relationship credentials SellerCapacity, Offer, Gift, Representation, TransactionRole and PropertyTitleLink), a schema system that defines what property credentials contain, and composition rules that assemble individual credentials into coherent transaction state.
 
 This document is the master reference for the PDTF 2.0 implementation. It links to sub-specs for each workstream and captures architectural decisions as they're made.
+
+### 1.1 Scope
+
+This section states what this specification covers. It is the scope of the specification, not a decision on the scope of any framework built from it: those decisions belong to the bodies that own them. Each statement records what the specification models today. A statement that something is not modelled means only that: nothing here excludes it from future work.
+
+**Jurisdiction.** England and Wales. The model follows conveyancing practice and land registration in England and Wales ([16 §2](/specs/16-framework-ontology/)). Practice in Scotland and Northern Ireland, such as the Scottish note of interest, is not modelled. Other sub-specs defer to this statement.
+
+**Transactions.** Residential sale and purchase. Every use of "transaction" in these specifications means a sale ([16 §5.3](/specs/16-framework-ontology/)). A gift towards the purchase is modelled as part of a sale (the Gift credential), and so is a lender's part, as a party to the sale rather than as a transaction of its own. Remortgage and transfer of equity are not modelled. Letting is named, as a subordinate kind of intent, and nothing about it is specified ([16 §5.3](/specs/16-framework-ontology/), proposal).
+
+**What outlives a transaction.** Facts about the property and its legal title are kept on Property and Title, which outlive any one sale; facts about this sale are kept on the Transaction. The boundary between them is the Logbook Test (§3.8; [01 D30](/specs/01-entity-graph/)). The standing link between a property and its titles references no transaction ([01 D34](/specs/01-entity-graph/)).
+
+**Property and tenure.** Residential property held as freehold, leasehold or a commonhold unit, on registered or unregistered land. A property with no UPRN yet, such as a new build, and a title that is not yet registered are recognised, and how their identifiers evolve, and who mints an identifier for unregistered land, are questions for implementers ([01 §9.1](/specs/01-entity-graph/), items 5 and 7). Commercial property is not modelled. Social housing and shared ownership are not modelled as such: a sale of either is a sale like any other, and their particular terms have no dedicated fields.
+
+**Data.** Whatever the PDTF schema carries: the fields of the v3 schema, about 4,000 paths covering the property information forms, searches, title, and identity and verification results, decomposed into entities ([01 §2.3](/specs/01-entity-graph/)). Credentials built to other grounded schemas are admissible as well ([02 §15.1](/specs/02-vc-data-model/); provisional, consultation Q21), so the set of fields is not closed. There is no separate list of data categories in or out of scope.
+
+**Credential types.** Ten named types, flat: one for each data entity (Property, Title, Transaction), one for each relationship (SellerCapacity, Offer, Gift, Representation, TransactionRole, PropertyTitleLink), and the IdentityBindingCredential ([02 §3](/specs/02-vc-data-model/)). Types do not nest or inherit, and there are no types per category of data: an EPC is a PropertyCredential ([02 §3.2](/specs/02-vc-data-model/), D4). Status list credentials are infrastructure, not a PDTF type. Person and Organisation have no credential type of their own; they are identified by DIDs.
+
+**No catch-all type.** Every field of the v3 schema has a home in an entity, and the schema generator fails the build if one does not ([01 §2.3](/specs/01-entity-graph/)). A grounded fact with no PDTF equivalent is kept in a `_grounded` sidecar on its entity ([07 §3.5](/specs/07-state-assembly/)), not in a generic credential.
 
 ---
 
@@ -697,7 +717,7 @@ A strict Verifiable Credential model assumes users hold their own keys in a mobi
 To solve this while retaining cryptographic provenance, PDTF platforms use a **Custodial Cloud Wallet** pattern:
 
 1. **Onboarding & IDV:** The platform performs AML/ID checks and issues an Identity VC for the user.
-2. **Key Provisioning:** The platform generates a unique, secure enclave key pair (e.g. in Cloud KMS) for that specific user.
+2. **Key Provisioning:** The platform generates a unique key pair for that specific user, held in a managed, HSM-backed key service ([06 §4](/specs/06-key-management/)).
 3. **Session Binding:** When the user logs into the web portal, their session is securely bound to that cloud wallet key.
 4. **Seamless Issuance:** As the user fills out forms, the platform issues each assertion as a credential under the user's own DID, a `did:web` it hosts, signing with the user's KMS key. The DID document names the platform as `controller`, so the custody is on the record. The working assumption is stated in [02 §3.2.1](/specs/02-vc-data-model/); it is provisional, consultation Q4.
 5. **Presentation:** The platform uses the user's KMS key to sign the presentation (`vp+jwt`). It delivers the assertions plus the Identity VC to the verifier (e.g. the buyer's conveyancer) through OID4VP.
