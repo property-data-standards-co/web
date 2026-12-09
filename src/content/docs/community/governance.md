@@ -15,7 +15,7 @@ This governance framework describes how that architecture is operated, how parti
 
 The Smart Data model is federated: each sector operates its own trust infrastructure while conforming to cross-sector principles set by a future **Smart Data Coordination Entity (SDCE)**.
 
-PDTF 2.0 implements this through a **Trust Anchor** at `https://propdata.org.uk`. In Phase 1 it is an interim, project-led Trust Anchor run by the platform operator. Who should operate it in the long term is open for consultation ([Q6](/consultation/#q6-trust-anchor-governance); [Sub-spec 04 §3](/specs/04-openid-federation/#3-trust-anchor)). The Trust Anchor is the root of an [OpenID Federation](https://openid.net/specs/openid-federation-1_0.html) hierarchy that:
+PDTF 2.0 implements this through a **Trust Anchor** at `https://propdata.org.uk`. In Phase 1 it is an interim, project-led Trust Anchor run by the platform operator. Who should operate it in the long term is open for consultation ([Q-TRUST-ANCHOR](/consultation/#q-trust-anchor); [Sub-spec 04 §3](/specs/04-openid-federation/#3-trust-anchor)). The Trust Anchor is the root of an [OpenID Federation](https://openid.net/specs/openid-federation-1_0.html) hierarchy that:
 
 - Publishes the federation's entity configuration and signing keys
 - Issues Trust Marks to accredited participants

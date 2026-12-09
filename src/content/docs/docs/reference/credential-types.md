@@ -19,7 +19,7 @@ PDTF 2.0 uses the W3C Verifiable Credentials v2.0 data model. Every credential M
 `@context` is required because it carries each field's meaning ([02 §10](/specs/02-vc-data-model/#10-json-ld-context--semantic-grounding)). `proof` appears only when the optional Data Integrity addition is used.
 
 :::note[Provisional]
-The spec's provisional securing mechanism is `vc+jwt`; Data Integrity (`DataIntegrityProof`, `eddsa-jcs-2022`) is an optional addition alongside it, and it is what the current libraries implement. See [02 §2.4](/specs/02-vc-data-model/#24-credential-format--securing-mechanism) (consultation [Q20](/consultation/#q20-credential-format--securing-mechanism)).
+The spec's provisional securing mechanism is `vc+jwt`; Data Integrity (`DataIntegrityProof`, `eddsa-jcs-2022`) is an optional addition alongside it, and it is what the current libraries implement. See [02 §2.4](/specs/02-vc-data-model/#24-credential-format--securing-mechanism) (consultation [Q-CREDENTIAL-FORMAT](/consultation/#q-credential-format)).
 :::
 
 PDTF credentials use a single `credentialSubject`, never an array.
@@ -38,7 +38,7 @@ PDTF credentials use a single `credentialSubject`, never an array.
 | `TransactionCredential` | Transaction | `did:web:{host}:transactions:{id}` | platform | Transaction lifecycle and sale context |
 
 :::note[Provisional]
-When a person asserts something through a platform (a BASPI answer, an offer, an instruction to a conveyancer), the credential is issued under the person's own DID, by default a `did:web` their account provider hosts, and the provider signs with the key it holds for them. The same key is the `cnf` key where the credential is holder-bound, and signs presentations. SellerCapacity is the exception: the provider issues it under its own DID, because it records the provider's check against the register. See [02 §3.2.1](/specs/02-vc-data-model/#321-issuer-of-a-persons-assertion) (consultation [Q4](/consultation/#q4-the-consumer-wallet-gap)).
+When a person asserts something through a platform (a BASPI answer, an offer, an instruction to a conveyancer), the credential is issued under the person's own DID, by default a `did:web` their account provider hosts, and the provider signs with the key it holds for them. The same key is the `cnf` key where the credential is holder-bound, and signs presentations. SellerCapacity is the exception: the provider issues it under its own DID, because it records the provider's check against the register. See [02 §3.2.1](/specs/02-vc-data-model/#321-issuer-of-a-persons-assertion) (consultation [Q-CONSUMER-WALLET](/consultation/#q-consumer-wallet)).
 :::
 
 ## Common envelope
@@ -386,7 +386,7 @@ PDTF uses `PdtfAccessPolicy` in `termsOfUse`.
 | `roleRestrictions` | allowed requester roles, required when `confidentiality` is `roleRestricted`; v3 role strings such as `Seller's Conveyancer`, `Buyer's Conveyancer`, `Lender` |
 
 :::note[Provisional]
-The classification vocabulary and role identifiers are stated in [02 §7.2–7.4](/specs/02-vc-data-model/#73-confidentiality-levels) (consultation [Q17](/consultation/#q17-intent-based-access-control) and [Q19](/consultation/#q19-file-handling-and-evidence-access)).
+The classification vocabulary and role identifiers are stated in [02 §7.2–7.4](/specs/02-vc-data-model/#73-confidentiality-levels) (consultation [Q-ACCESS-CONTROL](/consultation/#q-access-control) and [Q-FILE-ACCESS](/consultation/#q-file-access)).
 :::
 
 ## Revocation
@@ -403,7 +403,7 @@ Every credential MUST carry a revocation reference: a `credentialStatus` Bitstri
 Every credential carries a revocation entry. Relationship credentials (SellerCapacity, Offer, Gift, Representation, TransactionRole) SHOULD also support suspension, and property data credentials MAY.
 
 :::note[Provisional]
-The status mechanism is stated in [14 §1–2](/specs/14-credential-revocation/#2-w3c-bitstring-status-list) (consultation [Q20](/consultation/#q20-credential-format--securing-mechanism)); the suspension position is in [14 §8](/specs/14-credential-revocation/#8-suspension-vs-revocation).
+The status mechanism is stated in [14 §1–2](/specs/14-credential-revocation/#2-w3c-bitstring-status-list) (consultation [Q-CREDENTIAL-FORMAT](/consultation/#q-credential-format)); the suspension position is in [14 §8](/specs/14-credential-revocation/#8-suspension-vs-revocation).
 :::
 
 ## Proof format
@@ -414,7 +414,7 @@ Under `vc+jwt`, the provisional securing mechanism, the credential is the payloa
 - `cryptosuite`: `eddsa-jcs-2022`
 - `proofPurpose`: `assertionMethod`
 
-See [02 §2.4](/specs/02-vc-data-model/#24-credential-format--securing-mechanism) (provisional, consultation [Q20](/consultation/#q20-credential-format--securing-mechanism)).
+See [02 §2.4](/specs/02-vc-data-model/#24-credential-format--securing-mechanism) (provisional, consultation [Q-CREDENTIAL-FORMAT](/consultation/#q-credential-format)).
 
 ## Mapping from credential type to entity graph
 

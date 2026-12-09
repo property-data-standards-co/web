@@ -7,54 +7,53 @@ sidebar:
 
 PDTF 2.0 represents a significant architectural shift from the first iteration of the framework. As we transition from a monolithic data structure relying on central platforms to a distributed, cryptographic graph of Verifiable Credentials, we are consulting the industry on several key design decisions.
 
-This consultation is structured to present the problem, the viable options, our current recommendation, and the specific question we are seeking feedback on.
+The page opens with the design basis of the specification: Verifiable Credentials, and the entity graph. Everything else in PDTF 2.0 is built on these two choices, so they are not offered for consultation. They are set out here, with the alternatives that were weighed, so that the reasoning is on the record.
 
-Q1 and Q2 are different from the rest. They record the design basis of the specification, Verifiable Credentials and the entity graph, with the alternatives that were weighed. Everything else in PDTF 2.0 is built on them, so they are not offered as open questions. Comments on them are still welcome.
+Each open question then presents the problem, the viable options, our current recommendation, and the specific question we are seeking feedback on. Each has an identifier, such as `Q-CREDENTIAL-FORMAT`, which the specifications use to cite it. The identifiers name the subject of a question and are not numbered, so questions can be added, merged or closed without renumbering the rest.
 
-None of the other questions is settled. Where the specification needs an answer in order to proceed, it states a **working assumption** once, in the sub-spec that owns the question, and marks it provisional. Every other document defers to that statement. Each question below links to it.
+None of the open questions is settled. Where the specification needs an answer in order to proceed, it states a **working assumption** once, in the sub-spec that owns the question, and marks it provisional. Every other document defers to that statement. Each question below links to it.
 
 ---
 
-## Section 1: The Data Foundation (design basis)
+## Design Basis
 
-These two questions are not open. They are set out in the same form as the others so that the reasoning and the alternatives are on the record.
-
-### Q1. Core Data Structure
+### Verifiable Credentials as the Data Structure
 
 **The Problem:** 
 Currently, property data is exchanged via proprietary API integrations. Each integration requires custom mapping, bilateral agreements, and brittle point-to-point connections. PDTF v1 solved the mapping problem with a common schema, but the data remained bound to the platform that served it.
 
-**The Options:**
+**Alternatives Considered:**
 - **Option A (Status Quo):** Continue building bilateral API integrations.
 - **Option B (OIDC Claims):** Use standard OAuth/OIDC to verify claims against a central property identity provider.
 - **Option C (Verifiable Credentials):** Issue data as W3C Verifiable Credentials (VCs). Data becomes cryptographically verifiable, independent of the platform that issued it, and highly portable.
 
-**The Basis (Option C):** 
+**Why Verifiable Credentials:** 
 Verifiable Credentials are the globally adopted standard for digital trust. Aligning with VCs prepares the UK property market for interoperability with GOV.UK One Login, the EU Digital Identity Architecture, and Smart Data initiatives.
 
-**Status:** Design basis, not an open question. The rest of the specification depends on it.
 
 ---
 
-### Q2. Decomposing the Property Pack
+### The Entity Graph
 
 **The Problem:** 
 PDTF v1 represents a property transaction as a single JSON document (around 4,000 data paths). If an EPC rating updates, the entire transaction document is conceptually altered. Furthermore, data collected during a failed transaction is locked inside that transaction's context, rather than surviving alongside the property for the next buyer.
 
-**The Options:**
+**Alternatives Considered:**
 - **Option A (Unified Document):** Retain a single, comprehensive transaction document covering all data paths. *Benefits:* Extremely simple to query, transmit, and store (one API call gets everything), avoids the complexity of graph traversal, and perfectly matches the mental model of a traditional assembled property "pack".
 - **Option B (Entity Graph):** Decompose the schema into ten distinct, independently credentialed entities: `Property` (physical facts), `Title` (legal facts), `Transaction` (this-sale facts), `Person`, `Organisation`, and relationship credentials that embody each party's role (`SellerCapacity`, `Offer`, `Gift`, `Representation`, `TransactionRole`). *Benefits:* Enables genuine data reuse across aborted transactions (facts survive the transaction context), reduces payload sizes for targeted updates, and aligns cleanly with disparate authoritative sources.
 
-**The Basis (Option B):** 
+**Why the Entity Graph:** 
 The entity graph follows the "Logbook Test" — facts that belong to the property (EPCs, flood risks) stay with the property entity and survive the transaction. Facts that belong to the title stay with the title. This enables genuine data reuse across aborted transactions.
 
-**Status:** Design basis, not an open question. Where a fact belongs within the graph is still open to comment, and particular boundaries are asked about in Section 4 (Q11–Q16).
+Where particular facts and relationships sit within the graph is still open, and is asked about in Section 4.
 
 ---
 
-## Section 2: Identity & Wallets
+## Identity & Wallets
 
-### Q3. Pragmatic Identity for Firms
+<a id="q-firm-identity"></a>
+
+### Q-FIRM-IDENTITY: Pragmatic Identity for Firms
 
 **The Problem:** 
 To issue or present Verifiable Credentials, an entity needs a Decentralised Identifier (DID). Expecting every conveyancing firm and high-street estate agent to manage their own cryptographic keys and host a DID document (`did:web`) is an unrealistic barrier to adoption in the near term.
@@ -72,7 +71,9 @@ We must support account-provider-managed identity for the vast majority of firms
 
 ---
 
-### Q4. The Consumer Wallet Gap
+<a id="q-consumer-wallet"></a>
+
+### Q-CONSUMER-WALLET: The Consumer Wallet Gap
 
 **The Problem:** 
 Consumers (buyers and sellers) do not currently possess digital wallets capable of receiving, holding, and presenting Verifiable Credentials.
@@ -92,9 +93,11 @@ Property is too high-friction an environment to act as the wedge for consumer wa
 
 ---
 
-## Section 3: Trust & Governance
+## Trust & Governance
 
-### Q5. OpenID Federation
+<a id="q-federation"></a>
+
+### Q-FEDERATION: OpenID Federation
 
 **The Problem:** 
 If anyone can issue a Verifiable Credential, how does a relying party (like a lender) know if the issuer is actually authorised to provide that data? (e.g., How do we know this DID belongs to a legitimate EPC assessor?)
@@ -112,7 +115,9 @@ OpenID Federation is an established standard designed exactly for this problem. 
 
 ---
 
-### Q6. Trust Anchor Governance
+<a id="q-trust-anchor"></a>
+
+### Q-TRUST-ANCHOR: Trust Anchor Governance
 
 **The Problem:** 
 OpenID Federation relies on a root "Trust Anchor" — a cryptographic key that issues the ultimate Trust Marks to participating organisations. Someone has to hold this key and govern the policy for issuing Trust Marks.
@@ -132,7 +137,9 @@ To maintain momentum and prove the architecture works in practice, an interim Tr
 
 ---
 
-### Q7. Trust Mark Granularity
+<a id="q-trust-marks"></a>
+
+### Q-TRUST-MARKS: Trust Mark Granularity
 
 **The Problem:** 
 Trust is rarely binary. A provider authorised to issue an EPC credential is not necessarily authorised to issue a Title credential.
@@ -151,7 +158,9 @@ Granular, path-based delegation is essential for a diverse ecosystem containing 
 
 ---
 
-### Q8. The Federated Smart Data Model
+<a id="q-smart-data"></a>
+
+### Q-SMART-DATA: The Federated Smart Data Model
 
 **The Problem:**
 The Department for Business and Trade (DBT) has outlined a vision for a "Federated Smart Data Governance Model" across the UK economy, involving a central Smart Data Coordination Entity (SDCE) and Sector-Specific Implementation Entities. How should the property sector align with this impending regulation?
@@ -168,7 +177,9 @@ Aligning with the DBT's Smart Data framework ensures PDTF 2.0 is future-proofed 
 
 ---
 
-### Q9. GOV.UK Wallet Identity Binding
+<a id="q-wallet-binding"></a>
+
+### Q-WALLET-BINDING: GOV.UK Wallet Identity Binding
 
 **The Problem:**
 PDTF 2.0 introduces a `Person` entity represented as a Verifiable Credential. In Phase 2, consumers will hold verified digital identities in their GOV.UK Wallet. How should a person's government-verified identity be linked to their PDTF Person entity?
@@ -178,7 +189,7 @@ PDTF 2.0 introduces a `Person` entity represented as a Verifiable Credential. In
 - **Option B (Identity Binding Credential):** When a consumer's identity is verified from a GOV.UK Wallet credential, or another identity credential from a certified service, the account provider that procured the check issues an `IdentityBindingCredential` to the person's PDTF DID. It asserts that the DID and the identity credential belong to the same person, references the identity credential by type, issuer and digest without copying its attributes, and records the check as evidence. Subsequent PDTF credentials (SellerCapacity, Offer, Representation) are issued to the same DID, so they inherit the binding.
 
 **Our Recommendation (Option B):**
-A binding credential creates a single, reusable identity anchor across the transaction. The buyer or seller verifies their identity once and can carry that verification to every party — conveyancer, lender, estate agent, Land Registry — without presenting the identity credential again. Its weakness is that the binding is the account provider's assertion, not a cryptographic link, so it is only as strong as that provider's account security, and whether a party may rely on it for its own anti-money-laundering obligations is a regulatory question (Q10).
+A binding credential creates a single, reusable identity anchor across the transaction. The buyer or seller verifies their identity once and can carry that verification to every party — conveyancer, lender, estate agent, Land Registry — without presenting the identity credential again. Its weakness is that the binding is the account provider's assertion, not a cryptographic link, so it is only as strong as that provider's account security, and whether a party may rely on it for its own anti-money-laundering obligations is a regulatory question ([Q-IDENTITY-REUSE](#q-identity-reuse)).
 
 **Working assumption in the spec:** [Sub-spec 02 §3.9](/specs/02-vc-data-model/#39-identitybindingcredential) for the credential and [§15.3](/specs/02-vc-data-model/#153-several-formats-in-one-wallet) for how it sits alongside presentation-based and attribute-based binding.
 
@@ -187,7 +198,9 @@ A binding credential creates a single, reusable identity anchor across the trans
 
 ---
 
-### Q10. Cross-Party Identity Reuse
+<a id="q-identity-reuse"></a>
+
+### Q-IDENTITY-REUSE: Cross-Party Identity Reuse
 
 **The Problem:**
 Today, a buyer undergoes separate AML/KYC checks with their conveyancer, their mortgage lender, and sometimes their estate agent. Each check costs money, takes time, and produces inconsistent results. If a consumer holds a verified identity — whether via a GOV.UK Wallet or platform-managed identity verification — should a single verified presentation be accepted by all parties?
@@ -200,7 +213,7 @@ Beyond the policy question of *whether* to accept cross-party identity, there is
 - **Option A:** Each party continues to run independent AML/KYC checks regardless of prior verification.
 - **Option B (Cross-Party Acceptance):** A verified identity credential (at the appropriate assurance level) is accepted as sufficient AML/KYC evidence by all parties in the transaction. Each party can independently verify the credential's validity and revocation status without trusting the platform that first received it.
 - **Option C (Fact-Based Credential):** The result of the check is issued as a credential of facts: who was checked, by whom, by what method, to what level and when. It is shared for information with every authorised party, each of which can verify it. It carries no reliance. A party with its own obligation decides whether the facts are enough or runs its own check.
-- **Option D (Fact-Based Credential, Reliance on Request):** As Option C, and a party that needs to rely on the check for its own obligations asks the provider of the check for a version issued for it. That credential names the party as `relyingParty` and points to the terms of reliance, and the provider may charge for it. This is the general mechanism of [Q23](#q23-reliance-on-shared-credentials) applied to identity checks.
+- **Option D (Fact-Based Credential, Reliance on Request):** As Option C, and a party that needs to rely on the check for its own obligations asks the provider of the check for a version issued for it. That credential names the party as `relyingParty` and points to the terms of reliance, and the provider may charge for it. This is the general mechanism of [Q-RELIANCE](#q-reliance) applied to identity checks.
 
 **Part 2 — How is the identity assertion trusted?**
 - **Option A (Bearer VC Presentation):** The person holds an identity Verifiable Credential and presents it directly to the new party. The receiving firm verifies the signature and checks the issuer in the Federated Registry. Simple, but without holder-binding the credential is a bearer token — anyone with a copy can present it. Requires additional anti-replay measures (audience restriction, nonce binding).
@@ -208,7 +221,7 @@ Beyond the policy question of *whether* to accept cross-party identity, there is
 - **Option C (DID-Bound Credential with Proof of Control):** The person's identity VC is bound to their DID via `credentialSubject.id`. When entering a new transaction, the platform proves DID control on their behalf (signing a challenge with the person's platform-managed key) and presents the credential. The receiving firm verifies: credential signature valid, DID binding matches, challenge signature proves control, issuer in Federated Registry, credential not revoked. Cryptographically clean — the assertion "this is my identity" is provable, not just claimed. Forward-compatible with self-sovereign wallets.
 
 **Our Recommendation (Part 1: Option D, Part 2: Option C):**
-Every party learns from one check that the person's identity has been verified, so most parties need not repeat it. A party that must rely on the check, such as a lender meeting its own anti-money-laundering obligations, gets a credential made out to it, under terms that name it, rather than relying on a copy many parties hold. Option B gives the same saving but leaves open who may rely on the credential and on what terms. Part 1 is Q23 asked for identity, and the two are answered together. For the trust mechanism, DID-bound credentials with platform-managed proof of control provide the strongest guarantees: the identity assertion is cryptographically provable (not just claimed), the person doesn't need to manage keys (the platform does it on their behalf via KMS), and the format is identical whether the key is platform-managed today or wallet-held in the future. See [Sub-spec 03 §10.5](/specs/03-did-methods/#105-cross-party-identity-reuse) for the full verification flow.
+Every party learns from one check that the person's identity has been verified, so most parties need not repeat it. A party that must rely on the check, such as a lender meeting its own anti-money-laundering obligations, gets a credential made out to it, under terms that name it, rather than relying on a copy many parties hold. Option B gives the same saving but leaves open who may rely on the credential and on what terms. Part 1 is [Q-RELIANCE](#q-reliance) asked for identity, and the two are answered together. For the trust mechanism, DID-bound credentials with platform-managed proof of control provide the strongest guarantees: the identity assertion is cryptographically provable (not just claimed), the person doesn't need to manage keys (the platform does it on their behalf via KMS), and the format is identical whether the key is platform-managed today or wallet-held in the future. See [Sub-spec 03 §10.5](/specs/03-did-methods/#105-cross-party-identity-reuse) for the full verification flow.
 
 **Working assumption in the spec:** [Sub-spec 03 §10.5](/specs/03-did-methods/#105-cross-party-identity-reuse) for presentation; [Sub-spec 02 §7.8](/specs/02-vc-data-model/#78-reliance) for reliance.
 
@@ -219,9 +232,11 @@ Every party learns from one check that the person's identity has been verified, 
 
 ---
 
-## Section 4: Schema Decomposition & Relationships
+## Schema Decomposition & Relationships
 
-### Q11. Single Property, Multiple Titles
+<a id="q-multi-title"></a>
+
+### Q-MULTI-TITLE: Single Property, Multiple Titles
 
 **The Problem:**
 A single property can be held under multiple legal titles — a freehold house with a separate leasehold garage, or a property with both a freehold and a long lease. How should the schema model this?
@@ -240,7 +255,9 @@ Single property, multiple titles. This keeps form mapping straightforward and al
 
 ---
 
-### Q12. The Title Entity as Legal Interest
+<a id="q-title-interest"></a>
+
+### Q-TITLE-INTEREST: The Title Entity as Legal Interest
 
 **The Problem:**
 The v3 schema stored ownership details (freehold/leasehold, shared ownership terms, lease length) inside a nested `ownership` wrapper. With the entity graph, we need to decide what the `Title` entity fundamentally represents.
@@ -257,7 +274,9 @@ The Title entity is fundamentally the legal interest. The register extract is *e
 
 ---
 
-### Q13. Relationship Credentials and the Two Intents
+<a id="q-relationships"></a>
+
+### Q-RELATIONSHIPS: Relationship Credentials and the Two Intents
 
 **The Problem:**
 In v3, all parties are stored in a flat `participants[]` array with a `role` string. This loses the semantic richness of the relationships: a seller's conveyancer represents the seller's *intent to sell*, while a buyer's conveyancer supports the buyer's *intent to buy*. These are fundamentally different trust relationships.
@@ -278,7 +297,9 @@ Typed relationship credentials provide precise, revocable, auditable authority c
 
 ---
 
-### Q14. Transaction Sale Context
+<a id="q-sale-context"></a>
+
+### Q-SALE-CONTEXT: Transaction Sale Context
 
 **The Problem:**
 The v3 schema stored sale-specific financial details (outstanding mortgage, Help to Buy equity loan, number of sellers, limited company sale) inside the `ownership` object alongside legal interest details. These are distinct concerns.
@@ -295,7 +316,9 @@ These fields fail the "Logbook Test" — they are irrelevant to the next buyer. 
 
 ---
 
-### Q15. Evolving Identifiers (Unregistered Titles and Missing UPRNs)
+<a id="q-evolving-ids"></a>
+
+### Q-EVOLVING-IDS: Evolving Identifiers (Unregistered Titles and Missing UPRNs)
 
 **The Problem:**
 Some properties lack a UPRN (new builds). Some titles are unregistered. Over the course of a transaction, these identifiers may be allocated. How does the graph handle an entity whose permanent identifier didn't exist when the entity was first created?
@@ -312,7 +335,9 @@ Some properties lack a UPRN (new builds). Some titles are unregistered. Over the
 
 ---
 
-### Q16. Search and Document Identifiers
+<a id="q-document-ids"></a>
+
+### Q-DOCUMENT-IDS: Search and Document Identifiers
 
 **The Problem:**
 Local authority searches, environmental reports, and other third-party documents need stable identifiers within the graph. Some providers issue their own reference numbers; others (especially PDF-based results) have no native identifier at all.
@@ -331,9 +356,11 @@ Every credential has a stable, unique subject identifier, and the same document 
 
 ---
 
-## Section 5: Access & Exchange
+## Access & Exchange
 
-### Q17. Intent-Based Access Control
+<a id="q-access-control"></a>
+
+### Q-ACCESS-CONTROL: Intent-Based Access Control
 
 **The Problem:** 
 Property data is highly sensitive. How do we ensure that only authorised parties (e.g., a mortgage lender) can access the data?
@@ -352,7 +379,9 @@ Using relationship credentials (`Representation`, `TransactionRole`, `Offer`) as
 
 ---
 
-### Q18. Standardised Exchange Protocols
+<a id="q-exchange"></a>
+
+### Q-EXCHANGE: Standardised Exchange Protocols
 
 **The Problem:** 
 Once a credential exists, how is it requested and delivered between different platforms?
@@ -369,7 +398,9 @@ Adopting existing OIDF standards ensures compatibility with generic enterprise i
 
 ---
 
-### Q19. File Handling and Evidence Access
+<a id="q-file-access"></a>
+
+### Q-FILE-ACCESS: File Handling and Evidence Access
 
 **The Problem:** 
 Conveyancers rely heavily on source documents (e.g., title register PDFs, search reports). Verifiable Credentials must not embed large files directly. While we use standard W3C `digestMultibase` properties to hash and reference these files via URLs, how should downstream parties (who did not issue the credential) negotiate access to these protected URLs?
@@ -388,10 +419,12 @@ An explicit routing hint embedded in the credential makes integrations substanti
 
 ---
 
-### Q20. Credential Format & Securing Mechanism
+<a id="q-credential-format"></a>
+
+### Q-CREDENTIAL-FORMAT: Credential Format & Securing Mechanism
 
 **The Problem:**
-A verifiable credential can be serialised and secured in several ways, and the choice decides which wallets and verifiers PDTF can work with and whether a credential carries the meaning of its fields with it. An earlier draft provisionally adopted SD-JWT VC, for its alignment with the EU Digital Identity Wallet and the OpenID4VC High Assurance Interoperability Profile (HAIP), and its native selective disclosure. Since then, PDTF's interoperability model has come to rest on semantic grounding: every field anchored in shared ontologies, so that claims built to different property-data schemas can be understood together (Q21). That needs the JSON-LD `@context` inside the signed credential, which SD-JWT VC does not carry. This question is therefore narrower than before: the data model is the working assumption, and the open choices are how it is secured and whether a second form is also needed.
+A verifiable credential can be serialised and secured in several ways, and the choice decides which wallets and verifiers PDTF can work with and whether a credential carries the meaning of its fields with it. An earlier draft provisionally adopted SD-JWT VC, for its alignment with the EU Digital Identity Wallet and the OpenID4VC High Assurance Interoperability Profile (HAIP), and its native selective disclosure. Since then, PDTF's interoperability model has come to rest on semantic grounding: every field anchored in shared ontologies, so that claims built to different property-data schemas can be understood together ([Q-GROUNDING](#q-grounding)). That needs the JSON-LD `@context` inside the signed credential, which SD-JWT VC does not carry. This question is therefore narrower than before: the data model is the working assumption, and the open choices are how it is secured and whether a second form is also needed.
 
 **The costs, stated first:**
 - **Selective disclosure is not native.** PDTF meets data minimisation by issuing fine-grained credentials, each covering a few paths on one entity. The cryptographic options for JSON-LD are either linkable (`ecdsa-sd-2023`) or not yet a W3C Recommendation (`bbs-2023`).
@@ -405,7 +438,7 @@ A verifiable credential can be serialised and secured in several ways, and the c
 - **Option D (SD-JWT VC primary — earlier draft):** Native selective disclosure and the widest wallet reach, but no `@context`, so fields are grounded only by an out-of-band mapping that the signature does not cover.
 
 **Our Recommendation (Option A, with Option C kept open):**
-Grounding is what makes schema neutrality and cross-schema interoperability work, and it is the decisive requirement. Option A keeps grounding inside the signed credential while sharing one JOSE toolchain with the rest of the architecture. Making `vc+jwt` mandatory, rather than one of two permitted forms, means no verifier has to support both to be sure of reading any credential; parties that want integrity over the RDF graph can still have it through the optional Data Integrity addition. Identity credentials in mdoc and SD-JWT VC are not lost: they are accepted as first-class in their own formats (Q22), rather than PDTF re-issuing them.
+Grounding is what makes schema neutrality and cross-schema interoperability work, and it is the decisive requirement. Option A keeps grounding inside the signed credential while sharing one JOSE toolchain with the rest of the architecture. Making `vc+jwt` mandatory, rather than one of two permitted forms, means no verifier has to support both to be sure of reading any credential; parties that want integrity over the RDF graph can still have it through the optional Data Integrity addition. Identity credentials in mdoc and SD-JWT VC are not lost: they are accepted as first-class in their own formats ([Q-OTHER-FORMATS](#q-other-formats)), rather than PDTF re-issuing them.
 
 **Working assumption in the spec:** [Sub-spec 02 §2.4](/specs/02-vc-data-model/#24-credential-format--securing-mechanism) for the data model and securing mechanism, with the decision record and open items in [§13.4](/specs/02-vc-data-model/#134-credential-format--securing-mechanism), and [Sub-spec 14 §1](/specs/14-credential-revocation/#1-purpose) for the status mechanism. The current reference libraries implement Data Integrity only; they are moving to `vc+jwt` for issuing and verifying, with Data Integrity kept as the optional addition ([13 §3](/specs/13-reference-implementations/#3-vc-validator-pdtfvc-validator)).
 
@@ -418,7 +451,9 @@ Grounding is what makes schema neutrality and cross-schema interoperability work
 
 ---
 
-### Q21. Semantic Grounding & Schema Neutrality
+<a id="q-grounding"></a>
+
+### Q-GROUNDING: Semantic Grounding & Schema Neutrality
 
 **The Problem:**
 PDTF's JSON Schemas are one vocabulary among several that property data is, or will be, expressed in. If a verifier can only process claims built to the PDTF schemas, every other schema needs a bespoke bilateral mapping, and PDTF becomes a gatekeeper. Interoperability depends on schemas agreeing on what their fields *mean*, not on everyone adopting one schema.
@@ -440,14 +475,16 @@ The PDTF schemas are proposed for PDTF's entities, not required. Mapping them to
 
 ---
 
-### Q22. Other Credential Formats & Multi-Format Wallets
+<a id="q-other-formats"></a>
+
+### Q-OTHER-FORMATS: Other Credential Formats & Multi-Format Wallets
 
 **The Problem:**
 A property transaction needs identity as well as property facts. The strongest identity credentials will not be PDTF credentials: GOV.UK Wallet's mobile driving licence is an ISO/IEC 18013-5 mdoc, due from 2027 and verifiable only by certified digital verification services, and EU wallets carry person identification data as mdoc and SD-JWT VC. Wallets increasingly hold credentials of several formats side by side. No standard yet proves that credentials of different formats belong to the same holder.
 
 **The Options:**
 - **Option A (PDTF formats only):** Re-issue identity as a PDTF credential after checking the original. Simple for verifiers; loses the original issuer's signature and adds a trusted intermediary.
-- **Option B (Other formats first-class — recommended):** Accept mdoc, SD-JWT VC and W3C credentials from other ecosystems in their own formats. Each is verified natively and completely, trusted through its own framework, accepted for stated purposes, and its data elements are grounded through the same mappings as PDTF fields. Credentials of different formats are requested together with OpenID4VP's DCQL and bound to one holder by presentation (one response, the same nonce and audience) and by matching attributes, recorded as evidence. The account provider that procured an identity check can record the binding in an `IdentityBindingCredential`, so that later parties can rely on it without the identity credential being presented again (Q9).
+- **Option B (Other formats first-class — recommended):** Accept mdoc, SD-JWT VC and W3C credentials from other ecosystems in their own formats. Each is verified natively and completely, trusted through its own framework, accepted for stated purposes, and its data elements are grounded through the same mappings as PDTF fields. Credentials of different formats are requested together with OpenID4VP's DCQL and bound to one holder by presentation (one response, the same nonce and audience) and by matching attributes, recorded as evidence. The account provider that procured an identity check can record the binding in an `IdentityBindingCredential`, so that later parties can rely on it without the identity credential being presented again ([Q-WALLET-BINDING](#q-wallet-binding)).
 - **Option C (Wait for a cross-format standard):** Defer until a standard mechanism for cross-format holder binding exists.
 
 **Our Recommendation (Option B):**
@@ -464,7 +501,9 @@ It uses the strongest available identity evidence without re-issuing it. A custo
 
 ---
 
-### Q23. Reliance on Shared Credentials
+<a id="q-reliance"></a>
+
+### Q-RELIANCE: Reliance on Shared Credentials
 
 **The Problem:**
 Once a check has been done, such as an identity check or a source-of-funds check, its result can be shared with every authorised party as a credential. Sharing tells a party what was found. It does not settle whether that party may place legal reliance on the check, for example to meet its own anti-money-laundering obligations, or on what terms. A single credential passed from party to party carries one set of terms for everyone, and the issuer cannot tell who has relied on it.
@@ -477,7 +516,7 @@ Once a check has been done, such as an identity check or a source-of-funds check
 **Our Recommendation (Option C):**
 Each reliant party holds a credential made for it, under terms that name it, which is a simpler position to audit than reliance on a credential many parties hold. It needs no new message flow back to the issuer. The specification defines the mechanism only. Who may rely on what, and with what liability, is a legal and regulatory matter outside it.
 
-[Q10](#q10-cross-party-identity-reuse) Part 1 asks this question for identity checks, where it arises most often, and the two are answered together.
+[Q-IDENTITY-REUSE](#q-identity-reuse) Part 1 asks this question for identity checks, where it arises most often, and the two are answered together.
 
 **Working assumption in the spec:** [Sub-spec 02 §7.8](/specs/02-vc-data-model/#78-reliance), with a worked example of an identity check reissued for a lender. Named recipients are [§7.7](/specs/02-vc-data-model/#77-named-recipients).
 

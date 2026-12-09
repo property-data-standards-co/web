@@ -6,7 +6,7 @@ description: "The authorisation badges that declare what each organisation can d
 **Property Trust Marks** are signed tokens issued by the PDTF Trust Anchor (`https://propdata.org.uk`) that declare what an organisation is authorised to do within the federation. They are the PDTF-specific application of the [OpenID Federation trust mark](https://openid.net/specs/openid-federation-1_0.html#name-trust-marks) mechanism.
 
 :::note[Provisional catalogue]
-The trust mark catalogue is defined once, in [Sub-spec 04 §5](/specs/04-openid-federation/#5-trust-marks). It is provisional pending consultation [Q7](/consultation/#q7-trust-mark-granularity), and this page summarises it. Earlier drafts listed a mark per data category (`title-data-provider`, `property-data-provider` and others). Those marks are withdrawn: authority over a data category is now the `authorised_paths` inside a `pdtf-verified-issuer` mark.
+The trust mark catalogue is defined once, in [Sub-spec 04 §5](/specs/04-openid-federation/#5-trust-marks). It is provisional pending consultation [Q-TRUST-MARKS](/consultation/#q-trust-marks), and this page summarises it. Earlier drafts listed a mark per data category (`title-data-provider`, `property-data-provider` and others). Those marks are withdrawn: authority over a data category is now the `authorised_paths` inside a `pdtf-verified-issuer` mark.
 :::
 
 ## What trust marks do
@@ -39,7 +39,7 @@ Authorises the holder to issue **user and organisation DIDs**, the identifiers t
 
 Account providers verify identity at onboarding and manage the link between a person's real-world identity and their cryptographic DID. The mark carries `delegation.trust_level: "account_provider"`, the identity verification methods used, and, in `hosted_dids`, the prefixes under which it hosts the DIDs of the people and organisations it has verified. A verifier treats a DID as hosted by the provider when it falls under one of those prefixes and its DID document names the provider as `controller` ([04 §5.4](/specs/04-openid-federation/#54-hosted-dids)).
 
-An account provider is also the issuer of the credentials that record its users' own statements, such as a seller's TA6 answers. This is the working assumption, stated in [Sub-spec 02 §3.2.1](/specs/02-vc-data-model/) and provisional under consultation [Q4](/consultation/#q4-the-consumer-wallet-gap). Those credentials sit at the `assertion` trust level.
+An account provider is also the issuer of the credentials that record its users' own statements, such as a seller's TA6 answers. This is the working assumption, stated in [Sub-spec 02 §3.2.1](/specs/02-vc-data-model/) and provisional under consultation [Q-CONSUMER-WALLET](/consultation/#q-consumer-wallet). Those credentials sit at the `assertion` trust level.
 
 **Example holders:** platforms that manage accounts for people and firms, wallet providers.
 
@@ -110,4 +110,4 @@ To receive a Property Trust Mark, an organisation must:
 3. **Pass review** — the Trust Anchor verifies the organisation's authority (e.g. regulatory status, API access agreements)
 4. **Receive the signed trust mark** — the Trust Anchor issues a trust mark JWT and publishes a subordinate statement
 
-In Phase 1 the Trust Anchor is an interim, project-led service run by the platform operator ([Sub-spec 04 §10.1](/specs/04-openid-federation/#10-governance)). Who operates it in the long term is open for consultation ([Q6](/consultation/#q6-trust-anchor-governance)). The governance process for trust mark issuance is managed through the [property-data-standards-co](https://github.com/property-data-standards-co) GitHub organisation.
+In Phase 1 the Trust Anchor is an interim, project-led service run by the platform operator ([Sub-spec 04 §10.1](/specs/04-openid-federation/#10-governance)). Who operates it in the long term is open for consultation ([Q-TRUST-ANCHOR](/consultation/#q-trust-anchor)). The governance process for trust mark issuance is managed through the [property-data-standards-co](https://github.com/property-data-standards-co) GitHub organisation.

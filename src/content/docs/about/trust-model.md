@@ -93,7 +93,7 @@ An assertion is potentially less reliable than data from a root issuer, because 
 
 Verifiers treat an assertion as exactly that. It is a signed, attributable statement, not independent confirmation, and the credential's evidence marks it as a user attestation so that nothing downstream mistakes it for registry data.
 
-The current working assumption is that the person's account provider issues the credential and names the person in its evidence. The person's own key is bound to the credential and proves their control when it is presented. That assumption is stated in [Sub-spec 02 §3.2.1](/specs/02-vc-data-model/) and is open for consultation ([Q4](/consultation/#q4-the-consumer-wallet-gap)).
+The current working assumption is that the person's account provider issues the credential and names the person in its evidence. The person's own key is bound to the credential and proves their control when it is presented. That assumption is stated in [Sub-spec 02 §3.2.1](/specs/02-vc-data-model/) and is open for consultation ([Q-CONSUMER-WALLET](/consultation/#q-consumer-wallet)).
 
 The OpenID Federation records the trust level of each **issuer**: root issuer, trusted proxy or account provider, held in the issuer's trust mark. **Assertion** is not recorded there. It is read from each credential's evidence. Together they tell verifiers the provenance chain of every credential.
 

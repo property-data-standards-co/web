@@ -4,11 +4,13 @@ description: "PDTF 2.0 specification document."
 ---
 
 
-**Version:** 0.7 (Draft)
-**Date:** 8 December 2026
+**Version:** 0.8 (Draft)
+**Date:** 9 December 2026
 **Author:** Ed Molyneux
 **Status:** Draft
 **Parent:** [00 — Architecture Overview](/specs/00-architecture-overview/)
+
+**Changes in v0.8:** Consultation questions are cited by identifier (for example Q-CREDENTIAL-FORMAT) rather than by number.
 
 **Changes in v0.7:** The §3.3 pre-filter gains its fifth check, the requester's access policy, so composition is per requester as §4.5 requires.
 
@@ -229,7 +231,7 @@ The composer must determine which entity type each credential targets. This is r
 
 ### 3.5 Credentials Built to Other Grounded Schemas
 
-:::caution[Provisional: consultation Q21]
+:::caution[Provisional: consultation Q-GROUNDING]
 Schema neutrality is stated in [01 §2.4](/specs/01-entity-graph/), and the conditions a schema must meet in [02 §15.1](/specs/02-vc-data-model/). This section covers only what the composer does with such a credential.
 :::
 
@@ -294,7 +296,7 @@ Consider a Property entity (`urn:pdtf:uprn:100023456789`) with three VCs arrivin
 }
 ```
 
-**VC 2 — Seller assertion, issued under the seller's hosted DID, 2026-03-20** (issuer per [02 §3.2.1](/specs/02-vc-data-model/); provisional, consultation Q4):
+**VC 2 — Seller assertion, issued under the seller's hosted DID, 2026-03-20** (issuer per [02 §3.2.1](/specs/02-vc-data-model/); provisional, consultation Q-CONSUMER-WALLET):
 ```json
 {
   "issuer": "did:web:platform.example.com:people:4f7a2c91",

@@ -36,7 +36,7 @@ The mechanism is the W3C **Bitstring Status List**. The credential includes a `c
 ```
 
 :::note[Provisional]
-The status mechanism is stated in [14 §1–2](/specs/14-credential-revocation/#2-w3c-bitstring-status-list) (consultation [Q20](/consultation/#q20-credential-format--securing-mechanism)). Credentials in other formats, such as SD-JWT VC or mdoc, carry their own status mechanism, which a verifier checks natively.
+The status mechanism is stated in [14 §1–2](/specs/14-credential-revocation/#2-w3c-bitstring-status-list) (consultation [Q-CREDENTIAL-FORMAT](/consultation/#q-credential-format)). Credentials in other formats, such as SD-JWT VC or mdoc, carry their own status mechanism, which a verifier checks natively.
 :::
 
 The status list itself is a signed Verifiable Credential containing a compressed bitstring.

@@ -6,7 +6,7 @@ description: "Rust implementation of PDTF 2.0 core — keys, signing, verificati
 Native Rust implementation of the PDTF 2.0 core library. Designed for performance-critical workloads and as the foundation for cross-language bindings.
 
 :::note[Implementation state]
-This library implements the Data Integrity representation (`DataIntegrityProof`, `eddsa-jcs-2022`) and the W3C Bitstring Status List only. In the spec, Data Integrity is an optional addition: issuers MUST issue `vc+jwt` and MAY add Data Integrity alongside it. The provisional securing mechanism is the W3C VC Data Model 2.0 in JSON-LD, secured as `vc+jwt`, which is not implemented here yet; the status mechanism is the same Bitstring Status List ([02 §2.4](/specs/02-vc-data-model/#24-credential-format--securing-mechanism), [14 §1](/specs/14-credential-revocation/#1-purpose), consultation [Q20](/consultation/#q20-credential-format--securing-mechanism)).
+This library implements the Data Integrity representation (`DataIntegrityProof`, `eddsa-jcs-2022`) and the W3C Bitstring Status List only. In the spec, Data Integrity is an optional addition: issuers MUST issue `vc+jwt` and MAY add Data Integrity alongside it. The provisional securing mechanism is the W3C VC Data Model 2.0 in JSON-LD, secured as `vc+jwt`, which is not implemented here yet; the status mechanism is the same Bitstring Status List ([02 §2.4](/specs/02-vc-data-model/#24-credential-format--securing-mechanism), [14 §1](/specs/14-credential-revocation/#1-purpose), consultation [Q-CREDENTIAL-FORMAT](/consultation/#q-credential-format)).
 :::
 
 ```toml

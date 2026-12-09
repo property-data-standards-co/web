@@ -56,7 +56,7 @@ The agent issues an MCP tool call to retrieve the property pack:
 Before returning data, the PDTF MCP server checks the graph: Does this conveyancer's DID hold a valid `Representation` credential for the seller on this transaction? If yes, access is granted. **The graph is the ACL.**
 
 :::note[Provisional]
-How access is enforced, graph-based or against a hub ACL, is open for consultation ([Q17](/consultation/#q17-intent-based-access-control)). The classification vocabulary it applies is in [02 §7.2–7.4](/specs/02-vc-data-model/#73-confidentiality-levels).
+How access is enforced, graph-based or against a hub ACL, is open for consultation ([Q-ACCESS-CONTROL](/consultation/#q-access-control)). The classification vocabulary it applies is in [02 §7.2–7.4](/specs/02-vc-data-model/#73-confidentiality-levels).
 :::
 
 **3. State Assembly:**

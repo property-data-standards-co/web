@@ -56,7 +56,7 @@ The `@pdtf/core` library handles trust chain resolution and trust mark verificat
 
 The resolver fetches entity statements from `.well-known/openid-federation` endpoints, builds trust chains, and caches the results. You only need one resolver instance per application.
 
-The PDTF Trust Anchor is `https://propdata.org.uk` (DID `did:web:propdata.org.uk`), with its Entity Configuration at `https://propdata.org.uk/.well-known/openid-federation`. In Phase 1 the platform operator runs it as an interim, project-led Trust Anchor; long-term governance is held open by consultation [Q6](/consultation/#q6-trust-anchor-governance) ([04 §10.1](/specs/04-openid-federation/#101-phase-1)).
+The PDTF Trust Anchor is `https://propdata.org.uk` (DID `did:web:propdata.org.uk`), with its Entity Configuration at `https://propdata.org.uk/.well-known/openid-federation`. In Phase 1 the platform operator runs it as an interim, project-led Trust Anchor; long-term governance is held open by consultation [Q-TRUST-ANCHOR](/consultation/#q-trust-anchor) ([04 §10.1](/specs/04-openid-federation/#101-phase-1)).
 
 ### Configuration options
 
@@ -152,7 +152,7 @@ If any step fails, the issuer is not trusted for those paths. Exclude the creden
 The trust level comes from the Trust Mark's `delegation.trust_level`: `root_issuer`, `trusted_proxy` or `account_provider`. Federation resolution never returns the fourth level, `assertion`, which applies to a credential issued under a person's DID ([04 §8](/specs/04-openid-federation/#8-trust-levels)).
 
 :::note[Provisional]
-The trust mark catalogue is provisional, pending consultation [Q7](/consultation/#q7-trust-mark-granularity). It has three marks: `pdtf-verified-issuer`, `account-provider` and `regulated-conveyancer`. Data-category authority is expressed by `delegation.authorised_paths` inside `pdtf-verified-issuer`, not by a mark per category ([04 §5](/specs/04-openid-federation/#5-trust-marks)). Trust marks are short-lived (days, not years).
+The trust mark catalogue is provisional, pending consultation [Q-TRUST-MARKS](/consultation/#q-trust-marks). It has three marks: `pdtf-verified-issuer`, `account-provider` and `regulated-conveyancer`. Data-category authority is expressed by `delegation.authorised_paths` inside `pdtf-verified-issuer`, not by a mark per category ([04 §5](/specs/04-openid-federation/#5-trust-marks)). Trust marks are short-lived (days, not years).
 :::
 
 ## 3. Resolve a trust chain directly

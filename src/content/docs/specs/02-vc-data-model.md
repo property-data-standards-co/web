@@ -4,15 +4,19 @@ description: "PDTF 2.0 specification document."
 ---
 
 
-**Version:** 0.10 (Draft)
-**Date:** 8 December 2026
+**Version:** 0.12 (Draft)
+**Date:** 9 December 2026
 **Author:** Ed Molyneux
 **Status:** Draft
 **Parent:** [00 — Architecture Overview](/specs/00-architecture-overview/)
 
+**Changes in v0.12:** Consultation questions are cited by identifier (for example Q-CREDENTIAL-FORMAT) rather than by number.
+
+**Changes in v0.11:** §7.8 notes that consultation Q-IDENTITY-REUSE asks its question for identity checks, and that 03 §10.5 defers to it.
+
 **Changes in v0.10:** §9.4 states once when an old key may be removed: not on revocation alone, because a revoked credential must stay verifiable. The §4.1 subject table adds the unregistered-title form and PropertyTitleLink.
 
-**Changes in v0.9:** The §10.8 context excerpt adds `recipients`, `relyingParty` and `relianceTerms` (§7.7, §7.8). §7.8 is held open by the new consultation Q23.
+**Changes in v0.9:** The §10.8 context excerpt adds `recipients`, `relyingParty` and `relianceTerms` (§7.7, §7.8). §7.8 is held open by the new consultation Q-RELIANCE.
 
 **Changes in v0.8:** §3.2.1 revises the working assumption: a person's statement is issued under the person's own DID, by default a `did:web` hosted by their account provider, which holds the key and is named as `controller`; `did:key` remains for self-custody, and SellerCapacity stays provider-issued. The Representation, Gift and Offer examples and the seller-attested PropertyCredential are issued under the person's DID, and the examples use hosted DIDs for people. §6.1 no longer requires `UserAttestation` on a person's statement. §8.3 lets an account provider sign status lists for the DIDs it hosts.
 
@@ -24,9 +28,9 @@ description: "PDTF 2.0 specification document."
 
 **Changes in v0.4:** Settles how the grounding is published (§10). A grounded field and the context point only at PDTF term IRIs, under the status-free namespace `https://trust.propdata.org.uk/ns/terms/`, never straight at a standard's IRI, so adopting a standard term changes the mapping set alone (§10.4). A term's decomposition moves from the mapping set into the terms release, and the mapping set holds term-to-term mappings only. §10.1 now states what the context cannot carry: values mapped to booleans need the `x-semantic` annotation. §10.3 adds identified sub-records (building, lease, document) as subjects of facts. §10.6 records the first, pilot release.
 
-**Changes in v0.3:** Adds the `IdentityBindingCredential` (§3.9) and the `IdentityCheck` evidence type (§6.4): an account provider's signed assertion that a PDTF Person's DID and an identity credential in another format belong to the same person. It becomes the third binding mechanism in §15.3 (provisional, consultation Q9 and Q22).
+**Changes in v0.3:** Adds the `IdentityBindingCredential` (§3.9) and the `IdentityCheck` evidence type (§6.4): an account provider's signed assertion that a PDTF Person's DID and an identity credential in another format belong to the same person. It becomes the third binding mechanism in §15.3 (provisional, consultation Q-WALLET-BINDING and Q-OTHER-FORMATS).
 
-**Changes in v0.2:** The working assumption for the credential format moves from SD-JWT VC to the **W3C VC Data Model 2.0 in compacted JSON-LD, secured as a JOSE-signed JWT** (`vc+jwt`), with Data Integrity permitted as an embedded alternative (§2.4, §9; provisional, consultation Q20). The reason is semantic grounding: the `@context` now carries each field's meaning, anchored in shared ontologies, rather than being an optional overlay (§10). Revocation follows to the W3C Bitstring Status List (§8, [14 §1](/specs/14-credential-revocation/)). `credentialSchema` is now required. New §15 states that claims built to other grounded schemas are accepted (consultation Q21), and that credentials in other formats, such as an ISO/IEC 18013-5 mobile driving licence or an SD-JWT VC, are first-class in the wider ecosystem and may be held and presented alongside PDTF credentials (consultation Q22).
+**Changes in v0.2:** The working assumption for the credential format moves from SD-JWT VC to the **W3C VC Data Model 2.0 in compacted JSON-LD, secured as a JOSE-signed JWT** (`vc+jwt`), with Data Integrity permitted as an embedded alternative (§2.4, §9; provisional, consultation Q-CREDENTIAL-FORMAT). The reason is semantic grounding: the `@context` now carries each field's meaning, anchored in shared ontologies, rather than being an optional overlay (§10). Revocation follows to the W3C Bitstring Status List (§8, [14 §1](/specs/14-credential-revocation/)). `credentialSchema` is now required. New §15 states that claims built to other grounded schemas are accepted (consultation Q-GROUNDING), and that credentials in other formats, such as an ISO/IEC 18013-5 mobile driving licence or an SD-JWT VC, are first-class in the wider ecosystem and may be held and presented alongside PDTF credentials (consultation Q-OTHER-FORMATS).
 
 ---
 
@@ -96,8 +100,8 @@ Every PDTF credential MUST include:
 
 ### 2.4 Credential Format & Securing Mechanism
 
-:::caution[Provisional decision — pending consultation Q20]
-This section documents PDTF's **working** choice of credential format and securing mechanism. It is **provisional** pending industry consultation ([Q20](/consultation/#q20-credential-format--securing-mechanism)). Decision record: [§13.4](#134-credential-format--securing-mechanism).
+:::caution[Provisional decision — pending consultation Q-CREDENTIAL-FORMAT]
+This section documents PDTF's **working** choice of credential format and securing mechanism. It is **provisional** pending industry consultation ([Q-CREDENTIAL-FORMAT](/consultation/#q-credential-format)). Decision record: [§13.4](#134-credential-format--securing-mechanism).
 :::
 
 **This section is the single statement of PDTF's credential format and securing mechanism.** Other sub-specs and the documentation site defer to it.
@@ -114,7 +118,7 @@ PDTF issues its own credentials in the **W3C VC Data Model 2.0, in compacted JSO
 
 **What the choice costs, stated first.**
 - **A JOSE signature protects bytes, not RDF meaning.** The meaning of a signed credential is only as fixed as its contexts. Contexts are therefore immutable, versioned and pinned (`relatedResource` digests, locally held copies; §10.7). Context governance becomes a security control.
-- **Selective disclosure is not native.** PDTF meets data minimisation by issuing fine-grained credentials, each covering a sparse set of paths on one entity (§4.2, D4), and by `termsOfUse` filtering (§7), rather than by cryptographic selective disclosure. The JSON-LD selective-disclosure cryptosuites are either linkable (`ecdsa-sd-2023`) or not yet final (`bbs-2023`). Selective disclosure matters most for person-centric credentials, which wallets hold as mdoc or SD-JWT VC and which §15.2 accepts in those formats. Whether PDTF should also define an SD-JWT VC form of its own person-centric credentials is consultation Q20.
+- **Selective disclosure is not native.** PDTF meets data minimisation by issuing fine-grained credentials, each covering a sparse set of paths on one entity (§4.2, D4), and by `termsOfUse` filtering (§7), rather than by cryptographic selective disclosure. The JSON-LD selective-disclosure cryptosuites are either linkable (`ecdsa-sd-2023`) or not yet final (`bbs-2023`). Selective disclosure matters most for person-centric credentials, which wallets hold as mdoc or SD-JWT VC and which §15.2 accepts in those formats. Whether PDTF should also define an SD-JWT VC form of its own person-centric credentials is consultation Q-CREDENTIAL-FORMAT.
 - **Wallet reach.** The OpenID4VC High Assurance Interoperability Profile requires SD-JWT VC or mdoc, and the EU wallet's qualified tier is limited to those two. A W3C-format credential is held only by wallets that choose to support it. The EU framework permits W3C VCDM 2.0 for non-qualified attestations.
 - **Protocol profiles lag.** OpenID4VCI 1.0 offers `jwt_vc_json-ld`, but OpenID4VP 1.0 defines only `jwt_vc_json` (described as not using JSON-LD) and `ldp_vc`, and both cite VCDM 1.1. Presenting a JSON-LD VCDM 2.0 credential secured as `vc+jwt` needs a profile note (§9, §13.4).
 - **Moving targets.** VCDM 2.1 is in progress, and VC JSON Schema is a Candidate Recommendation.
@@ -312,8 +316,8 @@ The JWS protected header carries `"typ": "vc+jwt"`, `"cty": "vc"`, the `alg` and
 
 #### 3.2.1 Issuer of a person's assertion
 
-:::caution[Working assumption: provisional, consultation Q4 and §13.3 Q10]
-This is the single statement of who issues a credential that records a person's assertion, and of the DID a person or firm holds. Other sub-specs (00 §5.1 and §7.5, 03 §4, 04 §6.5, 06 §3.2, 07 §4.2) and the documentation defer to it. It is held open by consultation [Q4](/consultation/#q4-the-consumer-wallet-gap) and by §13.3 Q10.
+:::caution[Working assumption: provisional, consultation Q-CONSUMER-WALLET and §13.3 Q10]
+This is the single statement of who issues a credential that records a person's assertion, and of the DID a person or firm holds. Other sub-specs (00 §5.1 and §7.5, 03 §4, 04 §6.5, 06 §3.2, 07 §4.2) and the documentation defer to it. It is held open by consultation [Q-CONSUMER-WALLET](/consultation/#q-consumer-wallet) and by §13.3 Q10.
 :::
 
 When a person asserts something through a platform, **the person is the issuer**, under a DID their account provider hosts for them, and **the account provider holds the key and signs on the person's behalf**. Examples are a seller completing BASPI, a seller instructing a conveyancer, and a buyer making an offer. This covers the seller-attested PropertyCredential above, and the Offer, Gift and Representation credentials (§3.5–3.7a). The SellerCapacity credential (§3.4) is not a person's assertion: the account provider issues it under its own DID, because it records the provider's check of the person against the register.
@@ -343,7 +347,7 @@ A person who holds their own key, in a wallet they control, MAY use a `did:key` 
 
 **Costs, stated first.** The key that signs is the provider's to use, so a compromised or dishonest provider can sign as any person it hosts. The `controller` entry makes that dependence visible; it does not remove it. A hosted DID is also tied to the provider's domain: if a person moves provider, their earlier credentials still name the old DID, which must keep resolving for as long as those credentials are relied on.
 
-**Moving provider.** People rarely change account provider during a transaction, and this specification does not define a migration protocol. Where it happens, the new DID document lists the old DID in `alsoKnownAs`, and the old provider MAY issue a `DidSuccession` credential linking the two ([03 §8](/specs/03-did-methods/)). Portability by method, such as a DID that survives a change of host, is left open with consultation Q4.
+**Moving provider.** People rarely change account provider during a transaction, and this specification does not define a migration protocol. Where it happens, the new DID document lists the old DID in `alsoKnownAs`, and the old provider MAY issue a `DidSuccession` credential linking the two ([03 §8](/specs/03-did-methods/)). Portability by method, such as a DID that survives a change of host, is left open with consultation Q-CONSUMER-WALLET.
 
 ### 3.3 TitleCredential
 
@@ -842,7 +846,7 @@ This is how a lender becomes a party to the transaction (Q4.2 in 00). It asserts
 
 ### 3.9 IdentityBindingCredential
 
-:::caution[Working assumption: provisional, consultation Q9 and Q22]
+:::caution[Working assumption: provisional, consultation Q-WALLET-BINDING and Q-OTHER-FORMATS]
 The binding mechanisms are stated in §15.3. This section defines the credential that the third of them uses.
 :::
 
@@ -1492,8 +1496,8 @@ Every PDTF credential MUST include exactly one `termsOfUse` entry of type `PdtfA
 }
 ```
 
-:::caution[Working assumption: provisional, consultation Q17 and Q19]
-§7.2–7.4 are the single statement of PDTF's classification vocabulary and role identifiers. Source documents (§6.6), the encryption tiers ([00 §12.4](/specs/00-architecture-overview/)) and the documentation use the same values. How access is enforced is still open: consultation [Q17](/consultation/#q17-intent-based-access-control) covers graph-based access against a hub ACL, and [Q19](/consultation/#q19-file-handling-and-evidence-access) covers access to source documents.
+:::caution[Working assumption: provisional, consultation Q-ACCESS-CONTROL and Q-FILE-ACCESS]
+§7.2–7.4 are the single statement of PDTF's classification vocabulary and role identifiers. Source documents (§6.6), the encryption tiers ([00 §12.4](/specs/00-architecture-overview/)) and the documentation use the same values. How access is enforced is still open: consultation [Q-ACCESS-CONTROL](/consultation/#q-access-control) covers graph-based access against a hub ACL, and [Q-FILE-ACCESS](/consultation/#q-file-access) covers access to source documents.
 :::
 
 ### 7.2 Fields
@@ -1520,7 +1524,7 @@ Every PDTF credential MUST include exactly one `termsOfUse` entry of type `PdtfA
 - `roleRestrictions` SHOULD be omitted
 - `pii` may be `true` or `false`. A register extract names the proprietors, so it is `transactionParticipants` with `pii: true`, not `public`
 
-**Why a register extract is not `public`.** Anyone can buy an official copy of a register from HM Land Registry, so the restriction can look redundant. The difference is one of scale and effort. An official copy is bought one title at a time, at the buyer's own cost. Credentials published as `public` across a very large number of transactions could be read in bulk at negligible cost, which would make proprietors' names, charges and restrictions far more visible than repeated individual purchases do. Splitting the extract into a public part and a restricted part is not proposed: the Title credential stays whole and is classified as one unit, so that its signature covers the register as HM Land Registry issued it. This is a working proposal under consultation Q17, and evidence that a split or a `public` classification serves the use cases better would reopen it.
+**Why a register extract is not `public`.** Anyone can buy an official copy of a register from HM Land Registry, so the restriction can look redundant. The difference is one of scale and effort. An official copy is bought one title at a time, at the buyer's own cost. Credentials published as `public` across a very large number of transactions could be read in bulk at negligible cost, which would make proprietors' names, charges and restrictions far more visible than repeated individual purchases do. Splitting the extract into a public part and a restricted part is not proposed: the Title credential stays whole and is classified as one unit, so that its signature covers the register as HM Land Registry issued it. This is a working proposal under consultation Q-ACCESS-CONTROL, and evidence that a split or a `public` classification serves the use cases better would reopen it.
 
 **`roleRestricted`** — Available only to parties whose role is listed in `roleRestrictions`.
 - Examples: seller contact details, offer and gift terms, SellerCapacity and Representation details, environmental search reports (conveyancers only), contract drafts
@@ -1599,8 +1603,8 @@ The `pii` flag is informational — it doesn't affect access control (that's `co
 
 ### 7.7 Named Recipients
 
-:::caution[Working assumption: provisional, consultation Q17]
-The `recipients` field is part of the classification vocabulary stated in §7.2 and is held open with it by consultation [Q17](/consultation/#q17-intent-based-access-control).
+:::caution[Working assumption: provisional, consultation Q-ACCESS-CONTROL]
+The `recipients` field is part of the classification vocabulary stated in §7.2 and is held open with it by consultation [Q-ACCESS-CONTROL](/consultation/#q-access-control).
 :::
 
 A role restriction says *which kind* of party may see a credential. Some credentials are meant for particular parties only: a check commissioned by one lender, or a credential issued for one party to rely on (§7.8). `recipients` lists the DIDs of those parties.
@@ -1613,8 +1617,8 @@ A role restriction says *which kind* of party may see a credential. Some credent
 
 ### 7.8 Reliance
 
-:::caution[Working assumption: provisional, consultation Q23]
-This section is a proposal in this draft, held open by consultation [Q23](/consultation/#q23-reliance-on-shared-credentials). It defines a mechanism only. Who may rely on what, and with what liability, is a legal matter outside this specification.
+:::caution[Working assumption: provisional, consultation Q-RELIANCE]
+This section is a proposal in this draft, held open by consultation [Q-RELIANCE](/consultation/#q-reliance). Consultation [Q-IDENTITY-REUSE](/consultation/#q-identity-reuse) asks the same question for identity checks, and [03 §10.5](/specs/03-did-methods/) defers to this section for it. It defines a mechanism only. Who may rely on what, and with what liability, is a legal matter outside this specification.
 :::
 
 PDTF distinguishes **sharing a fact** from **offering reliance on it**.
@@ -1701,8 +1705,8 @@ Property data from a public register is normally shared for information only. A 
 
 ### 8.1 Mandatory Revocation Support
 
-:::caution[Provisional: follows consultation Q20]
-The status mechanism is stated once, in [14 §1 (D18) and §1.1](/specs/14-credential-revocation/). It follows the securing mechanism (§2.4, consultation [Q20](/consultation/#q20-credential-format--securing-mechanism)), so it is provisional too.
+:::caution[Provisional: follows consultation Q-CREDENTIAL-FORMAT]
+The status mechanism is stated once, in [14 §1 (D18) and §1.1](/specs/14-credential-revocation/). It follows the securing mechanism (§2.4, consultation [Q-CREDENTIAL-FORMAT](/consultation/#q-credential-format)), so it is provisional too.
 :::
 
 **Decision D18 (provisional):** Every PDTF credential MUST carry a revocation reference, with no exceptions. It is a `credentialStatus` entry pointing to a [W3C Bitstring Status List](https://www.w3.org/TR/vc-bitstring-status-list/) (W3C Recommendation, 15 May 2025). Credentials in other formats carry their own format's status mechanism, such as the IETF Token Status List for SD-JWT VC, and a verifier checks it in that form ([14 §1.1](/specs/14-credential-revocation/), §15.2).
@@ -1795,7 +1799,7 @@ For full hosting infrastructure details, see 14 — Credential Revocation.
 
 ## 9. Securing Mechanism
 
-:::caution[Provisional — see §2.4 and consultation Q20]
+:::caution[Provisional — see §2.4 and consultation Q-CREDENTIAL-FORMAT]
 PDTF's provisional securing mechanism is an enveloping JOSE signature over the VCDM 2.0 credential document (`vc+jwt`), which every issuer MUST produce. A Data Integrity proof (§9.1) MAY be added alongside it.
 :::
 
@@ -1974,7 +1978,7 @@ The DID document is the single source of truth for which keys are valid. Key rot
 
 ## 10. JSON-LD Context & Semantic Grounding
 
-:::caution[Provisional: consultation Q20 and Q21]
+:::caution[Provisional: consultation Q-CREDENTIAL-FORMAT and Q-GROUNDING]
 The `@context` is the carrier of meaning for every PDTF credential, not an optional overlay. It is how a credential's fields are grounded in shared ontologies, and grounding is what lets a verifier interpret a claim built to a schema it has never seen (§15.1). The grounding of the PDTF entity schemas is in progress: a first, pilot release exists, but nothing is yet published at the identifiers below (§10.6).
 :::
 
@@ -2517,7 +2521,7 @@ This is more natural, more efficient (one signature instead of four), and preser
 
 ### 13.3 Internal (Platform)
 
-10. **Custodial signing for user attestations.** The account provider holds the person's key and signs for them. Is this semantically honest? Should a different proof mechanism (e.g. counter-signature) make the custodial relationship explicit? *Working assumption (provisional, with consultation Q4):* §3.2.1. The person is the issuer, under a `did:web` the provider hosts, and the DID document names the provider as `controller`, so the custody is stated in the record rather than hidden by it.
+10. **Custodial signing for user attestations.** The account provider holds the person's key and signs for them. Is this semantically honest? Should a different proof mechanism (e.g. counter-signature) make the custodial relationship explicit? *Working assumption (provisional, with consultation Q-CONSUMER-WALLET):* §3.2.1. The person is the issuer, under a `did:web` the provider hosts, and the DID document names the provider as `controller`, so the custody is stated in the record rather than hidden by it.
 
 11. **Adapter credential caching.** Should adapters cache issued credentials (return the same VC for repeated requests for the same data) or always issue fresh ones? Caching is efficient but means the adapter stores credentials. Fresh issuance is stateless but means multiple VCs for the same data.
 
@@ -2540,7 +2544,7 @@ This is more natural, more efficient (one signature instead of four), and preser
     **Provisional decision (July 2026, superseded below).** §2.4/§9/§10 then documented **SD-JWT-VC as the primary securing mechanism + mdoc at the GOV.UK identity boundary** (dual-format, mirroring HAIP/eIDAS); Data Integrity / JSON-LD is demoted to a superseded fallback and an optional semantic overlay. AI-agent legibility is *not* a discriminator here — agents read the composed entity graph over the API, not raw credentials.
 
     **Open at the time:**
-    - Confirm SD-JWT-VC against the GOV.UK Wallet's current published format list, and ratify via consultation **Q20** before locking in.
+    - Confirm SD-JWT-VC against the GOV.UK Wallet's current published format list, and ratify via consultation **Q-CREDENTIAL-FORMAT** before locking in.
     - **Revocation:** SD-JWT-VC uses the IETF **Token Status List** (`status` claim), not W3C BitstringStatusList. Sub-spec 14 now states this ([14 §1.1](/specs/14-credential-revocation/)), and §8 defers to it.
     - **Example migration:** the §3.2 examples and the §9 worked example are in SD-JWT-VC form. The remaining inline credential examples (§3.3–3.8, §11) still show the superseded JSON-LD + `DataIntegrityProof` serialisation. They need reissuing as SD-JWT-VC, with the claims model unchanged.
     - **Ripple:** 00 §4.4, 03, 04, 06, 13, 14, 15 and the documentation site now defer to §2.4. Their remaining Data Integrity material is labelled as the superseded representation, or as the current state of the reference libraries, which implement Data Integrity only.
@@ -2551,7 +2555,7 @@ This is more natural, more efficient (one signature instead of four), and preser
     **Narrowed (8 December 2026).** Issuers MUST issue `vc+jwt`; Data Integrity MAY be added alongside it but never replaces it (§2.4, §9.1). Two optional forms would have forced every verifier to support both to be sure of reading any credential. Q20's securing-form question is answered provisionally on that basis; the SD-JWT VC question stays open.
 
     **Still open:**
-    - Ratify via consultation **Q20**, which now asks a narrower question: the JSON-LD data model and mandatory `vc+jwt` are the working assumption, and the open choices are whether Data Integrity should remain a permitted addition and whether PDTF should also define an SD-JWT VC form of its person-centric credentials for wallets that hold only HAIP formats.
+    - Ratify via consultation **Q-CREDENTIAL-FORMAT**, which now asks a narrower question: the JSON-LD data model and mandatory `vc+jwt` are the working assumption, and the open choices are whether Data Integrity should remain a permitted addition and whether PDTF should also define an SD-JWT VC form of its person-centric credentials for wallets that hold only HAIP formats.
     - **Protocol profile.** OpenID4VP 1.0 defines `jwt_vc_json` (not JSON-LD) and `ldp_vc`, both against VCDM 1.1. PDTF needs a profile note, or an erratum upstream, for presenting a JSON-LD VCDM 2.0 credential secured as `vc+jwt`. OpenID4VCI's `jwt_vc_json-ld` serves issuance.
     - **Holder binding.** `cnf` in the `vc+jwt` claims set, proven by a holder-signed `vp+jwt` (§9), needs confirming against VC-JOSE-COSE and the OpenID4VP profile.
     - **Key algorithm.** D16 (Ed25519) stands, and `ES256` is now also permitted. Whether ES256 should become the default, for HSM and FIPS reach and HAIP alignment, is open.
@@ -2698,7 +2702,7 @@ PDTF's own credentials are one kind of evidence in a wider property-data trust e
 
 ### 15.1 Claims Built to Other Grounded Schemas
 
-:::caution[Provisional: consultation Q21]
+:::caution[Provisional: consultation Q-GROUNDING]
 The working assumption that other schemas are admissible is stated in [01 §2.4](/specs/01-entity-graph/). This section states the conditions.
 :::
 
@@ -2712,11 +2716,11 @@ PDTF proposes its v4 entity schemas for the shape of each entity ([01 §2.4](/sp
 
 A verifier MUST NOT infer meaning for a field that has no published grounding. It MAY reject a credential carrying such a field, or process the grounded fields and ignore the rest, and it records which it did. Trust resolution applies to the PDTF paths the fields translate to ([07 §3.5](/specs/07-state-assembly/)), so accepting another schema never widens what an issuer is authorised to assert.
 
-**Beyond property.** Property data already shares anchors with other sectors: lenders and loans with finance (FIBO), energy performance with energy, identity with the identity sector, and the UPRN and INSPIRE with geography. Conditions 2 to 5 do not depend on property, and could serve as cross-sector interoperability criteria for Smart Data schemes: a scheme qualifies when its fields are grounded part by part in agreed ontologies, its mappings are published in an open format, each term states its authority, and its extensions go through a governed harmonisation process. That needs agreement on meaning, authority and process, not a single schema within a sector or across sectors. This is a proposal, related to consultation Q8, and not something PDTF can settle alone.
+**Beyond property.** Property data already shares anchors with other sectors: lenders and loans with finance (FIBO), energy performance with energy, identity with the identity sector, and the UPRN and INSPIRE with geography. Conditions 2 to 5 do not depend on property, and could serve as cross-sector interoperability criteria for Smart Data schemes: a scheme qualifies when its fields are grounded part by part in agreed ontologies, its mappings are published in an open format, each term states its authority, and its extensions go through a governed harmonisation process. That needs agreement on meaning, authority and process, not a single schema within a sector or across sectors. This is a proposal, related to consultation Q-SMART-DATA, and not something PDTF can settle alone.
 
 ### 15.2 Credentials in Other Formats
 
-:::caution[Provisional: consultation Q22]
+:::caution[Provisional: consultation Q-OTHER-FORMATS]
 This section is the single statement of how PDTF treats credentials in other formats. Other sub-specs defer to it.
 :::
 
@@ -2733,7 +2737,7 @@ Credentials issued in other formats, under other trust frameworks, are **first-c
 1. **Verify natively and completely.** A verifier that accepts a format implements its whole verification: issuer signature and certificate chain, device or holder binding, status and validity.
 2. **Trust comes from its own framework.** The issuer's authority is established by that format's trust framework, not by the PDTF federation. The Trust Anchor MAY publish which external frameworks it recognises, and for which purposes ([04 §13 Q7](/specs/04-openid-federation/)). In OpenID4VP, DCQL `trusted_authorities` can name OpenID Federation and other trust-list anchors in the same request.
 3. **The data elements are grounded.** The facts an external credential carries are mapped to the same ontologies as PDTF fields, through a published mapping of that credential type's data elements (for an mDL, `family_name`, `given_name`, `birth_date` and `resident_address` to `schema:Person` properties). The facts can then be used in Person state and for matching, such as matching a seller's name against the registered proprietor. The credential itself is not altered.
-4. **Each credential type is accepted for stated purposes,** such as identity verification for anti-money-laundering checks, or establishing the identity bound to a PDTF Person (consultation Q9, Q10). Accepting an identity credential does not make its issuer a source of property facts.
+4. **Each credential type is accepted for stated purposes,** such as identity verification for anti-money-laundering checks, or establishing the identity bound to a PDTF Person (consultation Q-WALLET-BINDING, Q-IDENTITY-REUSE). Accepting an identity credential does not make its issuer a source of property facts.
 5. **Minimisation is honoured.** A verifier requests only the data elements its purpose needs. Both mdoc and SD-JWT VC support selective disclosure.
 
 **UK position (December 2026).** GOV.UK Wallet's digital driving licence is an ISO/IEC 18013-5 mdoc, and new government credentials for that wallet are required to be mdoc. One credential already live there is a W3C VCDM 2.0 credential. The driving licence is not yet generally available, and government has said it will be introduced from 2027. Only digital verification services certified under the UK digital identity and attributes trust framework, and on its statutory register, can verify GOV.UK Wallet credentials, using reader certificates issued under a government PKI. In-person presentation follows ISO/IEC 18013-5; online presentation through OpenID4VP is announced but not yet live. A property verifier that wants to verify a UK mobile driving licence therefore needs to be, or to use, a certified service. The trust framework has had a statutory footing under Part 2 of the Data (Use and Access) Act 2025 since 1 December 2025, and its version 1.0, effective from 1 September 2026, adds rules for holder services (wallets). HM Treasury and DSIT guidance (February 2026) recognises certified, registered services as able to meet the identity-verification requirement of the Money Laundering Regulations. These dependencies are written as "when available" throughout PDTF.
@@ -2742,7 +2746,7 @@ Credentials issued in other formats, under other trust frameworks, are **first-c
 
 ### 15.3 Several Formats in One Wallet
 
-:::caution[Provisional: consultation Q9 and Q22]
+:::caution[Provisional: consultation Q-WALLET-BINDING and Q-OTHER-FORMATS]
 The binding mechanisms below are a working assumption, stated here once.
 :::
 

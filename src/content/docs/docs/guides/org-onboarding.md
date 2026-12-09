@@ -26,9 +26,9 @@ If you operate a public service (adapter, platform, validation service), `did:we
 
 Being able to sign a credential proves identity, not authority.
 
-To be treated as *authoritative* for a given claim, your organisation needs a Trust Mark from the PDTF Trust Anchor (`https://propdata.org.uk`). For issuers this is `pdtf-verified-issuer`, whose `delegation.authorised_paths` lists the entity:path combinations you are allowed to assert (for example `Property:/energyEfficiency/certificate`). Account providers hold `account-provider` and regulated conveyancing firms hold `regulated-conveyancer`. The catalogue is provisional, pending consultation [Q7](/consultation/#q7-trust-mark-granularity) ([04 §5](/specs/04-openid-federation/#5-trust-marks)).
+To be treated as *authoritative* for a given claim, your organisation needs a Trust Mark from the PDTF Trust Anchor (`https://propdata.org.uk`). For issuers this is `pdtf-verified-issuer`, whose `delegation.authorised_paths` lists the entity:path combinations you are allowed to assert (for example `Property:/energyEfficiency/certificate`). Account providers hold `account-provider` and regulated conveyancing firms hold `regulated-conveyancer`. The catalogue is provisional, pending consultation [Q-TRUST-MARKS](/consultation/#q-trust-marks) ([04 §5](/specs/04-openid-federation/#5-trust-marks)).
 
-Operationally, you apply to the Trust Anchor operator (in Phase 1, the platform operator as interim, project-led Trust Anchor; long-term governance is consultation [Q6](/consultation/#q6-trust-anchor-governance)). Once it issues your Subordinate Entity Statement and Trust Mark, publish your Entity Configuration at `/.well-known/openid-federation` with `authority_hints` pointing to the Trust Anchor. Verifiers then resolve trust for your credentials on those paths. Trust Marks are short-lived and re-issued before expiry ([04 §10.2](/specs/04-openid-federation/#102-accreditation-process)).
+Operationally, you apply to the Trust Anchor operator (in Phase 1, the platform operator as interim, project-led Trust Anchor; long-term governance is consultation [Q-TRUST-ANCHOR](/consultation/#q-trust-anchor)). Once it issues your Subordinate Entity Statement and Trust Mark, publish your Entity Configuration at `/.well-known/openid-federation` with `authority_hints` pointing to the Trust Anchor. Verifiers then resolve trust for your credentials on those paths. Trust Marks are short-lived and re-issued before expiry ([04 §10.2](/specs/04-openid-federation/#102-accreditation-process)).
 
 ## Validate your setup
 
@@ -38,7 +38,7 @@ Before issuing anything, do a quick end-to-end check:
 2. Confirm your signing key appears under `assertionMethod`.
 3. Issue a test credential and verify it locally using `@pdtf/core`.
 4. Check federation trust resolution for the exact paths you assert.
-5. Add a revocation status entry and ensure your signed status list is reachable. Use a Bitstring Status List `credentialStatus` entry, the spec's provisional mechanism ([14 §1](/specs/14-credential-revocation/#1-purpose), consultation [Q20](/consultation/#q20-credential-format--securing-mechanism)).
+5. Add a revocation status entry and ensure your signed status list is reachable. Use a Bitstring Status List `credentialStatus` entry, the spec's provisional mechanism ([14 §1](/specs/14-credential-revocation/#1-purpose), consultation [Q-CREDENTIAL-FORMAT](/consultation/#q-credential-format)).
 
 ## Next steps
 

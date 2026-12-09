@@ -41,7 +41,7 @@ The PDTF packages are in active development and not yet published. Code examples
 Given a W3C Verifiable Credential containing PDTF entity data, verify its signature, issuer authorisation, and revocation status in one call:
 
 :::note[Provisional]
-This example is in the Data Integrity representation (an embedded `proof` using `eddsa-jcs-2022`) that the current libraries implement. In the spec, Data Integrity is an optional addition: issuers MUST issue `vc+jwt` and MAY add Data Integrity alongside it. The spec's provisional securing mechanism is `vc+jwt`, with the same credential document as the JWS payload: see [02 §2.4](/specs/02-vc-data-model/#24-credential-format--securing-mechanism) (consultation [Q20](/consultation/#q20-credential-format--securing-mechanism)).
+This example is in the Data Integrity representation (an embedded `proof` using `eddsa-jcs-2022`) that the current libraries implement. In the spec, Data Integrity is an optional addition: issuers MUST issue `vc+jwt` and MAY add Data Integrity alongside it. The spec's provisional securing mechanism is `vc+jwt`, with the same credential document as the JWS payload: see [02 §2.4](/specs/02-vc-data-model/#24-credential-format--securing-mechanism) (consultation [Q-CREDENTIAL-FORMAT](/consultation/#q-credential-format)).
 :::
 
 <Tabs syncKey="language">
@@ -239,7 +239,7 @@ The issuer trust level is one of `root_issuer`, `trusted_proxy` or `account_prov
 
 ## 2. Verify OpenID Federation Trust Marks
 
-The OpenID Federation Trust Anchor at `https://propdata.org.uk` dictates who is authorised to issue which types of credentials. In Phase 1 it is an interim, project-led Trust Anchor; long-term governance is consultation [Q6](/consultation/#q6-trust-anchor-governance).
+The OpenID Federation Trust Anchor at `https://propdata.org.uk` dictates who is authorised to issue which types of credentials. In Phase 1 it is an interim, project-led Trust Anchor; long-term governance is consultation [Q-TRUST-ANCHOR](/consultation/#q-trust-anchor).
 
 <Tabs syncKey="language">
   <TabItem label="TypeScript">
@@ -379,7 +379,7 @@ The OpenID Federation Trust Anchor at `https://propdata.org.uk` dictates who is 
 
 ## 3. Check revocation status
 
-Every PDTF credential carries a revocation reference. It is a W3C Bitstring Status List `credentialStatus` entry, the spec's provisional mechanism and the one the current libraries implement ([14 §1](/specs/14-credential-revocation/#1-purpose), consultation [Q20](/consultation/#q20-credential-format--securing-mechanism)). Check it directly:
+Every PDTF credential carries a revocation reference. It is a W3C Bitstring Status List `credentialStatus` entry, the spec's provisional mechanism and the one the current libraries implement ([14 §1](/specs/14-credential-revocation/#1-purpose), consultation [Q-CREDENTIAL-FORMAT](/consultation/#q-credential-format)). Check it directly:
 
 <Tabs syncKey="language">
   <TabItem label="TypeScript">
