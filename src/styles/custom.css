@@ -387,8 +387,12 @@ html[data-has-hero] .home > .home-section:first-child > p {
 }
 
 /* One glow behind both buttons, so neither button's glow washes over the other. */
-.hero .actions {
+html[data-has-hero] .hero .actions {
 	position: relative;
+	/* Shrink to the buttons, so the glow below covers them and not the page width. */
+	width: fit-content;
+	max-width: 100%;
+	margin-inline: auto;
 }
 
 .hero .actions::before {
