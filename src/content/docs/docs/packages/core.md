@@ -42,12 +42,14 @@ Keys use the `0xed01` multicodec prefix with base58-btc encoding (`z` prefix). A
 
 `@pdtf/core` ships with four `KeyProvider` implementations for different environments:
 
-| Provider | Backend | Use case | Install |
-|----------|---------|----------|---------|
-| `InMemoryKeyProvider` | RAM | Unit tests | Built-in |
-| `SqliteKeyProvider` | Local file | Dev / third-party testing | `npm i better-sqlite3` |
-| `FirestoreKeyProvider` | Firestore | Staging | `npm i @google-cloud/firestore` |
-| `KmsKeyProvider` | GCP Cloud KMS (HSM) | Production | `npm i @google-cloud/kms` |
+| Provider | Backend | Use case |
+|----------|---------|----------|
+| `InMemoryKeyProvider` | RAM | Unit tests |
+| `SqliteKeyProvider` | Local file (`npm i better-sqlite3`) | Dev / third-party testing |
+| `FirestoreKeyProvider` | Document store | Staging |
+| `KmsKeyProvider` | Managed HSM-backed key service | Production |
+
+Production keys are held in a key service that meets [06 §4](/specs/06-key-management/#4-key-management-service-requirements): HSM-backed, keys generated in the service and never exported, per-key access control, and every signing call audited. Any service that meets those requirements conforms. The service-specific dependencies of each provider are listed in the library's README.
 
 ```ts
 import { SqliteKeyProvider, VcSigner } from '@pdtf/core';
@@ -67,15 +69,13 @@ const vc = await signer.sign({
 });
 ```
 
-For production with Cloud KMS:
+For production with a managed key service:
 
 ```ts
 import { KmsKeyProvider, VcSigner } from '@pdtf/core';
 
 const keys = new KmsKeyProvider({
-  projectId: 'my-project',
-  locationId: 'europe-west2',
-  keyRingId: 'pdtf',
+  keyRef: process.env.PDTF_KEY_REF!, // where the service holds your keys
 });
 const key = await keys.generateKey('epc-adapter', 'adapter');
 const signer = new VcSigner(keys, 'epc-adapter', key.did);

@@ -76,7 +76,7 @@ The specs standardise on **Ed25519** keys. Operationally, PDTF expects:
 - one key per trusted adapter
 - one key per user identity where custodial or wallet-based identity is in play; a person's key signs presentations, while the platform signs the credentials that record their assertions ([02 §3.2.1](/specs/02-vc-data-model/#321-issuer-of-a-persons-assertion), provisional)
 - platform-managed keys for issuance flows in Phase 1
-- cloud KMS or HSM-backed storage for high-value issuer keys
+- a managed, HSM-backed key service for high-value issuer keys ([06 §4](/specs/06-key-management/#4-key-management-service-requirements))
 
 `did:key` identities cannot rotate in place, because the key is the identifier. `did:web` identities can rotate by publishing a new key in the DID document and overlapping old and new keys during transition.
 

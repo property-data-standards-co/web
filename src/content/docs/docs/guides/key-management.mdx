@@ -134,8 +134,8 @@ That's it. The SQLite file contains your keys — back it up, don't commit it to
 |----------|----------|-------|----------|
 | `InMemoryKeyProvider` | None (RAM only) | Zero | Unit tests |
 | `SqliteKeyProvider` | File-system encryption | `npm i better-sqlite3` | Local dev, CI, third-party testing |
-| `FirestoreKeyProvider` | GCP encryption at rest | Firestore project | Staging, small deployments |
-| `KmsKeyProvider` | HSM-backed, keys never exported | GCP KMS keyring | Production |
+| `FirestoreKeyProvider` | Encryption at rest in a document store | A document-store database | Staging, small deployments |
+| `KmsKeyProvider` | HSM-backed, keys never exported | A key service meeting [06 §4](/specs/06-key-management/#4-key-management-service-requirements) | Production |
 
 All providers implement the same `KeyProvider` interface. Your signing code doesn't change when you move from dev to production — only the provider instantiation.
 
@@ -266,26 +266,23 @@ CREATE TABLE pdtf_keys (
 
 ---
 
-## Cloud KMS Provider
+## Using a managed key service
 
-For production deployments where signing keys must never leave a hardware security module.
+For production deployments where signing keys must never leave a hardware security module. `KmsKeyProvider` is the library's provider for a managed HSM-backed key service. Any key service can be used, provided it meets [06 §4](/specs/06-key-management/#4-key-management-service-requirements):
 
-```bash
-npm install @pdtf/core @google-cloud/kms
-```
+- keys are protected by an HSM;
+- keys are generated inside the service and cannot be exported from it;
+- access is controlled per key, so each service identity can sign only with its own keys;
+- every signing call is recorded in an audit log;
+- it signs the raw message with Ed25519 (EdDSA), not a pre-hashed variant, because `eddsa-jcs-2022` signs the canonical bytes directly.
 
-### Prerequisites
+### Setup
 
-1. A GCP project with the Cloud KMS API enabled
-2. A KMS keyring (create manually or via Terraform)
-3. Service account with `roles/cloudkms.signerVerifier` and `roles/cloudkms.publicKeyViewer`
+1. Create an Ed25519 asymmetric-signing key in your key service, with HSM protection.
+2. Grant the issuing service's identity permission to sign with that key and to read its public key, and nothing else.
+3. Configure the provider with the key reference.
 
-```bash
-# Create the keyring (one-time setup)
-gcloud kms keyrings create pdtf \
-  --location europe-west2 \
-  --project my-project
-```
+Provider-specific setup, including the dependencies each provider needs, is in the library's own README.
 
 ### Usage
 
@@ -295,32 +292,30 @@ gcloud kms keyrings create pdtf \
     import { KmsKeyProvider, VcSigner } from '@pdtf/core';
 
     const keys = new KmsKeyProvider({
-      projectId: 'my-project',
-      locationId: 'europe-west2',
-      keyRingId: 'pdtf',
+      keyRef: process.env.PDTF_KEY_REF!, // where the service holds your keys
     });
 
-    // Generate creates a CryptoKey in KMS
+    // Generate creates the key inside the key service
     const key = await keys.generateKey('epc-adapter', 'adapter');
     console.log(`DID: ${key.did}`);
 
-    // Sign operations call KMS — the secret key never leaves the HSM
+    // Sign operations call the key service; the secret key never leaves the HSM
     const signer = new VcSigner(keys, 'epc-adapter', key.did);
     const vc = await signer.sign({ /* ... */ });
     ```
   </TabItem>
   <TabItem label="Rust">
     ```rust
-    // Rust: implement KeyProvider trait backed by your KMS client
-    // The pdtf-core crate provides the trait; KMS integration is
-    // environment-specific.
+    // Implement the KeyProvider trait over your key service's client.
+    // The pdtf-core crate provides the trait; the service integration
+    // is environment-specific.
 
-    struct KmsKeyProvider { /* GCP KMS client */ }
+    struct KmsKeyProvider { /* key service client and key reference */ }
 
     #[async_trait]
     impl KeyProvider for KmsKeyProvider {
         async fn sign(&self, key_id: &str, data: &[u8]) -> Result<Vec<u8>> {
-            // Call GCP KMS asymmetricSign API
+            // Ask the key service for an Ed25519 signature over `data`
             todo!()
         }
         // ... other trait methods
@@ -329,36 +324,32 @@ gcloud kms keyrings create pdtf \
   </TabItem>
   <TabItem label="Python">
     ```python
-    # Python: use google-cloud-kms for production key management
-    from google.cloud import kms_v1
-
-    client = kms_v1.KeyManagementServiceClient()
-    # Generate and sign via KMS, then pass signature bytes to pdtf_core
+    # Python bindings expose flat functions rather than a provider interface.
+    # Obtain the signature from your key service, then pass the signature
+    # bytes to pdtf_core.
     ```
   </TabItem>
   <TabItem label=".NET">
     ```csharp
-    // .NET: use Google.Cloud.Kms.V1 for production key management
-    using Google.Cloud.Kms.V1;
-
-    var kmsClient = KeyManagementServiceClient.Create();
-    // Generate and sign via KMS, then pass signature bytes to PdtfCore
+    // .NET bindings expose static methods rather than a provider interface.
+    // Obtain the signature from your key service, then pass the signature
+    // bytes to PdtfCore.
     ```
   </TabItem>
 </Tabs>
 
 ### How it works
 
-- `generateKey()` creates a KMS `CryptoKey` with purpose `ASYMMETRIC_SIGN` and algorithm `EC_SIGN_ED25519`
-- `sign()` calls the KMS `asymmetricSign` API — the key never leaves Google's infrastructure
-- `getPublicKey()` fetches the PEM-encoded public key from KMS and extracts the raw 32-byte Ed25519 key (cached in memory)
+- `generateKey()` asks the key service to create an Ed25519 asymmetric-signing key
+- `sign()` sends the message to the key service and receives the signature; the key never leaves the service
+- `getPublicKey()` fetches the public key from the key service and extracts the raw 32-byte Ed25519 key (cached in memory)
 - `resolveDidKey()` derives the `did:key` from the public key
 
 ### Key rotation
 
-KMS supports key versions. To rotate:
+Key services keep versions of a key. To rotate:
 
-1. Create a new key version in KMS (or let auto-rotation handle it)
+1. Create a new key version in the key service (or let scheduled rotation handle it)
 2. Publish the new public key in your `did:web` DID document (`verificationMethod` and `assertionMethod`) and in your federation Entity Configuration
 3. Disable the old key version after a grace period
 4. Old credentials remain verifiable (the public key was embedded in the DID)
@@ -376,14 +367,11 @@ A typical deployment uses different providers per environment:
       switch (process.env.NODE_ENV) {
         case 'production':
           return new KmsKeyProvider({
-            projectId: process.env.GCP_PROJECT!,
-            locationId: process.env.GCP_LOCATION!,
-            keyRingId: process.env.KMS_KEYRING!,
+            keyRef: process.env.PDTF_KEY_REF!,
           });
 
         case 'staging':
           return new FirestoreKeyProvider({
-            projectId: process.env.GCP_PROJECT!,
             collection: 'pdtf-keys',
           });
 
@@ -416,7 +404,7 @@ A typical deployment uses different providers per environment:
     def create_key_provider():
         env = os.environ.get("ENV", "development")
         if env == "production":
-            return KmsKeyProvider(project_id=os.environ["GCP_PROJECT"])
+            return KmsKeyProvider(key_ref=os.environ["PDTF_KEY_REF"])
         else:
             return generate_keypair()  # in-memory for dev
     ```
@@ -426,7 +414,7 @@ A typical deployment uses different providers per environment:
     IKeyProvider CreateKeyProvider() => Environment.GetEnvironmentVariable("ENV") switch
     {
         "production" => new KmsKeyProvider(
-            Environment.GetEnvironmentVariable("GCP_PROJECT")),
+            Environment.GetEnvironmentVariable("PDTF_KEY_REF")),
         _ => new InMemoryKeyProvider(),
     };
     ```
