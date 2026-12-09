@@ -4,11 +4,13 @@ description: "PDTF 2.0 specification document."
 ---
 
 
-**Version:** 0.10 (Draft)
-**Date:** 8 December 2026
+**Version:** 0.11 (Draft)
+**Date:** 9 December 2026
 **Author:** Ed Molyneux
 **Status:** Draft
 **Parent:** [00 — Architecture Overview](/specs/00-architecture-overview/)
+
+**Changes in v0.11:** §7.8 notes that consultation Q10 asks its question for identity checks, and that 03 §10.5 defers to it.
 
 **Changes in v0.10:** §9.4 states once when an old key may be removed: not on revocation alone, because a revoked credential must stay verifiable. The §4.1 subject table adds the unregistered-title form and PropertyTitleLink.
 
@@ -1614,7 +1616,7 @@ A role restriction says *which kind* of party may see a credential. Some credent
 ### 7.8 Reliance
 
 :::caution[Working assumption: provisional, consultation Q23]
-This section is a proposal in this draft, held open by consultation [Q23](/consultation/#q23-reliance-on-shared-credentials). It defines a mechanism only. Who may rely on what, and with what liability, is a legal matter outside this specification.
+This section is a proposal in this draft, held open by consultation [Q23](/consultation/#q23-reliance-on-shared-credentials). Consultation [Q10](/consultation/#q10-cross-party-identity-reuse) asks the same question for identity checks, and [03 §10.5](/specs/03-did-methods/) defers to this section for it. It defines a mechanism only. Who may rely on what, and with what liability, is a legal matter outside this specification.
 :::
 
 PDTF distinguishes **sharing a fact** from **offering reliance on it**.

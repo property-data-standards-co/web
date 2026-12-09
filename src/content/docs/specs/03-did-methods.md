@@ -4,11 +4,13 @@ description: "PDTF 2.0 specification document."
 ---
 
 
-**Version:** 0.7 (Draft)
-**Date:** 8 December 2026
+**Version:** 0.8 (Draft)
+**Date:** 9 December 2026
 **Author:** Ed Molyneux
 **Status:** Draft
 **Parent:** [00 — Architecture Overview](/specs/00-architecture-overview/)
+
+**Changes in v0.8:** §10.5 is a provisional working assumption for consultation Q10, no longer "decided". A presented identity credential tells the receiving party that a check was done; reliance on it is a separate request under 02 §7.8 (Q23).
 
 **Changes in v0.7:** Key removal (§8.2.2) defers to 02 §9.4.
 
@@ -1135,7 +1137,9 @@ If `did:web` is superseded by a more secure method (e.g., `did:webvh` with verif
 
 ### 10.5 Cross-Party Identity Reuse
 
-**Status:** Recommended approach decided; open for industry consultation.
+:::caution[Working assumption: provisional, consultation Q10]
+This section states the working assumption for how a verified identity is presented in a new transaction. Whether a receiving party may rely on that check, rather than read it, is consultation Q23 and is stated in [02 §7.8](/specs/02-vc-data-model/); this section defers to it.
+:::
 
 **Problem:** A person who has been identity-verified in Transaction A (e.g., as a buyer) subsequently enters Transaction B (e.g., as a seller, or as a buyer of a different property). How do they carry their verified identity across without re-verification, and how does the receiving party in Transaction B trust the assertion "this is my identity"?
 
@@ -1170,7 +1174,10 @@ Transaction B (new):
      b. credentialSubject.id == DID that signed the challenge
      c. Issuer's trust chain resolves, with a trust mark as identity verifier
      d. Credential not revoked
-  6. Firm Y accepts — person is identity-verified without re-verification
+  6. Firm Y knows the person's identity was checked, by whom, how and when,
+     without re-verification. The credential is shared for information:
+     if Firm Y must rely on the check for its own obligations, it requests
+     a reliance credential addressed to it (02 §7.8)
 ```
 
 **Why this approach:**
@@ -1190,7 +1197,9 @@ Transaction B (new):
 
 **Identity verified from a credential in another format.** Where the person's identity was verified from an identity credential that PDTF does not re-issue, such as a mobile driving licence or a certified identity service's credential ([02 §15.2](/specs/02-vc-data-model/)), the credential presented in Transaction B is the account provider's `IdentityBindingCredential` ([02 §3.9](/specs/02-vc-data-model/)) rather than a re-issued identity credential. The flow above is otherwise unchanged: the binding credential's subject is the person's DID, so steps 2–5 prove control of that DID and check the binding's signature, status and issuer. The receiving firm can still ask for the identity credential itself.
 
-**Consultation question:** See [Industry Consultation Q10](https://pdtf2.propdata.org.uk/consultation/).
+**Sharing the fact and relying on it.** What the flow carries is the fact of a check: who was checked, by whom, by what method and when. Every party in Transaction B can read and verify it. It does not make the check one that Firm Y may rely on for its own obligations, such as anti-money-laundering checks. A party that needs reliance asks the provider of the check for a credential issued for it, naming it as `relyingParty` ([02 §7.8](/specs/02-vc-data-model/)). Presentation, here, and reliance, there, are separate steps, and a party may need only the first.
+
+**Consultation question:** See [Industry Consultation Q10](/consultation/#q10-cross-party-identity-reuse), and [Q23](/consultation/#q23-reliance-on-shared-credentials) for reliance.
 
 ---
 
