@@ -30,6 +30,7 @@
 - [Credential Revocation](https://pdtf2.propdata.org.uk/specs/14-credential-revocation/)
 - [Conformance Testing](https://pdtf2.propdata.org.uk/specs/15-conformance-testing/)
 - [Framework Ontology](https://pdtf2.propdata.org.uk/specs/16-framework-ontology/) — draft proposal: entity definitions, role vocabulary, constraints, access policy as an ODRL profile
+- [Decision Trace](https://pdtf2.propdata.org.uk/specs/17-decision-trace/) — draft: for each root decision in the governance decision map, the option this specification corresponds to, with reasons, counter-argument and what would change it. Evidence, not a decision
 
 ## Implementation
 - [@pdtf/core](https://github.com/property-data-standards-co/core) — signing, verification, DIDs, status lists, TIR client

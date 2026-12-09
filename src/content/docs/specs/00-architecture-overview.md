@@ -4,9 +4,13 @@ description: "PDTF 2.0 specification document."
 ---
 
 
-**Version:** 0.10 (Draft)
+**Version:** 0.12 (Draft)
 **Date:** 9 December 2026
 **Author:** Ed Molyneux
+
+**Changes in v0.12:** §13 lists sub-spec 17, the decision trace.
+
+**Changes in v0.11:** §5.3 points subject discovery to its working assumption in 03 §6.5 (provisional, consultation Q-SUBJECT-DISCOVERY).
 
 **Changes in v0.10:** Consultation questions are cited by identifier (for example Q-CREDENTIAL-FORMAT) rather than by number.
 
@@ -432,6 +436,8 @@ Transaction DID (did:web:platform.example.com:transactions:abc123)
   → Federation entity configuration (trust chain, trust marks)
   → Credential issuer metadata (for adapters providing data to this transaction)
 ```
+
+Finding a transaction, or the holders of facts about a property or title, from the subject's identifier alone is subject discovery. Its working assumption, a query that each hub answers for itself, is stated in [03 §6.5](/specs/03-did-methods/) (provisional, consultation Q-SUBJECT-DISCOVERY).
 
 ### 5.4 Access Control
 
@@ -1102,6 +1108,7 @@ For local development and unit testing, `did:key` eliminates all infrastructure 
 | 14 | `14-credential-revocation.md` | DRAFTED | Status mechanism (Bitstring Status List, provisional), status list hosting, revocation flows, cache strategy |
 | 15 | `15-conformance-testing.md` | DRAFTED | Conformance levels, test vectors, interop protocols |
 | 16 | [`16-framework-ontology.md`](/specs/16-framework-ontology/) | Draft proposal | The framework's own model as an ontology: entity definitions, role vocabulary, constraints, access policy as an ODRL profile, issuing authority, competency questions |
+| 17 | [`17-decision-trace.md`](/specs/17-decision-trace/) | Draft | For each decision in the governance decision map, the option this specification's design corresponds to, in requirement terms, with the strongest counter-argument. Evidence, not a decision |
 
 ---
 

@@ -4,11 +4,13 @@ description: "PDTF 2.0 specification document."
 ---
 
 
-**Version:** 0.8 (Draft)
+**Version:** 0.9 (Draft)
 **Date:** 9 December 2026
 **Author:** Ed Molyneux
 **Status:** Draft
 **Parent:** [00 — Architecture Overview](/specs/00-architecture-overview/)
+
+**Changes in v0.9:** §4.5 provenance records each path's capture date and, given an acceptance policy, whether it is within the window (14 §16.4).
 
 **Changes in v0.8:** Consultation questions are cited by identifier (for example Q-CREDENTIAL-FORMAT) rather than by number.
 
@@ -649,13 +651,15 @@ The provenance map is not part of the PDTF schema — it's metadata about the co
 - **Conflict debugging** — when data seems wrong, provenance shows where it came from
 - **Selective re-verification** — re-fetch only the VCs that contributed specific paths
 
-The provenance map is keyed by entity ID, then by JSON path within that entity. Each entry records the VC ID, issuer, trust level, issuance timestamp, and the contributing credential's access policy (`confidentiality`, `pii`, and `roleRestrictions`, `recipients` and `relyingParty` where present).
+The provenance map is keyed by entity ID, then by JSON path within that entity. Each entry records the VC ID, issuer, trust level, issuance timestamp, capture date ([14 §16.2](/specs/14-credential-revocation/)), and the contributing credential's access policy (`confidentiality`, `pii`, and `roleRestrictions`, `recipients` and `relyingParty` where present).
 
 **The access policy travels with the composed state.** Composing state does not loosen any credential's `termsOfUse` ([02 §7](/specs/02-vc-data-model/)):
 
 - A composer MUST compose a requester's view only from credentials that requester may see (02 §7.5). It MUST NOT compose first and filter afterwards, because a pruned or conflicting value could otherwise reveal a restricted one.
 - Each path in the composed state MUST carry, in the provenance, the access policy of the credential that contributed it.
 - A party that passes composed state on, whether as a copy, a cache, an export or a response to another party, MUST apply each path's access policy to the receiving party, as if it were serving the credentials themselves. Composed state is a view of the credentials, not a new source with its own looser policy.
+
+**Acceptance windows.** Where the composer is given the requester's acceptance policy, each provenance entry also says whether the contributing credential is within that policy's window, and at which milestone it falls outside it. The composer flags an old value and never drops it. The rule is stated in [14 §16.4](/specs/14-credential-revocation/) (proposed).
 
 ---
 

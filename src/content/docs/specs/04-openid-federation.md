@@ -4,11 +4,13 @@ description: "PDTF 2.0 specification document."
 ---
 
 
-**Version:** 0.7 (Draft)
+**Version:** 0.8 (Draft)
 **Date:** 9 December 2026
 **Author:** Ed Molyneux
 **Status:** Draft
 **Parent:** [00 — Architecture Overview](/specs/00-architecture-overview/)
+
+**Changes in v0.8:** New §10.5 (proposed) states what admission must publish and record: criteria in each Trust Mark's policy, a record of every decision with reasons, published counts, and review by someone other than the decision-maker. §10.2 defers to it. §12.4 no longer describes a person's DID as `did:key`.
 
 **Changes in v0.7:** Consultation questions are cited by identifier (for example Q-CREDENTIAL-FORMAT) rather than by number.
 
@@ -566,8 +568,8 @@ The Trust Anchor is operated by the platform operator, as the interim, project-l
 ### 10.2 Accreditation Process
 
 1. Entity applies to the Trust Anchor operator
-2. Trust Anchor verifies the entity's identity and authorisation (e.g. SRA registration for conveyancers, contractual relationship for data adapters)
-3. Trust Anchor issues a Subordinate Entity Statement and the appropriate Trust Marks
+2. Trust Anchor verifies the entity against the published criteria of each Trust Mark it applies for (§10.5). Regulatory registration for a conveyancer is an example of such a criterion, not the criteria themselves
+3. Trust Anchor issues a Subordinate Entity Statement and the appropriate Trust Marks, or refuses and records why (§10.5)
 4. Entity publishes its Entity Configuration referencing the Trust Anchor via `authority_hints`
 
 ### 10.3 Emergency Revocation
@@ -583,6 +585,28 @@ Verifiers polling the status endpoint (recommended every hour for high-impact tr
 ### 10.4 Phase 2+
 
 As PDTF 2.0 adoption grows, a multi-stakeholder property-sector governance body should operate the Trust Anchor (or become a higher-level Trust Anchor above the platform operator). Multiple Trust Mark issuers will emerge (e.g. SRA issues `regulated-conveyancer` directly). No schema changes are required — this is native OpenID Federation topology.
+
+
+### 10.5 Criteria, Refusal and Review
+
+:::note[Proposed: what admission must publish and record]
+This section states what must be published and recorded for admission to the federation to be objective and open to challenge. It does not decide who operates the Trust Anchor, who issues each Trust Mark, or who hears a review: those are held open by consultation [Q-TRUST-ANCHOR](/consultation/#q-trust-anchor).
+:::
+
+**Published criteria.** Each Trust Mark type has a published policy, at the URL in its `ref` claim (§5). The policy MUST state:
+
+- the eligibility criteria, each testable against evidence the applicant can supply;
+- the evidence required for each criterion;
+- the conformance level the applicant must pass ([15](/specs/15-conformance-testing/));
+- the time within which a decision is made;
+- the grounds on which the mark is suspended or withdrawn;
+- the route for review of a refusal or withdrawal.
+
+A Trust Mark is granted on the published criteria and on nothing else. A policy change is published before it takes effect, with its effective date, and a mark already held is assessed against the new criteria only from that date.
+
+**Decision record.** Every grant, refusal, suspension and withdrawal is recorded with the criteria applied. A refusal, suspension or withdrawal also records the criterion not met and the evidence relied on, and the applicant receives that record. The issuer of the mark publishes the number of applications, grants, refusals and withdrawals for each mark type and period, without naming applicants. Emergency revocation (§10.3) is recorded in the same way once the incident allows.
+
+**Review.** An applicant that is refused, or whose mark is suspended or withdrawn, may ask for a review against the published criteria. The review is carried out by someone other than the person who made the decision, and its outcome is recorded in the same way. Whether a further appeal lies to a body independent of the Trust Anchor operator, and what powers it has, are governance questions this specification does not answer.
 
 ---
 
@@ -644,7 +668,7 @@ Existing VCs issued by deprecated proxies remain cryptographically valid — sig
 
 ### 12.4 Enumeration and Privacy
 
-The federation endpoints are public. They reveal which organisations participate in PDTF 2.0 and what they are authorised for. This is intentional — transparency is a feature of the trust model. No personal data is exposed. User DIDs are `did:key`, so the federation reveals the account *provider* but not individual users.
+The federation endpoints are public. They reveal which organisations participate in PDTF 2.0 and what they are authorised for. This is intentional — transparency is a feature of the trust model. No personal data is exposed. A person's DID is hosted under their account provider's domain, and the provider's Trust Mark publishes only the prefix (`delegation.hosted_dids`, §5.4), so the federation reveals the account *provider* but not individual users.
 
 ---
 

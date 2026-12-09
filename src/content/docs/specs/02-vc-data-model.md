@@ -4,11 +4,13 @@ description: "PDTF 2.0 specification document."
 ---
 
 
-**Version:** 0.12 (Draft)
+**Version:** 0.13 (Draft)
 **Date:** 9 December 2026
 **Author:** Ed Molyneux
 **Status:** Draft
 **Parent:** [00 — Architecture Overview](/specs/00-architecture-overview/)
+
+**Changes in v0.13:** `replaces` (§2.2) and `sourceAsOf` (§6.4) are added and defer to 14 §16; §2.3 points refresh to it; §13.2 Q7 is answered by 14 §16.1. The context excerpt adds both terms.
 
 **Changes in v0.12:** Consultation questions are cited by identifier (for example Q-CREDENTIAL-FORMAT) rather than by number.
 
@@ -86,6 +88,7 @@ Every PDTF credential MUST include:
 |----------|-----------|-------|
 | `id` | Required | Credential identifier URI. REQUIRED for deduplication ([00 §14.1 Q3.3](/specs/00-architecture-overview/)). Format: `urn:pdtf:vc:{uuid}`. |
 | `validUntil` | Optional | Expiry datetime. Used for time-limited credentials (e.g. EPC with known expiry). |
+| `replaces` | Required on a replacement | The earlier credential this one replaces, with the reason (`updated`, `corrected` or `renewed`). Stated in [14 §16.1](/specs/14-credential-revocation/) (proposed) |
 | `evidence` | Used | Simplified evidence model — see §6 |
 | `termsOfUse` | Used | PdtfAccessPolicy — see §7 |
 | `relatedResource` | Recommended | Pins every non-W3C context and the `credentialSchema` with a `digestSRI`, so a changed context cannot change what a signed credential means (§10.7). A verifier MUST reject a credential whose pinned digest does not match |
@@ -94,7 +97,7 @@ Every PDTF credential MUST include:
 
 | Property | Reason for Omission |
 |----------|-------------------|
-| `refreshService` | Not needed — credentials are re-issued when data changes, not refreshed in-place. |
+| `refreshService` | Not needed — credentials are re-issued when data changes, not refreshed in place. Refresh, its triggers and change notification are stated in [14 §16](/specs/14-credential-revocation/) (proposed). |
 | `name` / `description` | Human-readable metadata not needed for machine-processed property data. |
 | `renderMethod` | Reserved in the data model and experimental until its specification is finished. |
 
@@ -1242,6 +1245,7 @@ All evidence types share:
 | `retrievedAt` | ISO datetime | Required | When the API call was made |
 | `apiEndpoint` | string | Optional | Specific API endpoint called |
 | `requestId` | string | Optional | API request identifier for audit trail |
+| `sourceAsOf` | ISO datetime | Recommended | The date the source states its data is current to, where it states one ([14 §16.2](/specs/14-credential-revocation/)) |
 
 ```json
 {
@@ -1261,6 +1265,7 @@ All evidence types share:
 | `documentHash` | string | Optional | SHA-256 hash of the source document |
 | `documentType` | string | Optional | Type of document (e.g. "Title Register", "Environmental Search Report") |
 | `pageRange` | string | Optional | Pages from which data was extracted |
+| `sourceAsOf` | ISO datetime | Recommended | The date the document states its data is current to, such as a search's date ([14 §16.2](/specs/14-credential-revocation/)) |
 
 ```json
 {
@@ -2162,6 +2167,8 @@ The mapping set and term releases follow the same rules.
     "recipients": {"@id": "pdtf:recipients", "@type": "@id", "@container": "@set"},
     "relyingParty": {"@id": "pdtf:relyingParty", "@type": "@id"},
     "relianceTerms": {"@id": "pdtf:relianceTerms", "@type": "@id"},
+    "replaces": {"@id": "pdtf:replaces", "@context": {"reason": "pdtf:replacementReason"}},
+    "sourceAsOf": {"@id": "pdtf:sourceAsOf", "@type": "http://www.w3.org/2001/XMLSchema#dateTime"},
     
     "seller": {"@id": "pdtf:seller", "@type": "@id"},
     "buyer": {"@id": "pdtf:buyer", "@type": "@id"},
@@ -2513,7 +2520,7 @@ This is more natural, more efficient (one signature instead of four), and preser
 
 6. **Multi-credential merge conflicts.** *Resolved by [00 §14.1 Q1.3](/specs/00-architecture-overview/):* PDTF does not prescribe conflict resolution, and every credential remains available for inspection. The reference composer's default, higher trust level first and then the later `validFrom`, is stated in [07 §7](/specs/07-state-assembly/).
 
-7. **Credential versioning.** When an issuer re-issues a credential for the same data (e.g. new EPC), should it explicitly reference the credential it supersedes? The W3C VC model doesn't have a built-in "supersedes" mechanism.
+7. **Credential versioning.** *Answered by [14 §16.1](/specs/14-credential-revocation/) (proposed):* a replacement carries `replaces`, naming the earlier credential and the reason, and the earlier credential is revoked.
 
 8. **Status list sizing.** How many credentials per status list? The W3C spec suggests 16KB minimum (131,072 bit positions). Is that sufficient for PDTF's expected credential volume per issuer?
 

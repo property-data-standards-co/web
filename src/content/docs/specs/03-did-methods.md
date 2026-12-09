@@ -4,11 +4,13 @@ description: "PDTF 2.0 specification document."
 ---
 
 
-**Version:** 0.9 (Draft)
+**Version:** 0.10 (Draft)
 **Date:** 9 December 2026
 **Author:** Ed Molyneux
 **Status:** Draft
 **Parent:** [00 — Architecture Overview](/specs/00-architecture-overview/)
+
+**Changes in v0.10:** New §6.5 states the working assumption for subject discovery: a federated query each hub answers for itself, through a `PdtfSubjectQuery` service, with disclosure of existence and custody between sales still open (provisional, consultation Q-SUBJECT-DISCOVERY). §6.4 lists `PdtfSubjectQuery` and `PdtfChangeNotification`.
 
 **Changes in v0.9:** Consultation questions are cited by identifier (for example Q-CREDENTIAL-FORMAT) rather than by number.
 
@@ -798,6 +800,31 @@ Used by Trusted Adapters to advertise their credential issuance capability.
 | `BitstringStatusListEndpoint` | Adapters | Credential revocation status list hosting |
 | `PdtfOrganisationEndpoint` | Organisations | PDTF credential exchange endpoint for the firm |
 | `PdtfDocumentEndpoint` | Transactions | Source-document retrieval for `pdtf://` URLs ([02 §6.6.2](/specs/02-vc-data-model/)) |
+| `PdtfChangeNotification` | Issuers | Subscriptions to changes in an issuer's credentials ([14 §16.6](/specs/14-credential-revocation/), proposed) |
+| `PdtfSubjectQuery` | Hubs | Subject discovery: which holdings a hub has about a property or title (§6.5) |
+
+### 6.5 Subject Discovery
+
+:::caution[Working assumption: provisional, consultation Q-SUBJECT-DISCOVERY]
+This section is the single statement of how a party finds who holds facts about a property or a title. It is held open by consultation [Q-SUBJECT-DISCOVERY](/consultation/#q-subject-discovery). [00 §5.3](/specs/00-architecture-overview/) defers to it.
+:::
+
+**The problem.** A party newly instructed on a sale may know only a UPRN or a title number. Nothing else in the framework tells it which systems hold credentials about that subject, so today it depends on being told, out of band, where to look.
+
+**Working assumption: a federated query.** Each hub answers for itself, and there is no central index of subjects. A *hub* is an entity that holds credentials about subjects on behalf of others: an account provider, or any other entity whose Trust Mark declares that it does ([04 §5](/specs/04-openid-federation/)).
+
+1. **Which hubs to ask.** Hubs are enumerable as subordinates of the Trust Anchor that hold the relevant Trust Marks ([04 §3](/specs/04-openid-federation/)). A querier asks each of them. No party sees every query, and no party sits in the data path.
+2. **Service.** A hub advertises a `PdtfSubjectQuery` service in the DID document of its federation entity.
+3. **Request.** One subject identifier: `urn:pdtf:uprn:…`, `urn:pdtf:titleNumber:…` or `urn:pdtf:unregisteredTitle:…` ([00 §5.2](/specs/00-architecture-overview/)). The requester proves control of its DID, as in [02 §7.7](/specs/02-vc-data-model/).
+4. **Response.** For each holding about the subject that the requester may learn of: the Transaction DID or the endpoint at which the holding is served, and any credential about the subject whose `confidentiality` is `public`. Restricted credentials are never returned. They are fetched through the normal access route ([00 §5.4](/specs/00-architecture-overview/), [02 §7.5](/specs/02-vc-data-model/)).
+5. **Obligation.** A hub that holds a Trust Mark declaring it a hub MUST answer subject queries, including with an empty answer. This is testable at Level 2 ([15](/specs/15-conformance-testing/)), and it is what makes a federated query complete.
+6. **Record.** A hub SHOULD record each query and what it disclosed, so that the subject of the data can learn who has asked about it.
+
+**Still open, as part of the consultation question:**
+
+- **Disclosure of existence.** That a property is in a transaction is itself information about the seller, before marketing and sometimes after. Whether a hub may confirm a holding to a requester with no relationship to the subject, and on what evidence of instruction, is not settled. Until it is, a hub discloses a holding only to a requester entitled to read at least one credential in it under [02 §7.5](/specs/02-vc-data-model/), and otherwise returns only `public` credentials.
+- **Between sales.** If nobody holds Property and Title credentials between sales, there is nothing to discover. Who holds them is not decided here.
+- **Identifiers.** A property with no UPRN, or land not yet registered, is found only by whatever identifier was minted for it ([01 §9.1](/specs/01-entity-graph/), items 5 and 7).
 
 ---
 

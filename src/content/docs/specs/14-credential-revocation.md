@@ -4,11 +4,13 @@ description: "PDTF 2.0 specification document."
 ---
 
 
-**Version:** 0.8 (Draft)
+**Version:** 0.9 (Draft)
 **Date:** 9 December 2026
 **Author:** Ed Molyneux
 **Status:** Draft
 **Parent:** [00 — Architecture Overview](/specs/00-architecture-overview/)
+
+**Changes in v0.9:** New §16 (proposed) states once how change is handled: `replaces` with a reason on a replacement credential, a capture date for every credential, currency classes per schema path, acceptance windows as published policy, three refresh triggers, and change notification as a complement to the status list. §14 Q3 is answered by it.
 
 **Changes in v0.8:** Consultation questions are cited by identifier (for example Q-CREDENTIAL-FORMAT) rather than by number.
 
@@ -43,6 +45,7 @@ description: "PDTF 2.0 specification document."
 13. [Security Considerations](#13-security-considerations)
 14. [Open Questions](#14-open-questions)
 15. [Implementation Notes](#15-implementation-notes)
+16. [Change, Supersession and Refresh](#16-change-supersession-and-refresh)
 
 ---
 
@@ -688,7 +691,10 @@ Property data VCs wrap data from external sources (EPC, title register, local se
        │
 4. Adapter issues new credential with current data
    │  a. Allocate new index in status list
-   │  b. Sign new credential
+   │  b. Set `replaces` to the old credential, reason `updated` (§16.1)
+   │  c. Sign new credential
+       │
+4a. Adapter notifies subscribers, if it offers notification (§16.6)
        │
 5. Update entity graph with new credential reference
 ```
@@ -1196,7 +1202,7 @@ In Phase 3 (primary source issuers), how does the platform trigger revocation of
 
 Should there be a push notification mechanism when a credential is revoked? Currently, verifiers must poll status lists. For time-sensitive revocations (ownership transfer), a push mechanism could reduce the window of vulnerability.
 
-**Proposed approach:** Out-of-band notification (webhook, event stream) as a complement to — not a replacement for — status list checking. The status list remains the source of truth.
+*Answered by §16.6 (proposed):* an issuer MAY offer change notification as a complement to the status list, never a replacement. The status list remains the source of truth.
 
 ### Q4: Status List Size Optimisation
 
@@ -1305,6 +1311,90 @@ PDTF v1/v3 does not have credential revocation (claims are asserted through OIDC
 - V3 state assembly (`composeV3StateFromGraph`) ignores revocation — it operates on OIDC claims
 - V4 state assembly (`composeV4StateFromGraph`) MUST check revocation before including any credential in the assembled state
 - The transition period may surface inconsistencies where a V3 state includes data from a revoked V2 credential — this is a known limitation addressed in the state assembly migration path (see [07 — State Assembly](/specs/07-state-assembly/))
+
+---
+
+## 16. Change, Supersession and Refresh
+
+:::note[Proposed: change, supersession and refresh]
+This section is a proposal in this draft. It is the single statement of how a change to credentialed data is recorded, how its age is judged and how parties learn of it. 02 §2.3, §6.4 and §13.2 Q7, 07 §4.5, 16 §8.4 and §14 Q3 above defer to it. Acceptance windows and the currency classes of data types are not chosen here: the section defines where they are stated, not what they are.
+:::
+
+Revocation says a credential must no longer be accepted (§1). It does not say what replaced it, how old the data was when it was captured, how old is too old for a given use, or how a party that already holds the credential learns that it changed. This section covers those four things. Nothing in it changes revocation: the status list remains the only source of truth for whether a credential may be accepted.
+
+### 16.1 Supersession
+
+When an issuer issues a credential to replace one it issued earlier, for the same subject and the same data, the new credential MUST carry `replaces`, naming the earlier credential and the reason:
+
+```json
+{
+  "replaces": {
+    "id": "urn:pdtf:vc:7c1e9a2b-4f0d-4c3e-9b8a-1d2e3f4a5b6c",
+    "reason": "updated"
+  }
+}
+```
+
+| `reason` | Meaning |
+|---|---|
+| `updated` | The source's data changed: a new EPC, a refreshed search, a varied lease |
+| `corrected` | The earlier credential was wrong when issued |
+| `renewed` | The data is unchanged, and has been fetched or confirmed again |
+
+The issuer revokes the earlier credential (§1, "data superseded"). `replaces` does not make the earlier credential invalid: revocation does. It records the relationship, so a holder or verifier can follow the chain from either end, and it records the reason, so a party can tell a correction (the earlier data should not have been relied on) from an update (the earlier data was right at the time). An issuer replaces only its own credentials. Where another issuer's credential makes earlier data inapplicable, that is pruning in state assembly, not supersession ([02 §5.5](/specs/02-vc-data-model/)), and nothing is revoked.
+
+### 16.2 Capture Date
+
+Every credential has a capture date, the time its data was obtained, determined as follows:
+
+1. Where the credential carries evidence, the latest of the evidence items' own times (`retrievedAt`, `extractedAt`, `verifiedAt` and the like, [02 §6.4](/specs/02-vc-data-model/)).
+2. Where it carries none, because the issuer is the source of the claims ([02 §6.1](/specs/02-vc-data-model/)), its `validFrom`. An issuer that is the source MUST set `validFrom` no later than the time it read the data from its own records.
+
+The capture date can be earlier than the source's own record of when its data was last current. Where the source states that date, such as the lodgement date of an EPC or the edition date of a register, an `ElectronicRecord` or `DocumentExtraction` SHOULD carry it as `sourceAsOf`. Age for the purposes of §16.4 is measured from the capture date unless a policy names `sourceAsOf`.
+
+### 16.3 Currency Class
+
+How quickly a fact goes out of date depends on what kind of fact it is, not on who issued it. Each path in the entity schemas therefore carries a currency class, published with the schema and its grounding, not in the credential:
+
+| Class | Meaning | Examples |
+|---|---|---|
+| `fixed` | Changes only by a legal or physical event, and that event is itself recorded | Title extent, tenure, construction date |
+| `periodic` | Reissued by its source on a cycle, or valid for a stated period | EPC, local authority search, flood risk report |
+| `event` | Changes whenever something happens, with no cycle | Charges, occupiers, a seller's answers about disputes |
+
+Where a source defines an expiry, the issuer sets `validUntil` as now ([02 §2.2](/specs/02-vc-data-model/)). Otherwise the class tells a relying party which kind of rule applies. Assigning a class to each path is schema work, and the classes above are the proposed set.
+
+### 16.4 Acceptance Windows
+
+How old a fact may be for a given use is the relying party's decision, not the issuer's, so it is published as policy and never carried in the credential. An acceptance policy names a data type or path, an optional milestone of the Transaction (such as exchange), and a maximum age, measured as in §16.2. It is expressed in the ODRL profile of [16 §8](/specs/16-framework-ontology/), with two further left operands: `captureAge`, the time since the capture date, and `milestone`.
+
+A body may publish a baseline policy, for example the maximum age of a search at exchange that a lending policy sets. A relying party adopts a baseline, tightens it, or publishes its own, and says which it applies.
+
+A composer given a requester's acceptance policy MUST mark, in the provenance of each path it serves ([07 §4.5](/specs/07-state-assembly/)), whether the contributing credential is within that policy's window, and at which milestone it will fall outside it. It MUST NOT drop or alter a value because it is outside a window. An old value is still the latest the graph holds, and only the relying party decides whether it will use it.
+
+### 16.5 Refresh
+
+A credential is refreshed by issuing a new one under §16.1. Credentials are not refreshed in place, so PDTF does not use `refreshService` ([02 §2.3](/specs/02-vc-data-model/)). There are three triggers:
+
+| Trigger | Who acts | What happens |
+|---|---|---|
+| **Source-driven** | The issuer, on learning that its source changed | Issue with `replaces` and reason `updated`, revoke the earlier credential, notify (§16.6) |
+| **Time-driven** | Whoever orchestrates the Transaction, ahead of a milestone at which a credential will fall outside a party's window (§16.4) | Ask the issuer for a new credential before the milestone |
+| **Party-driven** | A relying party | Ask the issuer for a new credential. The issuer fetches or confirms the data again and issues with `replaces` and reason `updated` or `renewed`, or answers that its source has nothing newer |
+
+A request for a new credential uses the exchange interface of sub-spec 11, which is not yet written. Whether an issuer must honour a request, and at whose cost, is a matter for its terms, not for this specification.
+
+### 16.6 Change Notification
+
+The status list is polled, so a revocation is seen at the next fetch: within the list's cache lifetime (§5, five minutes by default) when the list is reachable, and within the 24-hour grace of §13 for property data when it is not. A party that needs to know sooner, or needs to know what replaced a credential and why, can subscribe.
+
+- **Offer.** An issuer MAY offer change notification. It advertises the endpoint as a `PdtfChangeNotification` service in its DID document.
+- **Subscription.** A party subscribes to a credential, or to every credential about a subject, after proving control of its DID. An issuer MUST accept a subscription only from a party that may read the credential under its `termsOfUse` ([02 §7.5](/specs/02-vc-data-model/)), and MUST end it when that stops being true.
+- **Event.** On revoking, suspending or replacing a credential, the issuer sends each subscriber the credential's `id`, the new status, the `id` of any replacement, the §16.1 reason, and the time. The event carries no claims. The subscriber fetches the replacement through the normal route, under its access policy.
+- **Not a source of truth.** A subscriber MUST NOT treat an event as a status. Before acting on it, it checks the status list, as for any credential. A lost event therefore delays knowledge of a change but never changes what is accepted.
+- **Timeliness.** An issuer that offers notification states, in its federation metadata ([04](/specs/04-openid-federation/)), the maximum time between a change and the event, and between a change and the updated status list. Together with the list's cache lifetime, these bound how long a change can go unseen.
+
+This answers §14 Q3: notification is offered as a complement to the status list, and never as a replacement.
 
 ---
 

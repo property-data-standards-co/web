@@ -4,11 +4,15 @@ description: "PDTF 2.0 specification document."
 ---
 
 
-**Version:** 0.5 (Draft)
+**Version:** 0.7 (Draft)
 **Date:** 9 December 2026
 **Author:** Ed Molyneux
 **Status:** Draft proposal. Nothing in it is published or implemented
 **Parent:** [00 — Architecture Overview](/specs/00-architecture-overview/)
+
+**Changes in v0.7:** New §8.5 (proposed) lists each flow of personal data, with its parties and a place to state its controller and lawful basis, which it leaves to be stated.
+
+**Changes in v0.6:** §8.4 and §12 Q8: refresh has a proposed mechanism in 14 §16, with acceptance windows expressed in this profile.
 
 **Changes in v0.5:** Consultation questions are cited by identifier (for example Q-CREDENTIAL-FORMAT) rather than by number.
 
@@ -384,10 +388,34 @@ The namespace and IRIs are illustrative.
 | Purpose | What may the data be used for? | Not stated | Constraint on purpose |
 | Onward sharing | May the recipient pass it on, and to whom? | Not stated | A permission or prohibition to distribute |
 | Retention | How long may it be kept? | Not stated | Duty to delete, with a time constraint |
-| Refresh | How current must it be to be used, and when must it be fetched or issued again? | `validFrom` and `validUntil` on the credential, and revocation ([14](/specs/14-credential-revocation/)). Nothing says how old is too old for a given use | To be decided |
+| Refresh | How current must it be to be used, and when must it be fetched or issued again? | **Proposed** in [14 §16](/specs/14-credential-revocation/): every credential has a capture date, each schema path a currency class, and a relying party publishes how old is too old as an acceptance policy. Refresh is by re-issue with `replaces` | A permission to `use` *T*, constrained by `captureAge` and `milestone` (14 §16.4). The two left operands extend the profile of §8.2 |
 | Reliance | Who may rely on it, for what, and with what recourse against the issuer? | **Who** is now stated ([02 §7.8](/specs/02-vc-data-model/), proposed): a credential without `relyingParty` is shared for information; reliance is offered by issuing a credential to a named relying party, with its terms at `relianceTerms`. **For what, and with what recourse** is left to those terms. The trust level of the issuer ([04 §8](/specs/04-openid-federation/)) says how much weight a claim carries, not who may rely on it | A permission to `use` *T* for reliance, assigned to `relyingParty`, with the terms as an ODRL policy reference. To be confirmed |
 
-The first four fit ODRL without a new mechanism. Refresh and reliance are less settled: they are as much about the issuer's commitment as the recipient's permission (§12 Q7, Q8). Reliance now has a mechanism in 02 §7.8, which answers who may rely; the content of the issuer's commitment stays in the terms it publishes. Two further matters sit beside these: a permission that lapses, which is the open question of scoped, time-limited consent ([01 §9.2](/specs/01-entity-graph/)), and the licence terms on which register and address data are supplied by the bodies that hold them.
+The first four fit ODRL without a new mechanism. Refresh and reliance are less settled: they are as much about the issuer's commitment as the recipient's permission (§12 Q7, Q8). Reliance now has a mechanism in 02 §7.8, which answers who may rely; the content of the issuer's commitment stays in the terms it publishes. Refresh has a proposed mechanism in 14 §16: the relying party's side is an acceptance policy in this profile, and the issuer's side is re-issue and, where offered, notification. Two further matters sit beside these: a permission that lapses, which is the open question of scoped, time-limited consent ([01 §9.2](/specs/01-entity-graph/)), and the licence terms on which register and address data are supplied by the bodies that hold them.
+
+### 8.5 Parties and Flows
+
+:::note[Proposed: a model in which controllership can be stated]
+This section gives each flow of data in the framework a place where its controller and lawful basis can be stated. It states neither. Who is controller for a flow is a legal determination, and the framework's model of it is a decision for the framework's governance. Until that is taken, every row below reads "to be stated".
+:::
+
+A data subject can only exercise rights against a controller they can identify. That is possible from the framework's own model only if the model names, for each flow of personal data, the parties to it and which of them decides its purpose and means. These are the flows the specification defines.
+
+| Flow | From → to | Personal data typically present | Defined in | Controller | Lawful basis |
+|---|---|---|---|---|---|
+| Capture | Source → issuer | Owners' and occupiers' names in registers; identity check results | [02 §6](/specs/02-vc-data-model/) | To be stated | To be stated |
+| Issue | Issuer → holder or hub | As captured, now signed | [02 §3](/specs/02-vc-data-model/) | To be stated | To be stated |
+| Assertion | Person → their account provider, which holds the key | The person's own statements | [02 §3.2.1](/specs/02-vc-data-model/) | To be stated | To be stated |
+| Identity binding | Account provider → parties to the Transaction | The fact and method of an identity check | [02 §3.9](/specs/02-vc-data-model/) | To be stated | To be stated |
+| Hold | Hub, on behalf of the parties | Every credential it holds | [00 §5](/specs/00-architecture-overview/) | To be stated | To be stated |
+| Serve | Hub → relying party, under `termsOfUse` | Whatever the requester may read | [02 §7.5](/specs/02-vc-data-model/) | To be stated | To be stated |
+| Compose | Composer, for one requester | As served | [07 §4.5](/specs/07-state-assembly/) | To be stated | To be stated |
+| Pass on | Relying party → another party | As served, under each path's policy | [07 §4.5](/specs/07-state-assembly/) | To be stated | To be stated |
+| Reliance | Provider of a check → relying party | The check's subject and result | [02 §7.8](/specs/02-vc-data-model/) | To be stated | To be stated |
+| Notification | Issuer → subscribers | Credential identifiers only; no claims | [14 §16.6](/specs/14-credential-revocation/) | To be stated | To be stated |
+| Discovery | Hub → querier | That a holding exists, and `public` credentials | [03 §6.5](/specs/03-did-methods/) | To be stated | To be stated |
+
+When the model is decided, each row names its controller, or its joint controllers, and its lawful basis, and the decision is recorded against the row. A flow the specification adds later gets a row before it is used. Three mechanisms already help a data subject see where their data has gone: `recipients` names who a credential is for ([02 §7.7](/specs/02-vc-data-model/)), a hub records subject queries ([03 §6.5](/specs/03-did-methods/)), and an issuer knows its subscribers ([14 §16.6](/specs/14-credential-revocation/)). None of them is a record of disclosures, which remains open.
 
 ## 9. Issuing Authority
 
@@ -465,7 +493,7 @@ Each is raised by writing the model down. None is settled, and none yet has a co
 | Q5 | What does a `Note of Interest`, or an Offer with no `status`, confer? | Nothing. An Offer must have a status (C16), and `Note of Interest` is Scottish practice, outside this model (§6.3). The author's direction |
 | Q6 | Does a conveyancer acting for two sellers hold one Representation or two? | Two, one per client, whether the sellers instruct separately or jointly (D33): either may be revoked on its own, for example if joint sellers separate and one instructs someone else. [01 §3.2](/specs/01-entity-graph/) is reworded to match. No longer open |
 | Q7 | What vocabulary states PII handling, purpose, onward sharing and retention on a credential, and who decides it? | In scope; the vocabulary is to be decided (§8.4) |
-| Q8 | What are refresh and reliance, precisely, and are they terms on the credential, commitments by the issuer, or both? | Reliance: proposed as both, in [02 §7.8](/specs/02-vc-data-model/). The credential names who may rely; the issuer's published terms state the commitment. Refresh: in scope; needs more thought before it has a form (§8.4) |
+| Q8 | What are refresh and reliance, precisely, and are they terms on the credential, commitments by the issuer, or both? | Reliance: proposed as both, in [02 §7.8](/specs/02-vc-data-model/). The credential names who may rely; the issuer's published terms state the commitment. Refresh: proposed as both, in [14 §16](/specs/14-credential-revocation/). The relying party's acceptance policy says how old is too old; the issuer re-issues, and may offer notification, under its own terms |
 | Q9 | The sellers change because one dies, or one is added. A Transaction can only be said to be "of the same seller side" if seller identity is stable. What is the identity of a seller side when sellers are added or removed? | Open |
 | Q10 | Who governs the framework's own terms? Fact terms have a harmonisation route under discussion ([02 §10.5](/specs/02-vc-data-model/)); the core model is the framework's own and has no outside body to go to | Open |
 
