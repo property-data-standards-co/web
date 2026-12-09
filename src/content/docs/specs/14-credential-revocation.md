@@ -4,11 +4,13 @@ description: "PDTF 2.0 specification document."
 ---
 
 
-**Version:** 0.6 (Draft)
+**Version:** 0.7 (Draft)
 **Date:** 8 December 2026
 **Author:** Ed Molyneux
 **Status:** Draft
 **Parent:** [00 — Architecture Overview](/specs/00-architecture-overview/)
+
+**Changes in v0.7:** §4 states once who signs a status list: the issuing DID with a current key, or for a hosted DID the provider that is its `controller`. §13 and Q6 defer to it.
 
 **Changes in v0.6:** §2 lets an account provider sign the status lists for credentials issued under DIDs it hosts.
 
@@ -299,7 +301,7 @@ The status list itself is published as a Verifiable Credential. This is a key de
 
 ### Requirements
 
-- **Signed by the credential issuer's key.** The status list credential MUST be signed by the same DID — and the same signing key — that issued the credentials it covers. No separate status list signing key is required or recommended. This aligns with W3C Bitstring Status List convention where the status list VC issuer matches the credential issuer, and prevents an attacker from publishing a forged status list.
+- **Signed by the issuer, or by the issuer's host.** This is the single statement of who signs a status list; other sections and sub-specs defer to it. The status list credential MUST be signed by the DID that issued the credentials it covers, with a key currently listed in that DID's document. After a rotation the current key signs, so it need not be the key that signed each credential (§14 Q6). Where the issuing DID is hosted by an account provider, such as a person's, the provider MUST instead sign under its own DID, and that DID MUST be the `controller` named in the issuing DID's document ([02 §8.3](/specs/02-vc-data-model/), [04 §5.4](/specs/04-openid-federation/)). A verifier MUST reject a status list signed by any other DID. No separate status-list signing key is provisioned. This follows the Bitstring Status List convention that the status list's issuer is the credential's issuer, or here the party that controls it, and prevents an attacker from publishing a forged status list.
 - **Contains the encoded bitstring.** The `credentialSubject.encodedList` field contains the gzip-compressed, base64-encoded bitstring.
 - **Minimum size.** The uncompressed bitstring MUST be at least 16KB (131,072 bits = 131,072 credential slots). This minimum ensures herd privacy — see [§12](#12-privacy-considerations).
 - **Identified by URL.** The `id` of the status list credential MUST match the URL at which it is hosted.
@@ -1117,7 +1119,7 @@ An issuer operating multiple status lists could potentially correlate credential
 
 ### Status List Credential Signing
 
-The status list credential MUST be signed by the same DID — using the same signing key — that issued the credentials it covers. No separate status list signing key is provisioned. This is the fundamental security property: an attacker cannot forge revocation status without compromising the issuer's signing key, and the same key is used for both credential issuance and status list signing.
+Who signs a status list is stated once, in §4: the issuing DID with a current key, or, for a hosted DID, the provider that controls it. The security property follows: an attacker cannot forge revocation status without compromising a key that could also issue the credentials, either the issuer's own or its controller's.
 
 **Key compromise impact:** If an issuer's signing key is compromised, an attacker could:
 - Forge a status list showing revoked credentials as active
@@ -1210,7 +1212,7 @@ Should verifiers be able to determine *when* a credential was revoked, not just 
 
 When an issuer rotates keys, the new key signs the status list. But the status list covers credentials signed by the old key. Should there be a constraint that status lists are signed by the same key as the credentials they cover, or just the same DID?
 
-**Resolution:** Same DID is sufficient. Status list VCs are signed with the issuer's current primary key (the same key used for new credential issuance — there is no separate status list signing key). The DID document lists all valid keys. Key rotation is a normal operational event: after rotation, the new primary key signs both new credentials and updated status lists, while old credentials signed by the previous key remain verifiable via the DID document's `verificationMethod` array.
+**Resolution:** Same DID is sufficient, and the rule is stated in §4. Status list VCs are signed with the issuer's current primary key (the same key used for new credential issuance — there is no separate status list signing key). The DID document lists all valid keys. Key rotation is a normal operational event: after rotation, the new primary key signs both new credentials and updated status lists, while old credentials signed by the previous key remain verifiable via the DID document's `verificationMethod` array. For a DID an account provider hosts, the provider signs under its own DID (§4).
 
 ---
 

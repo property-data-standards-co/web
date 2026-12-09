@@ -4,11 +4,13 @@ description: "PDTF 2.0 specification document."
 ---
 
 
-**Version:** 0.6 (Draft)
+**Version:** 0.7 (Draft)
 **Date:** 8 December 2026
 **Author:** Ed Molyneux
 **Status:** Draft
 **Parent:** [00 — Architecture Overview](/specs/00-architecture-overview/)
+
+**Changes in v0.7:** The §3.3 pre-filter gains its fifth check, the requester's access policy, so composition is per requester as §4.5 requires.
 
 **Changes in v0.6:** A credential's `assertion` level follows from its issuer being a person's DID, not from `UserAttestation` evidence (§3.2, §7.2–7.3). §3.4 no longer infers Organisation from `did:web`. The VC 2 example is issued under the seller's hosted DID.
 
@@ -197,8 +199,9 @@ Before composition begins, credentials are filtered:
 2. **Revocation check** — revoked credentials are excluded (status list, [14 §9](/specs/14-credential-revocation/)). A credential whose status cannot be checked is handled as 14 §13 specifies: fail-closed for relationship credentials, and a bounded grace period on a cached status list for property data
 3. **Expiry check** — credentials past `validUntil` are excluded
 4. **OpenID Federation trust resolution** — the issuer must hold a Trust Mark whose `delegation.authorised_paths` covers the entity:path combinations it claims. Claims at paths outside them are excluded from composition (§7.4), and a credential with no authorised path is excluded entirely. An `assertion`-level credential is authorised instead by the attesting person's relationship to the subject ([04 §6.5](/specs/04-openid-federation/))
+5. **Access policy** — credentials the requester may not see under their `termsOfUse` are excluded ([02 §7.5](/specs/02-vc-data-model/), including `recipients`, 02 §7.7). This is the step that makes composition per requester (§4.5): it runs before composition, never as a filter on composed state
 
-Only credentials passing all four checks enter the composition pipeline.
+Only credentials passing all five checks enter the composition pipeline.
 
 ### 3.4 Entity Type Resolution
 
@@ -1775,7 +1778,7 @@ For performance optimisation (future), the composer could support incremental up
 | VC with unknown entity type | Log warning, skip VC, continue composition |
 | VC with invalid `credentialSubject.id` | Log error, skip VC |
 | Schema not found for entity type | Log error, skip entity (cannot prune without schema) |
-| Federation trust resolution failure | Exclude the credential: it fails the §3.3 trust check, and only credentials passing all four checks are composed. Log it as unauthorised. Never assign it a fallback trust level |
+| Federation trust resolution failure | Exclude the credential: it fails the §3.3 trust check, and only credentials passing all five checks are composed. Log it as unauthorised. Never assign it a fallback trust level |
 | Merge produces invalid state (fails schema validation) | Log error, return last valid state, alert |
 | Collection conversion loses data | Fatal error — this should never happen in production |
 

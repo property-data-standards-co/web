@@ -5,11 +5,13 @@ description: "PDTF 2.0 conformance levels, test vectors, and interop protocols."
 
 # 15 Conformance Testing
 
-**Version:** 0.5 (Draft)
+**Version:** 0.6 (Draft)
 **Date:** 8 December 2026
 **Author:** Ed Molyneux
 
 **Parent:** [00 — Architecture Overview](/specs/00-architecture-overview/)
+
+**Changes in v0.6:** §3 no longer names reference implementations in languages that do not exist; the reference libraries are TypeScript (13 §2).
 
 **Changes in v0.5:** Level 1 checks the access policy, and evidence where it is required; Level 2 checks composition against the access policy, including `recipients`.
 
@@ -123,7 +125,7 @@ A requirement that no test cites is untested, and the suite reports coverage as 
 
 Test vectors prove a library works in isolation. Interoperability testing proves that two independent implementations can exchange data.
 
-If a vendor implements PDTF in a language other than the reference implementations (TypeScript, Rust, Python, .NET), they MUST successfully complete an interop test with `@pdtf/core` before claiming full PDTF 2.0 support.
+If a vendor implements PDTF without the reference libraries, which are TypeScript only ([13 §2](/specs/13-reference-implementations/)), they MUST successfully complete an interop test with `@pdtf/core` before claiming full PDTF 2.0 support.
 
 The interop protocol requires:
 1. Vendor implementation issues and signs a VC.

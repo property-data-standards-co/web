@@ -4,11 +4,13 @@ description: "PDTF 2.0 specification document."
 ---
 
 
-**Version:** 0.6 (Draft)
+**Version:** 0.7 (Draft)
 **Date:** 8 December 2026
 **Author:** Ed Molyneux
 **Status:** Draft
 **Parent:** [00 — Architecture Overview](/specs/00-architecture-overview/)
+
+**Changes in v0.7:** Vendor-neutral. The reference deployment's provider-specific detail (product names, CLI commands, project layout, costs) moves to `impl/`, and §4 states the requirements on a key management service, including non-exportable keys and an audit record of every signing call. §3.4 defers to 14 §4 on who signs a status list, including a provider signing for the DIDs it hosts.
 
 **Changes in v0.6:** User keys sign the user's own statements under a `did:web` the account provider hosts, as well as presentations (§3.2, §5, §6.2), and rotate in place (§7.2); `did:key` remains for a user holding their own key. Q3 is answered by the working assumption in 02 §3.2.1.
 
@@ -26,14 +28,14 @@ This specification defines how cryptographic keys are generated, stored, rotated
 
 - **Key algorithm selection** and rationale
 - **Key categories** — what keys exist and what they sign
-- **Key storage** — key management service requirements, and the reference deployment's architecture, project structure and access control
+- **Key storage** — key management service requirements: protection levels, separation by trust boundary, access control and audit
 - **Key lifecycle** — generation, rotation, compromise response, and eventual decommissioning
 - **Signing and verification operations** — how VCs are signed and how signatures are verified
 - **Future wallet binding** — migration path from custodial to self-sovereign key management
 
 ### 1.1 Scope
 
-**Vendor neutrality.** The requirements in this sub-spec are that signing keys are generated and held in an HSM-backed key management service, are never exported, are used only through access control scoped to each signing identity, and that every signing operation is audit-logged. Any service that meets them conforms. Where this document names a particular cloud provider's services, project layout, regions or IAM permissions (§4 onwards), it is describing the reference deployment as an example, not a requirement of the architecture.
+**Vendor neutrality.** The requirements in this sub-spec are that signing keys are generated and held in an HSM-backed key management service, are never exported, are used only through access control scoped to each signing identity, and that every signing operation is audit-logged. Any service that meets them conforms. This document names no provider. Where it shows boundaries, key groups, names or service identities (§4 onwards), they illustrate the requirements; the layout, tooling and configuration of any particular deployment are left to implementers.
 
 This spec covers key management for **credential signing and verification only**. It does not cover:
 
@@ -58,7 +60,7 @@ This spec covers key management for **credential signing and verification only**
 |----|----------|------|--------|
 | D14 | Digital ID wallet binding at onboarding (future, custodial for now) | 2026-03-23 | ✅ Confirmed |
 | D16 | Ed25519 key algorithm | 2026-03-23 | ✅ Confirmed |
-| D25 | Adapters safe to open-source — key material in Cloud KMS, not in code | 2026-03-23 | ✅ Confirmed |
+| D25 | Adapters safe to open-source — key material in a KMS, not in code | 2026-03-23 | ✅ Confirmed |
 
 ---
 
@@ -79,7 +81,7 @@ All cryptographic keys in PDTF 2.0 use **Ed25519** — the Edwards-curve Digital
 | **Deterministic** | ✅ Yes | ❌ No (nonce-dependent) | ❌ No (PKCS#1 v1.5 is, PSS isn't) |
 | **VC ecosystem support** | ✅ Primary | ✅ Good | ⚠️ Legacy |
 | **did:key support** | ✅ Native (z6Mk prefix) | ✅ Supported (zDn prefix) | ⚠️ Awkward |
-| **Cloud KMS support** | ✅ Google, AWS, Azure | ✅ All | ✅ All |
+| **Managed KMS support** | ✅ Offered by major managed services | ✅ Universal | ✅ Universal |
 
 **Why Ed25519 wins for PDTF 2.0:**
 
@@ -139,7 +141,7 @@ PDTF 2.0 uses four categories of cryptographic key, each serving a distinct trus
 | **Purpose** | Sign VCs issued by trusted proxy adapters |
 | **DID method** | `did:web` (per-adapter domain) |
 | **Cardinality** | One key per adapter |
-| **Storage** | Google Cloud KMS (HSM-backed) |
+| **Storage** | KMS (HSM-backed) |
 | **Rotation** | Key version rotation in KMS; DID document updated |
 | **Example** | `did:web:adapters.propdata.org.uk:hmlr` signs Title credentials |
 
@@ -157,7 +159,7 @@ Adapter keys are the workhorses of the system. Each trusted proxy adapter — HM
 | **Purpose** | The user's signing key: signs credentials recording the user's own statements, under the user's DID ([02 §3.2.1](/specs/02-vc-data-model/)); holder-binding (`cnf`) key; signs the user's presentations (`vp+jwt`, [02 §9](/specs/02-vc-data-model/)) |
 | **DID method** | `did:web` hosted by the account provider, e.g. `did:web:platform.example.com:people:{opaque-id}`; `did:key` only for a user holding their own key in a wallet (§10) |
 | **Cardinality** | One key per user |
-| **Storage** | Google Cloud KMS (software-backed, custodial) |
+| **Storage** | KMS (software-protected, custodial) |
 | **Rotation** | In place, by updating the hosted DID document (§7.1); a self-custody `did:key` needs a new DID (§7.2) |
 | **Example** | `did:web:platform.example.com:people:4f7a2c91` for a seller, buyer, or conveyancer |
 
@@ -166,7 +168,7 @@ User keys establish individual identity in the PDTF ecosystem. Each person (sell
 **Who issues a user's assertions.** Under the working assumption stated in [02 §3.2.1](/specs/02-vc-data-model/) (provisional, consultation Q4), the user is the issuer, under their hosted DID, and the platform signs with the user's KMS key when the user makes a statement. The same key is the holder key, and proves possession at presentation. The platform MUST sign under a user's key only in response to that user's action in an authenticated session, and SHOULD log each signing operation against the session that caused it.
 
 **Current model: custodial.**
-The platform generates and holds user keys in Cloud KMS. Users don't directly interact with their key material. This is a pragmatic choice — most property professionals don't have digital wallets, and the onboarding friction of self-sovereign keys would be a barrier to adoption.
+The platform generates and holds user keys in its KMS. Users don't directly interact with their key material. This is a pragmatic choice — most property professionals don't have digital wallets, and the onboarding friction of self-sovereign keys would be a barrier to adoption.
 
 **Future model: wallet-bound.**
 When digital identity wallets mature (see §10), users will hold their own keys. The custodial model is designed to be replaceable without breaking the credential format.
@@ -178,7 +180,7 @@ When digital identity wallets mature (see §10), users will hold their own keys.
 | **Purpose** | The platform's organisational identity; signs platform-level assertions |
 | **DID method** | `did:web:platform.example.com` |
 | **Cardinality** | One key |
-| **Storage** | Google Cloud KMS (HSM-backed) |
+| **Storage** | KMS (HSM-backed) |
 | **Rotation** | Key version rotation; DID document updated |
 | **Signs** | Trust Anchor Entity Statements, Trust Marks, platform metadata, user DID issuance attestations |
 
@@ -191,12 +193,12 @@ The platform key is the **root of trust** for the PDTF ecosystem in its current 
 | Property | Value |
 |----------|-------|
 | **Purpose** | Sign status lists for revocation: Bitstring Status List credentials, secured as `vc+jwt` ([14 §4](/specs/14-credential-revocation/)) |
-| **DID method** | Same as the credential issuer |
-| **Key** | Same key as the credential issuer's adapter/platform key |
-| **Storage** | Google Cloud KMS (same key — no separate provisioning) |
-| **Rotation** | Follows the issuer key's rotation |
+| **DID method** | The credential issuer's DID, or, for a DID an account provider hosts, the provider's own DID ([14 §4](/specs/14-credential-revocation/)) |
+| **Key** | The signing DID's current key: the issuer's adapter or platform key, or the provider's key for hosted DIDs |
+| **Storage** | KMS (same key, no separate provisioning) |
+| **Rotation** | Follows the signing key's rotation |
 
-Status List credentials are themselves VCs — they must be signed. Status list VCs are signed with the same key used for credential issuance. No separate status list signing key is required. This aligns with W3C Bitstring Status List convention where the status list VC issuer matches the credential issuer. The issuer who can create a credential should also be able to revoke it — and uses the same key for both operations.
+Status list credentials are themselves VCs, and must be signed. Who signs them is stated once, in [14 §4](/specs/14-credential-revocation/): the issuing DID with a key currently in its DID document, or, for a DID an account provider hosts, the provider under its own DID as that DID's `controller`. No separate status-list signing key is provisioned. The party that can issue a credential, or controls the DID that issues it, is the party that can revoke it.
 
 **Exception:** If a separate revocation authority is introduced in the future (e.g., a regulatory body that can revoke credentials it didn't issue), it would need its own signing key and Subordinate Entity Statement in the federation. This would be a new issuer with its own key, not a separate "status list key."
 
@@ -218,78 +220,80 @@ Status List credentials are themselves VCs — they must be signed. Status list 
 
 ---
 
-## 4. Key Management Service — Reference Deployment
+## 4. Key Management Service Requirements
 
-All key material in PDTF 2.0 is stored in an **HSM-backed key management service**. The reference deployment uses Google Cloud KMS, and the rest of this section describes it (§1.1). No private keys exist in application code, environment variables, configuration files, or any other location. This is a foundational security decision (D25).
+All key material in PDTF 2.0 is held in an **HSM-backed key management service (KMS)**. No private keys exist in application code, environment variables, configuration files, or any other location. This is a foundational security decision (D25). Any service that meets the requirements in this section conforms (§1.1); the choice of service, and its configuration, are left to implementers.
 
-### 4.1 Why Cloud KMS
+### 4.1 Why a Managed HSM-Backed KMS
 
-1. **No key export.** Private keys generated in KMS never leave KMS. Signing operations happen inside the KMS boundary. Application code sends a hash and receives a signature — it never touches key material.
+1. **No key export.** Private keys MUST be generated inside the KMS and MUST NOT be exportable from it. Signing operations happen inside the KMS boundary. Application code sends a message and receives a signature — it never touches key material.
 
-2. **HSM option.** Critical keys (adapter, platform) use HSM-backed protection — keys are stored in FIPS 140-2 Level 3 hardware security modules.
+2. **HSM protection.** Critical keys (adapter, platform, Trust Anchor) use HSM-backed protection — keys held in hardware security modules validated to FIPS 140-2 Level 3 or higher (§4.6).
 
-3. **IAM integration.** Google Cloud IAM controls which service accounts can sign with which keys. This is auditable, enforceable, and doesn't require custom access control code.
+3. **Per-key access control.** The service's identity and access management controls which service identities can sign with which keys. This is auditable, enforceable, and does not require custom access control code (§4.5).
 
-4. **Audit logging.** Every signing operation is logged in Cloud Audit Logs. If a key is misused, there's a complete trail.
+4. **Audit logging.** The KMS records every signing operation in an audit log. If a key is misused, there is a complete trail (§12.2).
 
-5. **Automatic versioning.** KMS handles key version management natively. Old versions are retained for verification of previously-signed credentials.
+5. **Key versioning.** The KMS manages key versions natively. Old versions are retained for verification of previously-signed credentials.
 
-### 4.2 Project Structure
+### 4.2 Separation by Trust Boundary
+
+Adapter, platform and user keys are held in separate administrative boundaries of the KMS — projects, accounts or tenancies, in whatever form the service offers them:
 
 ```
-Google Cloud Organisation: propdata.org.uk
+KMS
 │
-├── Project: pdtf-adapters-prod
+├── Boundary: adapters
 │   │
-│   ├── Key Ring: hmlr-adapter
+│   ├── Key group: hmlr-adapter
 │   │   └── Key: hmlr-proxy-signing-key (Ed25519, HSM)
 │   │
-│   ├── Key Ring: epc-adapter
+│   ├── Key group: epc-adapter
 │   │   └── Key: epc-proxy-signing-key (Ed25519, HSM)
 │   │
-│   ├── Key Ring: ea-flood-adapter
+│   ├── Key group: ea-flood-adapter
 │   │   └── Key: ea-flood-proxy-signing-key (Ed25519, HSM)
 │   │
-│   ├── Key Ring: local-auth-adapter
+│   ├── Key group: local-auth-adapter
 │   │   └── Key: local-auth-proxy-signing-key (Ed25519, HSM)
 │   │
-│   └── Key Ring: os-adapter
+│   └── Key group: os-adapter
 │       └── Key: os-proxy-signing-key (Ed25519, HSM)
 │
-├── Project: pdtf-platform-prod
+├── Boundary: platform
 │   │
-│   └── Key Ring: platform
+│   └── Key group: platform
 │       └── Key: pdtf-platform-signing-key (Ed25519, HSM)
 │       # Status list VCs for platform-issued credentials are signed
 │       # with this same key (no separate status list key)
 │
-└── Project: pdtf-users-prod
+└── Boundary: users
     │
-    └── Key Ring: user-keys
-        ├── Key: user-{uid-1}-key (Ed25519, SOFTWARE)
-        ├── Key: user-{uid-2}-key (Ed25519, SOFTWARE)
+    └── Key group: user-keys
+        ├── Key: user-{user-id-1}-key (Ed25519, SOFTWARE)
+        ├── Key: user-{user-id-2}-key (Ed25519, SOFTWARE)
         └── ... (one per user)
 ```
 
-**Why separate projects:**
+**Why separate boundaries:**
 
-- **Blast radius.** A compromised service account in the adapters project cannot sign with the platform key or user keys.
-- **IAM boundaries.** Project-level IAM is the strongest boundary in GCP. Service accounts are scoped to their project.
-- **Billing separation.** User key operations (high volume, software-backed) have different cost profiles than adapter keys (lower volume, HSM-backed).
-- **Compliance.** Separation simplifies audit: "show me all signing operations for user keys" is a single project query.
+- **Blast radius.** A compromised service identity in the adapters boundary cannot sign with the platform key or user keys.
+- **Access-control boundaries.** The administrative boundary is the strongest access-control boundary most services offer. Service identities are scoped to one boundary.
+- **Cost separation.** User key operations (high volume, software-protected) have different cost profiles from adapter keys (lower volume, HSM-protected).
+- **Compliance.** Separation simplifies audit: "show me all signing operations for user keys" is a query over one boundary.
 
-### 4.3 Key Ring Organisation
+### 4.3 Key Grouping
 
-Each adapter gets its own key ring. This provides:
+Each adapter gets its own key group, in whatever form the service offers one. This provides:
 
-- **Namespace isolation.** Key names are unique within a ring, but rings are independent.
+- **Namespace isolation.** Key names are unique within a group, but groups are independent.
 - **Rotation independence.** Rotating one adapter's key doesn't affect others.
-- **IAM granularity.** Permissions can be granted at the key ring level — a service account for the HMLR adapter only has access to the `hmlr-adapter` ring.
+- **Access-control granularity.** Permissions can be granted at the group level — the service identity for the HMLR adapter has access only to the `hmlr-adapter` group.
 
-User keys share a single key ring (`user-keys`) because:
+User keys share a single key group (`user-keys`) because:
 
-- There may be thousands of user keys. One ring per user would be impractical.
-- IAM for user signing is controlled at the application layer (the credential service checks whether the requesting user owns the key before signing).
+- There may be thousands of user keys. One group per user would be impractical.
+- Access for user signing is controlled at the application layer (the credential service checks whether the requesting user owns the key before signing).
 - All user keys have the same protection level and rotation policy.
 
 ### 4.4 Key Naming Conventions
@@ -301,52 +305,51 @@ Examples:
   epc-proxy-signing-key
   ea-flood-proxy-signing-key
   pdtf-platform-signing-key
-  status-list-signing-key
-  user-{firebase-uid}-key
+  user-{user-id}-key
 ```
 
-Key version names are auto-generated by KMS (e.g., `1`, `2`, `3`). The primary version is always the latest enabled version.
+Key versions are numbered by the KMS (e.g., `1`, `2`, `3`). The primary version is always the latest enabled version.
 
-### 4.5 IAM Permissions
+### 4.5 Access Control
 
-| Service Account | Project | Permission | Keys |
-|----------------|---------|------------|------|
-| `hmlr-adapter@pdtf-adapters-prod.iam` | pdtf-adapters-prod | `cloudkms.cryptoKeyVersions.useToSign` | `hmlr-proxy-signing-key` only |
-| `epc-adapter@pdtf-adapters-prod.iam` | pdtf-adapters-prod | `cloudkms.cryptoKeyVersions.useToSign` | `epc-proxy-signing-key` only |
-| `credential-service@pdtf-users-prod.iam` | pdtf-users-prod | `cloudkms.cryptoKeyVersions.useToSign` | All keys in `user-keys` ring |
-| `credential-service@pdtf-users-prod.iam` | pdtf-users-prod | `cloudkms.cryptoKeyVersions.viewPublicKey` | All keys in `user-keys` ring |
-| `platform-service@pdtf-platform-prod.iam` | pdtf-platform-prod | `cloudkms.cryptoKeyVersions.useToSign` | `pdtf-platform-signing-key` |
-| `federation-service@pdtf-platform-prod.iam` | pdtf-platform-prod | `cloudkms.cryptoKeyVersions.useToSign` | `pdtf-platform-signing-key` (signs federation Entity Statements + Trust Marks + platform status lists) |
-| `did-resolver@pdtf-adapters-prod.iam` | pdtf-adapters-prod | `cloudkms.cryptoKeyVersions.viewPublicKey` | All adapter keys (read-only) |
+| Service identity | Boundary | Permission | Keys |
+|------------------|----------|------------|------|
+| `hmlr-adapter` | adapters | Sign | `hmlr-proxy-signing-key` only |
+| `epc-adapter` | adapters | Sign | `epc-proxy-signing-key` only |
+| `credential-service` | users | Sign | All keys in `user-keys` group |
+| `credential-service` | users | Read public key | All keys in `user-keys` group |
+| `platform-service` | platform | Sign | `pdtf-platform-signing-key` |
+| `federation-service` | platform | Sign | `pdtf-platform-signing-key` (signs federation Entity Statements + Trust Marks + platform status lists) |
+| `did-resolver` | adapters | Read public key | All adapter keys (read-only) |
 
-**Principle of least privilege:** Each service account can only sign with the keys it needs. The DID resolver can read public keys but cannot sign. Adapter service accounts are isolated to their own key ring.
+**Principle of least privilege:** Each service identity can only sign with the keys it needs. The DID resolver can read public keys but cannot sign. Adapter service identities are isolated to their own key group. No application identity holds key administration or destruction permissions.
 
 ### 4.6 HSM vs Software Protection Levels
 
-| Protection Level | Cost (per key/month) | Use Case | PDTF Usage |
-|-----------------|---------------------|----------|------------|
-| **SOFTWARE** | ~$0.06 | Development, high-volume low-value | User keys |
-| **HSM** | ~$1.00–$2.50 | Production, high-value | Adapter keys, platform key |
+| Protection Level | Use Case | PDTF Usage |
+|-----------------|----------|------------|
+| **SOFTWARE** | Development, high-volume low-value | User keys |
+| **HSM** | Production, high-value | Adapter keys, platform key, Trust Anchor key |
 
-**Adapter and platform keys use HSM.** These are high-value targets — a compromised adapter key could forge credentials for an entire data source. The cost premium (~$2.50/month per key) is negligible for the security gain.
+**Adapter, platform and Trust Anchor keys use HSM protection.** These are high-value targets — a compromised adapter key could forge credentials for an entire data source. The cost premium per key is small against the security gain.
 
-**User keys use SOFTWARE.** With potentially thousands of users, HSM costs would be significant ($2,500/month for 1,000 users). Software-backed keys are still stored in KMS (not exportable, IAM-controlled, audit-logged) — they just don't use dedicated HSM hardware. This is an acceptable trade-off because:
+**User keys use SOFTWARE protection.** With potentially thousands of users, HSM protection for every user key is a material cost. Software-protected keys are still held in the KMS (not exportable, access-controlled, audit-logged) — they just don't use dedicated HSM hardware. This is an acceptable trade-off because:
 
 - User keys sign one person's own statements, which verifiers treat at the `assertion` level, and presentations; they never sign source data (02 §3.2.1)
 - Individual key compromise affects one user, not an entire data source
-- The migration to wallet-based keys (§10) will eventually move user keys out of KMS entirely
+- The migration to wallet-based keys (§10) will eventually move user keys out of the KMS entirely
 
 ### 4.7 Regional Considerations
 
-All key rings are created in the **`europe-west2` (London)** region.
+Keys are held in a **UK region**.
 
 **UK data sovereignty:** While key material isn't "data" in the GDPR sense, keeping signing infrastructure in the UK aligns with:
 
 - Customer expectations for a UK property platform
 - Potential future regulation on digital identity infrastructure
-- Latency — signing operations are faster when KMS is co-located with the application
+- Latency — signing operations are faster when the KMS is co-located with the application
 
-**Disaster recovery:** Key rings can be replicated to `europe-west1` (Belgium) as a secondary region. See §11 for details.
+**Disaster recovery:** A standby key can be held in a second region. See §11 for details.
 
 ---
 
@@ -355,7 +358,7 @@ All key rings are created in the **`europe-west2` (London)** region.
 ### 5.1 Full Hierarchy Diagram
 
 ```
-Google Cloud KMS
+KMS
 │
 ├── Adapter Keys (did:web, per-adapter)
 │   │
@@ -386,11 +389,11 @@ Google Cloud KMS
 │
 ├── User Keys (hosted did:web, per-user)
 │   │
-│   ├── user-{uid-1}-key
+│   ├── user-{user-id-1}-key
 │   │   ├── DID: did:web:platform.example.com:people:4f7a2c91
 │   │   └── Signs: the user's own credentials, such as form data, and presentations (02 §3.2.1)
 │   │
-│   ├── user-{uid-2}-key
+│   ├── user-{user-id-2}-key
 │   │   ├── DID: did:web:platform.example.com:people:9b3e6d20
 │   │   └── Signs: the user's own credentials, such as form data, and presentations (02 §3.2.1)
 │   │
@@ -444,30 +447,18 @@ Adapter keys are generated when a new trusted proxy adapter is provisioned.
 **Process:**
 
 ```
-1. Create key ring in pdtf-adapters-prod project
-   gcloud kms keyrings create {adapter}-adapter \
-     --location=europe-west2 \
-     --project=pdtf-adapters-prod
+1. Create a key group for the adapter in the adapters boundary,
+   in the UK region
 
-2. Create Ed25519 signing key (HSM-backed)
-   gcloud kms keys create {adapter}-proxy-signing-key \
-     --keyring={adapter}-adapter \
-     --location=europe-west2 \
-     --purpose=asymmetric-signing \
-     --default-algorithm=ec-sign-ed25519 \
-     --protection-level=hsm \
-     --project=pdtf-adapters-prod
+2. Create an Ed25519 signing key in that group
+   → Purpose: asymmetric signing
+   → Protection level: HSM
+   → Non-exportable
 
-3. Export public key
-   gcloud kms keys versions get-public-key 1 \
-     --key={adapter}-proxy-signing-key \
-     --keyring={adapter}-adapter \
-     --location=europe-west2 \
-     --project=pdtf-adapters-prod \
-     --output-file={adapter}-public-key.pem
+3. Retrieve the public key (the private key never leaves the KMS)
 
 4. Generate DID document from public key
-   → Extract raw 32-byte Ed25519 public key from PEM
+   → Extract raw 32-byte Ed25519 public key
    → Construct did:web:adapters.propdata.org.uk:{adapter} DID document
    → Publish DID document at https://adapters.propdata.org.uk/{adapter}/did.json
 
@@ -485,29 +476,22 @@ User keys are generated during onboarding — when a person first joins a PDTF t
 ```
 1. User completes onboarding (identity verification, account creation)
 
-2. Credential service creates key in KMS
-   POST https://cloudkms.googleapis.com/v1/
-     projects/pdtf-users-prod/locations/europe-west2/
-     keyRings/user-keys/cryptoKeys
-   {
-     "purpose": "ASYMMETRIC_SIGN",
-     "versionTemplate": {
-       "algorithm": "EC_SIGN_ED25519",
-       "protectionLevel": "SOFTWARE"
-     },
-     "cryptoKeyId": "user-{firebase-uid}-key"
-   }
+2. Credential service creates a key in the KMS
+   → Group: user-keys, in the users boundary
+   → Name: user-{user-id}-key
+   → Algorithm: Ed25519, asymmetric signing
+   → Protection level: SOFTWARE
+   → Non-exportable
 
-3. Export public key
-   GET .../cryptoKeyVersions/1/publicKey
+3. Retrieve the public key
 
 4. Allocate an opaque identifier and publish the DID document
    https://platform.example.com/people/{opaque-id}/did.json
    (controller: did:web:platform.example.com; the key as #key-1)
 
 5. Store DID ↔ KMS key mapping
-   users/{uid}/did → "did:web:platform.example.com:people:{opaque-id}"
-   users/{uid}/kmsKeyPath → "projects/pdtf-users-prod/...
+   users/{user-id}/did → "did:web:platform.example.com:people:{opaque-id}"
+   users/{user-id}/kmsKeyRef → reference to the key version in the KMS
 ```
 
 ### 6.3 Ed25519 → did:key Derivation
@@ -565,7 +549,7 @@ Every Ed25519 `did:key` starts with `z6Mk`. This is a useful sanity check: if a 
 
 ### 6.4 Platform Key Generation
 
-The platform key is generated once during initial PDTF 2.0 deployment. The process mirrors adapter key generation but uses the `pdtf-platform-prod` project and publishes the DID document at `https://platform.example.com/.well-known/did.json`.
+The platform key is generated once during initial PDTF 2.0 deployment. The process mirrors adapter key generation but uses the platform boundary (§4.2) and publishes the DID document at `https://platform.example.com/.well-known/did.json`.
 
 ### 6.5 Key Generation Audit Trail
 
@@ -576,11 +560,11 @@ Every key generation event is logged:
   "event": "key_generated",
   "timestamp": "2026-03-24T10:00:00Z",
   "category": "adapter|user|platform",
-  "kmsKeyPath": "projects/pdtf-adapters-prod/locations/europe-west2/keyRings/hmlr-adapter/cryptoKeys/hmlr-proxy-signing-key/cryptoKeyVersions/1",
+  "kmsKeyRef": "adapters/hmlr-adapter/hmlr-proxy-signing-key/1",
   "did": "did:web:adapters.propdata.org.uk:hmlr",
   "protectionLevel": "HSM",
-  "algorithm": "EC_SIGN_ED25519",
-  "generatedBy": "credential-service@pdtf-adapters-prod.iam"
+  "algorithm": "Ed25519",
+  "generatedBy": "adapter-provisioning"
 }
 ```
 
@@ -597,19 +581,9 @@ Adapter keys use `did:web`, which means the DID document is hosted at a URL and 
 **Process:**
 
 ```
-1. Create new key version in KMS
-   gcloud kms keys versions create \
-     --key=hmlr-proxy-signing-key \
-     --keyring=hmlr-adapter \
-     --location=europe-west2 \
-     --project=pdtf-adapters-prod
+1. Create a new version of hmlr-proxy-signing-key in the KMS
 
-2. Set new version as primary
-   gcloud kms keys update hmlr-proxy-signing-key \
-     --keyring=hmlr-adapter \
-     --location=europe-west2 \
-     --primary-version=2 \
-     --project=pdtf-adapters-prod
+2. Set the new version as primary
 
 3. Update DID document
    - Add new key as primary verificationMethod
@@ -721,7 +695,7 @@ Platform key rotation follows the same pattern as adapter key rotation (§7.1): 
 
 ## 8. Signing Operations
 
-This section defines how a Verifiable Credential is signed using the `eddsa-jcs-2022` cryptosuite and Google Cloud KMS. That is the optional Data Integrity addition ([02 §9.1](/specs/02-vc-data-model/)), which the current reference libraries implement. Under `vc+jwt`, the provisional securing mechanism ([02 §2.4](/specs/02-vc-data-model/), [§9](/specs/02-vc-data-model/)), the KMS call is the same: an Ed25519 signature over the JWS signing input, in place of the JCS-canonicalised document.
+This section defines how a Verifiable Credential is signed using the `eddsa-jcs-2022` cryptosuite and a KMS. That is the optional Data Integrity addition ([02 §9.1](/specs/02-vc-data-model/)), which the current reference libraries implement. Under `vc+jwt`, the provisional securing mechanism ([02 §2.4](/specs/02-vc-data-model/), [§9](/specs/02-vc-data-model/)), the KMS call is the same: an Ed25519 signature over the JWS signing input, in place of the JCS-canonicalised document.
 
 ### 8.1 Signing Flow
 
@@ -742,7 +716,7 @@ This section defines how a Verifiable Credential is signed using the `eddsa-jcs-
            │
            ▼
 ┌─────────────────────┐
-│   Sign via KMS API   │  asymmetricSign(digest)
+│   Sign in the KMS    │  sign(keyRef, digest)
 │   (Ed25519)          │  → 64-byte signature
 └──────────┬──────────┘
            │
@@ -763,7 +737,11 @@ This section defines how a Verifiable Credential is signed using the `eddsa-jcs-
 import { canonicalize } from 'json-canonicalize';  // RFC 8785
 import { sha256 } from '@noble/hashes/sha256';
 import { base58btc } from 'multiformats/bases/base58';
-import { KeyManagementServiceClient } from '@google-cloud/kms';
+
+// Any KMS that meets §4: Ed25519 signature computed inside the KMS boundary
+interface KmsSigner {
+  sign(keyRef: string, message: Uint8Array): Promise<Uint8Array>;
+}
 
 interface UnsignedVC {
   '@context': string[];
@@ -790,11 +768,10 @@ interface DataIntegrityProof {
 
 async function signCredential(
   vc: UnsignedVC,
-  kmsKeyPath: string,
+  kms: KmsSigner,
+  keyRef: string,
   verificationMethodId: string
 ): Promise<SignedVC> {
-  const kmsClient = new KeyManagementServiceClient();
-
   // Step 1: Construct proof options (without proofValue)
   const proofOptions = {
     type: 'DataIntegrityProof',
@@ -823,13 +800,9 @@ async function signCredential(
   const finalDigest = sha256(combinedHash);
 
   // Step 7: Sign the digest using KMS
-  const [signResponse] = await kmsClient.asymmetricSign({
-    name: kmsKeyPath,
-    data: Buffer.from(finalDigest),
-  });
+  const signatureBytes = await kms.sign(keyRef, finalDigest);
 
   // Step 8: Encode signature as multibase (base58btc)
-  const signatureBytes = new Uint8Array(signResponse.signature as ArrayBuffer);
   const proofValue = base58btc.encode(signatureBytes);
 
   // Step 9: Attach proof to VC
@@ -900,30 +873,11 @@ async function signCredential(
 
 ### 8.4 KMS API Call Detail
 
-The actual KMS signing call:
+The signing call passes the message to the KMS, identified by a reference to the key version, and receives the 64-byte Ed25519 signature.
 
-```typescript
-// KMS key version path format:
-// projects/{project}/locations/{location}/keyRings/{ring}/
-//   cryptoKeys/{key}/cryptoKeyVersions/{version}
+Ed25519 is not a pre-hash scheme. The KMS signs the message bytes, hashing internally with SHA-512 as the algorithm requires. The SHA-256 value from Step 6 above is the **proof hash** defined by `eddsa-jcs-2022`, and it is the message the KMS signs. A KMS that offers only Ed25519ph, the pre-hashed variant, produces a different signature and cannot be used.
 
-const kmsKeyVersionPath =
-  'projects/pdtf-adapters-prod/locations/europe-west2/' +
-  'keyRings/hmlr-adapter/cryptoKeys/hmlr-proxy-signing-key/' +
-  'cryptoKeyVersions/2';
-
-const [response] = await kmsClient.asymmetricSign({
-  name: kmsKeyVersionPath,
-  data: Buffer.from(digest),
-  // Note: no digest type needed for Ed25519 — the full
-  // message is signed, not a pre-hashed digest.
-  // KMS handles Ed25519 as a "raw" signature.
-});
-
-// response.signature is a Buffer containing the 64-byte Ed25519 signature
-```
-
-**Important:** Google Cloud KMS Ed25519 signing takes the raw message bytes, not a pre-hashed digest. The KMS service performs the Ed25519 sign operation internally (which includes its own SHA-512 hash as part of the Ed25519 algorithm). Our SHA-256 hash in Step 6 above is the **proof hash** per the `eddsa-jcs-2022` spec — it produces the message that KMS then signs with Ed25519.
+Key references, client libraries and call parameters are deployment-specific and left to implementers.
 
 ---
 
@@ -1162,7 +1116,7 @@ This is the fundamental difference from PDTF v1, where verification meant "trust
 
 ### 10.1 Current State: Custodial Keys
 
-Today, the platform generates and manages user keys in Cloud KMS. Users authenticate via Firebase Auth and never directly interact with their cryptographic identity. When they make assertions (e.g., completing a TA6 property information form), the platform signs the credential with the user's KMS-held key, under the user's hosted DID, and the same key signs their presentations (02 §3.2.1, provisional).
+Today, the platform generates and manages user keys in its KMS. Users sign in to their platform account and never directly interact with their cryptographic identity. When they make assertions (e.g., completing a TA6 property information form), the platform signs the credential with the user's KMS-held key, under the user's hosted DID, and the same key signs their presentations (02 §3.2.1, provisional).
 
 **Advantages of custodial model:**
 - Zero onboarding friction — users don't need a wallet
@@ -1196,8 +1150,8 @@ Future (Wallet-Bound):
 
 ```
 Phase 1: Custodial (Current)
-  - All user keys in Cloud KMS
-  - Users authenticate via Firebase Auth
+  - All user keys in the platform's KMS
+  - Users sign in to their platform account
   - Credential service signs on user's behalf
 
 Phase 2: Hybrid (Transitional)
@@ -1262,28 +1216,28 @@ PDTF relates to the framework as follows:
 
 ### 11.1 Design Principle: No Key Export
 
-Google Cloud KMS keys **cannot be exported**. This is a feature, not a limitation. If key material can be exported, it can be stolen. The entire security model is built on keys never leaving the KMS boundary.
+Keys held in the KMS **cannot be exported** (§4.1). This is a feature, not a limitation. If key material can be exported, it can be stolen. The entire security model is built on keys never leaving the KMS boundary.
 
 **Implication:** Backup means ensuring the KMS infrastructure is resilient, not copying key material to another location.
 
-### 11.2 KMS Built-in Protections
+### 11.2 KMS Protections
 
 | Feature | How It Helps |
 |---------|-------------|
-| **Automatic versioning** | Every key has immutable version history. Accidental deletion of a version is recoverable within the destruction grace period (default: 24 hours). |
+| **Key versioning** | Every key has an immutable version history. A version scheduled for destruction is recoverable within the destruction grace period. |
 | **Destruction grace period** | Key versions scheduled for destruction can be restored within the grace period. Configured to 30 days for all PDTF keys. |
-| **IAM protection** | Keys can only be destroyed by accounts with `cloudkms.cryptoKeys.destroy` permission. This permission is granted only to a dedicated security admin role, not to application service accounts. |
-| **Organisation policy constraints** | GCP organisation policies can prevent key destruction entirely (`constraints/cloudkms.minimumDestroyScheduledDuration`). |
+| **Access-control protection** | Keys can only be destroyed by identities holding the destroy permission. That permission is granted only to a dedicated security administration role, not to application service identities. |
+| **Organisation-wide policy** | Where the service supports it, an organisation-wide policy sets a minimum destruction delay, so that no single administrator can shorten the grace period or destroy a key at once. |
 
 ### 11.3 Disaster Recovery
 
-**Scenario: Regional outage (europe-west2 unavailable)**
+**Scenario: Regional outage (primary region unavailable)**
 
 For `did:web` adapter and platform keys:
 1. Keys in the affected region are temporarily unavailable for signing.
 2. Verification continues to work (verifiers only need the public key, which is in the DID document served from separate infrastructure).
 3. New credentials cannot be signed until the region recovers.
-4. **Mitigation:** Consider multi-region key rings or a secondary KMS in `europe-west1`.
+4. **Mitigation:** Consider a standby key in a second region (§11.4).
 
 For `did:key` user keys:
 1. Same as above — signing is unavailable until region recovers.
@@ -1296,18 +1250,19 @@ See §12.4 for the key compromise response plan.
 **Scenario: Accidental key deletion**
 
 1. Key versions have a 30-day destruction grace period.
-2. Alert triggers immediately on any `ScheduleKeyVersionDestruction` operation.
-3. Recovery: `RestoreCryptoKeyVersion` within the grace period.
+2. An alert triggers immediately on any operation that schedules destruction of a key version.
+3. Recovery: restore the key version within the grace period.
 
 ### 11.4 Cross-Region Replication
 
-For production deployment, consider Cloud KMS key replication:
+For production deployment, consider holding standby keys in a second region:
 
 ```
-Primary:   europe-west2 (London)
-Secondary: europe-west1 (Belgium)
+Primary:   UK region
+Secondary: a second region
 
-Replication is NOT automatic for Cloud KMS.
+A non-exportable key cannot be copied between regions, and many
+services do not replicate keys across regions.
 Strategy: maintain a parallel set of key versions in the secondary region.
 
 For adapter/platform keys:
@@ -1317,7 +1272,7 @@ For adapter/platform keys:
   - Failover: switch assertionMethod to secondary key
 
 For user keys:
-  - Secondary KMS generation at user onboarding
+  - Secondary key generation at user onboarding
   - Higher cost (double the keys) but full DR capability
   - Alternative: accept signing downtime during regional outage
     (verification is unaffected for did:key)
@@ -1332,19 +1287,19 @@ For user keys:
 **Defence in depth:**
 
 ```
-Layer 1: GCP Project Boundaries
-  └── Adapter, platform, and user keys in separate projects
-      └── Service account can only exist in one project
+Layer 1: Administrative Boundaries
+  └── Adapter, platform, and user keys in separate boundaries
+      └── A service identity belongs to one boundary only
 
-Layer 2: IAM Roles
-  └── cloudkms.cryptoKeyVersions.useToSign — signing only
-  └── cloudkms.cryptoKeyVersions.viewPublicKey — read public key only
-  └── cloudkms.admin — key management (not granted to applications)
+Layer 2: Roles
+  └── Sign — signing only
+  └── Read public key — public key only
+  └── Key administration — not granted to applications
       └── Assigned to humans via break-glass procedure only
 
-Layer 3: Key Ring Scope
-  └── IAM bindings at key ring level (adapter-specific)
-  └── Service accounts can only sign with their own adapter's key
+Layer 3: Key Group Scope
+  └── Permissions granted at key group level (adapter-specific)
+  └── Service identities can only sign with their own adapter's key
 
 Layer 4: Application-Level Controls
   └── Credential service validates user identity before signing
@@ -1354,22 +1309,23 @@ Layer 4: Application-Level Controls
 
 ### 12.2 Audit Logging
 
-All KMS operations generate Cloud Audit Logs:
+The KMS MUST record every signing call in an audit log that names the key version and the calling identity. Administrative operations are logged as well:
 
 | Operation | Log Type | Retention |
 |-----------|----------|-----------|
-| `AsymmetricSign` | Data Access | 30 days (default), exported to BigQuery for long-term |
-| `GetPublicKey` | Data Access | 30 days |
-| `CreateCryptoKey` | Admin Activity | 400 days |
-| `DestroyCryptoKeyVersion` | Admin Activity | 400 days |
-| `UpdateCryptoKeyPrimaryVersion` | Admin Activity | 400 days |
+| Sign | Data access | Exported to long-term storage |
+| Read public key | Data access | Short-term |
+| Create key or key version | Administrative | Long-term |
+| Schedule destruction of a key version | Administrative | Long-term |
+| Change primary key version | Administrative | Long-term |
+| Change access policy on a key or key group | Administrative | Long-term |
 
 **Alerting:**
 
-- Any `DestroyCryptoKeyVersion` → immediate alert to security team
-- `AsymmetricSign` rate exceeding 10x normal → anomaly alert
-- `AsymmetricSign` from unexpected service account → immediate alert
-- Any `SetIamPolicy` on KMS resources → immediate alert
+- Any scheduled destruction of a key version → immediate alert to security team
+- Signing rate exceeding 10x normal → anomaly alert
+- Signing from an unexpected service identity → immediate alert
+- Any access-policy change on KMS resources → immediate alert
 
 ### 12.3 Separation of Concerns
 
@@ -1378,7 +1334,7 @@ All KMS operations generate Cloud Audit Logs:
                     │   Platform Key      │
                     │   (highest value)    │
                     │                     │
-                    │   Separate project   │
+                    │   Separate boundary  │
                     │   HSM-backed         │
                     │   Break-glass only   │
                     └─────────────────────┘
@@ -1389,8 +1345,8 @@ All KMS operations generate Cloud Audit Logs:
     │ Adapter Keys │ │ Adapter Keys │ │ Adapter Keys │
     │ (per-adapter)│ │ (per-adapter)│ │ (per-adapter)│
     │              │ │              │ │              │
-    │ Own key ring │ │ Own key ring │ │ Own key ring │
-    │ Own IAM      │ │ Own IAM      │ │ Own IAM      │
+    │ Own key group│ │ Own key group│ │ Own key group│
+    │ Own access   │ │ Own access   │ │ Own access   │
     └──────────────┘ └──────────────┘ └──────────────┘
               │
               │   No cross-access
@@ -1400,12 +1356,12 @@ All KMS operations generate Cloud Audit Logs:
     │  (high vol.) │
     │              │
     │  Separate    │
-    │  project     │
+    │  boundary    │
     │  SW-backed   │
     └──────────────┘
 ```
 
-**Key principle:** Compromise of one adapter's service account cannot affect any other adapter, any user key, or the platform key. Each adapter is an island.
+**Key principle:** Compromise of one adapter's service identity cannot affect any other adapter, any user key, or the platform key. Each adapter is an island.
 
 ### 12.4 Key Compromise Response Plan
 
@@ -1456,11 +1412,11 @@ All KMS operations generate Cloud Audit Logs:
 
 | Threat | Impact | Mitigation |
 |--------|--------|-----------|
-| Adapter key compromise | Forged credentials for one data source | Per-adapter key isolation, KMS HSM, IAM, revocation |
+| Adapter key compromise | Forged credentials for one data source | Per-adapter key isolation, HSM protection, per-key access control, revocation |
 | User key compromise | Forged assertions for one user | Custodial control, KMS access logging, revocation |
 | Platform key compromise | Forged Entity Statements / Trust Marks, undermined trust model | HSM, break-glass access, minimal usage, audit logging |
 | KMS region outage | Signing unavailable | Cross-region DR, verification unaffected |
-| Insider threat (platform operator employee) | Access to signing operations | IAM least-privilege, audit logs, break-glass for admin |
+| Insider threat (platform operator employee) | Access to signing operations | Least-privilege access control, audit logs, break-glass for admin |
 | Supply chain (library compromise) | Malformed signatures or key extraction | Dependency pinning, no key material in application memory |
 
 ---
@@ -1469,7 +1425,7 @@ All KMS operations generate Cloud Audit Logs:
 
 | # | Question | Context | Status |
 |---|----------|---------|--------|
-| Q1 | Should user keys use HSM protection at higher cost, or is SOFTWARE acceptable? | Currently proposed: SOFTWARE for cost. HSM would be ~$2.50/user/month. | Leaning SOFTWARE |
+| Q1 | Should user keys use HSM protection at higher cost, or is SOFTWARE acceptable? | Currently proposed: SOFTWARE for cost. HSM protection for every user key is a material cost at scale. | Leaning SOFTWARE |
 | Q2 | Which digital identity wallet providers will be supported for Phase 2? | The UK trust framework is statutory, and its holder-service rules apply from September 2026; GOV.UK Wallet's driving licence is due from 2027 (02 §15.2). No UK property-sector wallets exist yet. | Awaiting market |
 | Q3 | Should we support `did:web` for users (enabling in-place rotation) as an alternative to `did:key`? | Adopted as the default in v0.6, following the working assumption in 02 §3.2.1 (provisional, consultation Q4): hosted by the account provider, which already runs the infrastructure. `did:key` remains for self-custody. | Working assumption |
 | Q4 | What is the destruction grace period for user keys vs adapter/platform keys? | Proposed: 30 days for all. Could be longer for platform key. | 30 days proposed |
@@ -1486,7 +1442,7 @@ All KMS operations generate Cloud Audit Logs:
 
 | Library | Purpose | Version |
 |---------|---------|---------|
-| `@google-cloud/kms` | Cloud KMS client for signing operations | ^4.x |
+| Client library of the chosen KMS | Signing operations | — |
 | `@noble/curves` | Ed25519 signature verification (no KMS needed) | ^1.x |
 | `@noble/hashes` | SHA-256 hashing | ^1.x |
 | `json-canonicalize` | JCS canonicalization (RFC 8785) | ^2.x |
@@ -1505,13 +1461,12 @@ All KMS operations generate Cloud Audit Logs:
 ### 14.3 KMS Configuration Checklist
 
 ```
-□ Create GCP projects: pdtf-adapters-prod, pdtf-platform-prod, pdtf-users-prod
-□ Enable Cloud KMS API in all projects
-□ Create key rings per §4.2
-□ Create Ed25519 keys with appropriate protection levels
-□ Configure IAM bindings per §4.5
+□ Create separate administrative boundaries for adapter, platform and user keys
+□ Create key groups per §4.2, in the UK region
+□ Create non-exportable Ed25519 keys with protection levels per §4.6
+□ Grant sign and read-public-key permissions per §4.5
 □ Set destruction grace period to 30 days
-□ Configure audit log export to BigQuery
+□ Export signing audit logs to long-term storage
 □ Set up alerting per §12.2
 □ Export public keys and generate DID documents
 □ Publish DID documents at .well-known/did.json endpoints
@@ -1533,38 +1488,30 @@ All KMS operations generate Cloud Audit Logs:
 - Key rotation: sign with v1, rotate to v2, verify v1 signature still works
 - `did:key` self-resolution and verification
 
-**End-to-end tests (with real KMS, staging project):**
+**End-to-end tests (with real KMS, staging environment):**
 - Full signing flow: construct VC → canonicalize → hash → KMS sign → attach proof
 - Full verification flow: resolve DID → extract key → verify signature
 - Key rotation flow: create new version → update DID doc → verify old + new
-- Cross-adapter isolation: adapter A's service account cannot sign with adapter B's key
+- Cross-adapter isolation: adapter A's service identity cannot sign with adapter B's key
 
 ### 14.5 Performance Expectations
 
 | Operation | Expected Latency | Notes |
 |-----------|-----------------|-------|
-| KMS asymmetricSign (HSM) | 50–100ms | Network + HSM operation |
-| KMS asymmetricSign (SW) | 20–50ms | Network + software sign |
-| KMS getPublicKey | 20–50ms | Cached after first call |
+| KMS sign (HSM) | 50–100ms | Network + HSM operation |
+| KMS sign (SW) | 20–50ms | Network + software sign |
+| KMS read public key | 20–50ms | Cached after first call |
 | JCS canonicalization | <1ms | In-memory, deterministic |
 | SHA-256 hash | <1ms | In-memory |
 | Ed25519 verify (local) | <1ms | No KMS needed |
 | did:key resolution | <1ms | Computed from identifier |
 | did:web resolution | 50–200ms | HTTP GET + cache |
 
-**Batch signing:** When issuing multiple credentials (e.g., bulk adapter refresh), signing operations should be parallelised. KMS supports concurrent requests — the limit is the project's signing quota (default: 1,500 requests/min, can be increased).
+**Batch signing:** When issuing multiple credentials (e.g., bulk adapter refresh), signing operations should be parallelised. Managed KMSs accept concurrent requests; the limit is the service's signing quota, which is deployment-specific.
 
 ### 14.6 Cost Estimates
 
-| Item | Count | Monthly Cost |
-|------|-------|-------------|
-| HSM adapter keys | 5 | ~$12.50 |
-| HSM platform key | 1 | ~$2.50 |
-| SW user keys | 1,000 | ~$60 |
-| Signing operations (10K/month) | 10,000 | ~$3 |
-| **Total** | | **~$78/month** |
-
-At scale (10,000 users): ~$600/month for user keys + operations. Still modest compared to the infrastructure it protects.
+Costs depend on the service chosen and are deployment-specific; they are left to implementers. The drivers are the number of HSM-protected keys, the number of software-protected user keys (one per user), and the volume of signing operations. User keys dominate at scale, and the wallet migration (§10) removes them.
 
 ---
 
@@ -1572,7 +1519,6 @@ At scale (10,000 users): ~$600/month for user keys + operations. Still modest co
 
 | Term | Definition |
 |------|-----------|
-| **Cloud KMS** | Google Cloud Key Management Service — managed key storage and signing |
 | **Cryptosuite** | A defined combination of canonicalization, hash, and signature algorithms |
 | **DataIntegrityProof** | W3C proof type for Data Integrity signed credentials |
 | **DID** | Decentralised Identifier — a URI that resolves to a DID document |
@@ -1581,7 +1527,7 @@ At scale (10,000 users): ~$600/month for user keys + operations. Still modest co
 | **Ed25519** | Edwards-curve Digital Signature Algorithm over Curve25519 |
 | **HSM** | Hardware Security Module — tamper-resistant hardware for key storage |
 | **JCS** | JSON Canonicalization Scheme (RFC 8785) — deterministic JSON serialization |
-| **KMS** | Key Management Service (see Cloud KMS) |
+| **KMS** | Key management service — a managed service that generates and holds keys, does not export them, and performs signing inside its own boundary |
 | **Multibase** | Self-describing base encoding (prefix identifies the encoding) |
 | **Multicodec** | Self-describing codec identifier (prefix identifies the key type) |
 | **Trust Anchor** | Root entity of the OpenID Federation — signs Entity Statements and Trust Marks that map issuer DIDs to entity:path trust permissions |
@@ -1599,7 +1545,6 @@ At scale (10,000 users): ~$600/month for user keys + operations. Still modest co
 | Bitstring Status List v1.0 | https://www.w3.org/TR/vc-bitstring-status-list/ |
 | Multibase Data Format | https://www.w3.org/TR/multibase/ |
 | Multicodec Table | https://github.com/multiformats/multicodec |
-| Google Cloud KMS Documentation | https://cloud.google.com/kms/docs |
 | UK Digital Identity Trust Framework | https://www.gov.uk/government/publications/uk-digital-identity-and-attributes-trust-framework |
 
 ---

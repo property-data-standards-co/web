@@ -88,7 +88,7 @@ Every credential carries a revocation entry. Relationship credentials (SellerCap
 
 ## 2. Understand the status list shape
 
-A PDTF status list credential is itself a VC, always signed by the issuer. Never publish or accept an unsigned status list. The important part is the subject:
+A PDTF status list credential is itself a VC, signed by the issuer, or, for a DID an account provider hosts, by that provider under its own DID as the DID's `controller` ([14 §4](/specs/14-credential-revocation/)). Never publish or accept an unsigned status list, or one signed by any other DID. The important part is the subject:
 
 ```json
 {
