@@ -4,11 +4,13 @@ description: "PDTF 2.0 specification document."
 ---
 
 
-**Version:** 0.10 (Draft)
+**Version:** 0.11 (Draft)
 **Date:** 9 December 2026
 **Author:** Ed Molyneux
 **Status:** Draft
 **Parent:** [00 — Architecture Overview](/specs/00-architecture-overview/)
+
+**Changes in v0.11:** §2.2, §4.3 and §6.5 use the ecosystem roles of [00 §6.6](/specs/00-architecture-overview/): a transaction DID is hosted by its orchestrator, and the systems answering subject queries are repositories, identified by the proposed `repository` Trust Mark.
 
 **Changes in v0.10:** New §6.5 states the working assumption for subject discovery: a federated query each hub answers for itself, through a `PdtfSubjectQuery` service, with disclosure of existence and custody between sales still open (provisional, consultation Q-SUBJECT-DISCOVERY). §6.4 lists `PdtfSubjectQuery` and `PdtfChangeNotification`.
 
@@ -197,7 +199,7 @@ Hosting a DID document at a domain constitutes proof of domain control. This has
 
 - **Organisations (did:web):** A conveyancer firm at `did:web:smithandjones.co.uk` has proven they control the `smithandjones.co.uk` domain. Combined with a `regulated-conveyancer` Trust Mark (which cross-references SRA number and Companies House number), this provides a strong identity binding.
 - **Persons and Organisations hosted by an account provider:** The DID sits under the provider's domain, and its document names the provider's own DID as `controller`. The provider verified the person's or organisation's identity before creating it. Verifiers confirm that the DID falls under a prefix the provider's `account-provider` Trust Mark declares in `delegation.hosted_dids` ([04 §5.4](/specs/04-openid-federation/)). The path segment after `people:` or `orgs:` is opaque and carries no personal data ([02 §3.2.1](/specs/02-vc-data-model/)).
-- **Transactions:** A transaction DID like `did:web:platform.example.com:transactions:abc123` is inherently scoped to the platform hosting it. The platform's Entity Statement in the federation establishes its authority to host transactions.
+- **Transactions:** A transaction DID like `did:web:platform.example.com:transactions:abc123` is inherently scoped to the orchestrator hosting it ([00 §6.6](/specs/00-architecture-overview/)). The orchestrator's `orchestrator` Trust Mark (proposed, [04 §5](/specs/04-openid-federation/)) establishes its authority to host transactions.
 - **Adapters:** An adapter at `did:web:adapters.propdata.org.uk:hmlr` is controlled by whoever operates the `adapters.propdata.org.uk` domain. A `pdtf-verified-issuer` Trust Mark binds this to an authorised adapter operator.
 
 > **Security note:** `did:web` security depends entirely on DNS and TLS. See [Section 9: Security Considerations](#9-security-considerations) for threat analysis and mitigations.
@@ -511,7 +513,7 @@ For firms that want direct control of their identity, hosted at the firm's domai
 
 ### 4.3 Transaction DID Document (did:web)
 
-Hosted by the platform at the transaction's path. For `did:web:platform.example.com:transactions:abc123`, served from `https://platform.example.com/transactions/abc123/did.json`:
+Hosted by the transaction's orchestrator ([00 §6.6](/specs/00-architecture-overview/)) at the transaction's path. For `did:web:platform.example.com:transactions:abc123`, served from `https://platform.example.com/transactions/abc123/did.json`:
 
 ```json
 {
@@ -558,7 +560,7 @@ Hosted by the platform at the transaction's path. For `did:web:platform.example.
 
 **Key points:**
 
-- The `controller` field indicates `did:web:platform.example.com` controls this transaction DID. This establishes the platform's authority over the transaction.
+- The `controller` field indicates `did:web:platform.example.com` controls this transaction DID. This establishes the orchestrator's authority over the transaction.
 - `#pdtf-api` is the primary API endpoint for credential exchange and state retrieval.
 - `#mcp` provides the MCP (Model Context Protocol) endpoint for AI agent interaction.
 - `alsoKnownAs` links to the property UPRN for cross-referencing. Multiple URNs may be listed when a transaction involves multiple properties.
@@ -801,7 +803,7 @@ Used by Trusted Adapters to advertise their credential issuance capability.
 | `PdtfOrganisationEndpoint` | Organisations | PDTF credential exchange endpoint for the firm |
 | `PdtfDocumentEndpoint` | Transactions | Source-document retrieval for `pdtf://` URLs ([02 §6.6.2](/specs/02-vc-data-model/)) |
 | `PdtfChangeNotification` | Issuers | Subscriptions to changes in an issuer's credentials ([14 §16.6](/specs/14-credential-revocation/), proposed) |
-| `PdtfSubjectQuery` | Hubs | Subject discovery: which holdings a hub has about a property or title (§6.5) |
+| `PdtfSubjectQuery` | Repositories | Subject discovery: which holdings a repository has about a property or title (§6.5) |
 
 ### 6.5 Subject Discovery
 
@@ -811,18 +813,18 @@ This section is the single statement of how a party finds who holds facts about 
 
 **The problem.** A party newly instructed on a sale may know only a UPRN or a title number. Nothing else in the framework tells it which systems hold credentials about that subject, so today it depends on being told, out of band, where to look.
 
-**Working assumption: a federated query.** Each hub answers for itself, and there is no central index of subjects. A *hub* is an entity that holds credentials about subjects on behalf of others: an account provider, or any other entity whose Trust Mark declares that it does ([04 §5](/specs/04-openid-federation/)).
+**Working assumption: a federated query.** Each repository answers for itself, and there is no central index of subjects. A *repository* is an entity that holds credentials about subjects on behalf of others and holds the `repository` Trust Mark (proposed, [04 §5](/specs/04-openid-federation/)). An account provider or an orchestrator is often also a repository ([00 §6.6](/specs/00-architecture-overview/)).
 
-1. **Which hubs to ask.** Hubs are enumerable as subordinates of the Trust Anchor that hold the relevant Trust Marks ([04 §3](/specs/04-openid-federation/)). A querier asks each of them. No party sees every query, and no party sits in the data path.
-2. **Service.** A hub advertises a `PdtfSubjectQuery` service in the DID document of its federation entity.
+1. **Which repositories to ask.** Repositories are enumerable as subordinates of the Trust Anchor that hold the relevant Trust Marks ([04 §3](/specs/04-openid-federation/)). A querier asks each of them. No party sees every query, and no party sits in the data path.
+2. **Service.** A repository advertises a `PdtfSubjectQuery` service in the DID document of its federation entity.
 3. **Request.** One subject identifier: `urn:pdtf:uprn:…`, `urn:pdtf:titleNumber:…` or `urn:pdtf:unregisteredTitle:…` ([00 §5.2](/specs/00-architecture-overview/)). The requester proves control of its DID, as in [02 §7.7](/specs/02-vc-data-model/).
 4. **Response.** For each holding about the subject that the requester may learn of: the Transaction DID or the endpoint at which the holding is served, and any credential about the subject whose `confidentiality` is `public`. Restricted credentials are never returned. They are fetched through the normal access route ([00 §5.4](/specs/00-architecture-overview/), [02 §7.5](/specs/02-vc-data-model/)).
-5. **Obligation.** A hub that holds a Trust Mark declaring it a hub MUST answer subject queries, including with an empty answer. This is testable at Level 2 ([15](/specs/15-conformance-testing/)), and it is what makes a federated query complete.
-6. **Record.** A hub SHOULD record each query and what it disclosed, so that the subject of the data can learn who has asked about it.
+5. **Obligation.** A repository that holds a Trust Mark declaring it a repository MUST answer subject queries, including with an empty answer. This is testable at Level 2 ([15](/specs/15-conformance-testing/)), and it is what makes a federated query complete.
+6. **Record.** A repository SHOULD record each query and what it disclosed, so that the subject of the data can learn who has asked about it.
 
 **Still open, as part of the consultation question:**
 
-- **Disclosure of existence.** That a property is in a transaction is itself information about the seller, before marketing and sometimes after. Whether a hub may confirm a holding to a requester with no relationship to the subject, and on what evidence of instruction, is not settled. Until it is, a hub discloses a holding only to a requester entitled to read at least one credential in it under [02 §7.5](/specs/02-vc-data-model/), and otherwise returns only `public` credentials.
+- **Disclosure of existence.** That a property is in a transaction is itself information about the seller, before marketing and sometimes after. Whether a repository may confirm a holding to a requester with no relationship to the subject, and on what evidence of instruction, is not settled. Until it is, a repository discloses a holding only to a requester entitled to read at least one credential in it under [02 §7.5](/specs/02-vc-data-model/), and otherwise returns only `public` credentials.
 - **Between sales.** If nobody holds Property and Title credentials between sales, there is nothing to discover. Who holds them is not decided here.
 - **Identifiers.** A property with no UPRN, or land not yet registered, is found only by whatever identifier was minted for it ([01 §9.1](/specs/01-entity-graph/), items 5 and 7).
 

@@ -4,11 +4,13 @@ description: "PDTF 2.0 specification document."
 ---
 
 
-**Version:** 0.9 (Draft)
-**Date:** 9 December 2026
+**Version:** 0.10 (Draft)
+**Date:** 10 December 2026
 **Author:** Ed Molyneux
 **Status:** Draft
 **Parent:** [00 — Architecture Overview](/specs/00-architecture-overview/)
+
+**Changes in v0.10:** §1, §5, §7.5, §7.6 and open question Q2 name the ecosystem role of [00 §6.6](/specs/00-architecture-overview/) (orchestrator, account provider or the Phase 1 operator) in place of "the platform".
 
 **Changes in v0.9:** New §16 (proposed) states once how change is handled: `replaces` with a reason on a replacement credential, a capture date for every credential, currency classes per schema path, acceptance windows as published policy, three refresh triggers, and change notification as a complement to the status list. §14 Q3 is answered by it.
 
@@ -53,7 +55,7 @@ description: "PDTF 2.0 specification document."
 
 Verifiable Credentials in PDTF 2.0 assert facts about properties, titles, and the roles and relationships of the parties at a specific point in time. Those facts change. Properties are sold. Mandates are withdrawn. EPCs are superseded. Accounts are disabled. Without a mechanism to signal that a previously-issued credential is no longer valid, verifiers would continue to trust stale assertions — with real consequences for conveyancing transactions.
 
-Credential revocation is the mechanism by which an issuer declares that a credential it previously issued MUST no longer be accepted by verifiers. It is a foundational infrastructure concern: every credential in the PDTF 2.0 ecosystem — whether issued by a PDTF adapter, a primary-source authority, or the platform itself — MUST support revocation from the moment of issuance.
+Credential revocation is the mechanism by which an issuer declares that a credential it previously issued MUST no longer be accepted by verifiers. It is a foundational infrastructure concern: every credential in the PDTF 2.0 ecosystem — whether issued by a PDTF adapter, a primary-source authority, an account provider or an orchestrator ([00 §6.6](/specs/00-architecture-overview/)) — MUST support revocation from the moment of issuance.
 
 ### Why Revocation Is Critical in Property Transactions
 
@@ -389,7 +391,7 @@ The gzip compression is highly effective for sparse bitstrings (few revocations)
 
 Each credential issuer is responsible for hosting the status lists for the credentials it issues. In the PDTF 2.0 trust evolution model, this means:
 
-- **Phase 1 (platform proxies):** The platform hosts status lists for all adapter-issued credentials at `adapters.propdata.org.uk`
+- **Phase 1 (one operator's proxies):** The Phase 1 operator ([00 §6.5](/specs/00-architecture-overview/)) hosts status lists for all adapter-issued credentials at `adapters.propdata.org.uk`
 - **Phase 2 (Separate adapters):** Each adapter host manages its own status lists at its own domain
 - **Phase 3 (Primary sources):** Authoritative issuers host their own status lists
 
@@ -739,7 +741,7 @@ TransactionRole credentials embody a party's role where no more specific relatio
 
 **Trigger:** Party withdraws, offer rejected or withdrawn, gift cancelled, transaction completed
 
-**Initiator:** The party, the instructing party, or the Platform (completion)
+**Initiator:** The party, the instructing party, or the orchestrator (completion)
 
 **Flow:**
 
@@ -771,7 +773,7 @@ PropertyTitleLink credentials relate a UPRN to a title, outside any transaction 
 |---|---|---|---|
 | HMLR's UPRN-to-title data no longer relates the UPRN to the title | HMLR (or its adapter) | Revoke | `source_data_changed` |
 | A missing link is reported and HMLR's data is corrected | HMLR (or its adapter) | Issue a new link; nothing to revoke | — |
-| First registration: HMLR has issued a link from the same UPRN to the new title number, and the Title for that number lists the unregistered URN in `alsoKnownAs` | Seller's conveyancer (in Phase 1, the platform hosting its status list) | Revoke the epitome link | `superseded_by_registration` |
+| First registration: HMLR has issued a link from the same UPRN to the new title number, and the Title for that number lists the unregistered URN in `alsoKnownAs` | Seller's conveyancer (in Phase 1, the account provider hosting its status list) | Revoke the epitome link | `superseded_by_registration` |
 | The epitome is found defective | Seller's conveyancer | Revoke | `epitome_withdrawn` |
 
 **Supersession does not depend on revocation.** Consistent with §14 Q2, HMLR does not revoke a credential it did not issue. A verifier instead applies the rule in [01 §4.2.2](/specs/01-entity-graph/): an epitome link to `urn:pdtf:unregisteredTitle:X` is superseded once a valid Title for `urn:pdtf:titleNumber:N` lists *X* in `alsoKnownAs` and a valid HMLR link relates the same UPRN to *N*. The conveyancer's revocation then removes a credential that verifiers already disregard. If the conveyancer never revokes it, perhaps because its retainer ended at completion, nothing breaks.
@@ -1194,9 +1196,9 @@ Should all credential types support suspension, or only specific types (ownershi
 
 ### Q2: Cross-Issuer Revocation
 
-In Phase 3 (primary source issuers), how does the platform trigger revocation of a credential it did not issue? For example, when a transaction completes, the platform needs to revoke ownership credentials that may have been issued by a Land Registry adapter.
+In Phase 3 (primary source issuers), how does an orchestrator trigger revocation of a credential it did not issue? For example, when a transaction completes, the orchestrator needs to revoke ownership credentials that may have been issued by a Land Registry adapter.
 
-**Proposed approach:** The platform sends a revocation request to the issuer via a defined API. The issuer performs the actual revocation. This maintains the principle that only the issuer can modify its status lists.
+**Proposed approach:** The orchestrator sends a revocation request to the issuer via a defined API. The issuer performs the actual revocation. This maintains the principle that only the issuer can modify its status lists.
 
 ### Q3: Revocation Notification
 

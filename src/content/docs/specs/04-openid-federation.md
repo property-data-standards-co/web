@@ -4,11 +4,13 @@ description: "PDTF 2.0 specification document."
 ---
 
 
-**Version:** 0.8 (Draft)
+**Version:** 0.9 (Draft)
 **Date:** 9 December 2026
 **Author:** Ed Molyneux
 **Status:** Draft
 **Parent:** [00 — Architecture Overview](/specs/00-architecture-overview/)
+
+**Changes in v0.9:** §5 adds two proposed Trust Marks, `orchestrator` and `repository`, for the ecosystem roles of [00 §6.6](/specs/00-architecture-overview/).
 
 **Changes in v0.8:** New §10.5 (proposed) states what admission must publish and record: criteria in each Trust Mark's policy, a record of every decision with reasons, published counts, and review by someone other than the decision-maker. §10.2 defers to it. §12.4 no longer describes a person's DID as `did:key`.
 
@@ -256,6 +258,10 @@ PDTF defines the following trust marks:
 | `https://propdata.org.uk/trust-marks/pdtf-verified-issuer` | Authorised to issue PDTF VCs for specific entity:path combinations | Adapters, root issuers |
 | `https://propdata.org.uk/trust-marks/account-provider` | Authorised to issue user/organisation DIDs on behalf of people | Platforms that manage accounts for people and firms, wallet providers |
 | `https://propdata.org.uk/trust-marks/regulated-conveyancer` | SRA/CLC regulated conveyancing firm | Conveyancer organisations |
+| `https://propdata.org.uk/trust-marks/orchestrator` | *Proposed.* Authorised to host Transaction DIDs and to issue Transaction and TransactionRole credentials ([00 §6.6](/specs/00-architecture-overview/)) | Conveyancing and agency platforms, transaction management services |
+| `https://propdata.org.uk/trust-marks/repository` | *Proposed.* Holds credentials about subjects for others, and answers subject queries ([03 §6.5](/specs/03-did-methods/)) | Account providers, orchestrators, custodians of the enduring record |
+
+The last two rows follow the ecosystem roles of [00 §6.6](/specs/00-architecture-overview/). A role needs a Trust Mark only where it issues for others or hosts for others; a relying party or a holder needs none.
 
 ### 5.1 `pdtf-verified-issuer` Structure
 

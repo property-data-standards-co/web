@@ -4,11 +4,13 @@ description: "PDTF 2.0 specification document."
 ---
 
 
-**Version:** 0.7 (Draft)
+**Version:** 0.8 (Draft)
 **Date:** 9 December 2026
 **Author:** Ed Molyneux
 **Status:** Draft proposal. Nothing in it is published or implemented
 **Parent:** [00 — Architecture Overview](/specs/00-architecture-overview/)
+
+**Changes in v0.8:** §9 names the orchestrator as a kind of issuer, and the §8.5 flows name the repository as the system that holds, serves and answers discovery ([00 §6.6](/specs/00-architecture-overview/)).
 
 **Changes in v0.7:** New §8.5 (proposed) lists each flow of personal data, with its parties and a place to state its controller and lawful basis, which it leaves to be stated.
 
@@ -404,18 +406,18 @@ A data subject can only exercise rights against a controller they can identify. 
 | Flow | From → to | Personal data typically present | Defined in | Controller | Lawful basis |
 |---|---|---|---|---|---|
 | Capture | Source → issuer | Owners' and occupiers' names in registers; identity check results | [02 §6](/specs/02-vc-data-model/) | To be stated | To be stated |
-| Issue | Issuer → holder or hub | As captured, now signed | [02 §3](/specs/02-vc-data-model/) | To be stated | To be stated |
+| Issue | Issuer → holder or repository | As captured, now signed | [02 §3](/specs/02-vc-data-model/) | To be stated | To be stated |
 | Assertion | Person → their account provider, which holds the key | The person's own statements | [02 §3.2.1](/specs/02-vc-data-model/) | To be stated | To be stated |
 | Identity binding | Account provider → parties to the Transaction | The fact and method of an identity check | [02 §3.9](/specs/02-vc-data-model/) | To be stated | To be stated |
-| Hold | Hub, on behalf of the parties | Every credential it holds | [00 §5](/specs/00-architecture-overview/) | To be stated | To be stated |
-| Serve | Hub → relying party, under `termsOfUse` | Whatever the requester may read | [02 §7.5](/specs/02-vc-data-model/) | To be stated | To be stated |
+| Hold | Repository, on behalf of the parties | Every credential it holds | [00 §5](/specs/00-architecture-overview/) | To be stated | To be stated |
+| Serve | Repository → relying party, under `termsOfUse` | Whatever the requester may read | [02 §7.5](/specs/02-vc-data-model/) | To be stated | To be stated |
 | Compose | Composer, for one requester | As served | [07 §4.5](/specs/07-state-assembly/) | To be stated | To be stated |
 | Pass on | Relying party → another party | As served, under each path's policy | [07 §4.5](/specs/07-state-assembly/) | To be stated | To be stated |
 | Reliance | Provider of a check → relying party | The check's subject and result | [02 §7.8](/specs/02-vc-data-model/) | To be stated | To be stated |
 | Notification | Issuer → subscribers | Credential identifiers only; no claims | [14 §16.6](/specs/14-credential-revocation/) | To be stated | To be stated |
-| Discovery | Hub → querier | That a holding exists, and `public` credentials | [03 §6.5](/specs/03-did-methods/) | To be stated | To be stated |
+| Discovery | Repository → querier | That a holding exists, and `public` credentials | [03 §6.5](/specs/03-did-methods/) | To be stated | To be stated |
 
-When the model is decided, each row names its controller, or its joint controllers, and its lawful basis, and the decision is recorded against the row. A flow the specification adds later gets a row before it is used. Three mechanisms already help a data subject see where their data has gone: `recipients` names who a credential is for ([02 §7.7](/specs/02-vc-data-model/)), a hub records subject queries ([03 §6.5](/specs/03-did-methods/)), and an issuer knows its subscribers ([14 §16.6](/specs/14-credential-revocation/)). None of them is a record of disclosures, which remains open.
+When the model is decided, each row names its controller, or its joint controllers, and its lawful basis, and the decision is recorded against the row. A flow the specification adds later gets a row before it is used. Three mechanisms already help a data subject see where their data has gone: `recipients` names who a credential is for ([02 §7.7](/specs/02-vc-data-model/)), a repository records subject queries ([03 §6.5](/specs/03-did-methods/)), and an issuer knows its subscribers ([14 §16.6](/specs/14-credential-revocation/)). None of them is a record of disclosures, which remains open.
 
 ## 9. Issuing Authority
 
@@ -438,7 +440,7 @@ Who may assert what is stated in two places today, in two forms.
 | IdentityBinding | [02 §3.9](/specs/02-vc-data-model/) |
 | PropertyTitleLink | [01 §3.2](/specs/01-entity-graph/): one issuer per fact, decided by registration status |
 
-**Proposed:** each of these rules is published as a statement of the same form as a Trust Mark authorisation, so that a verifier answers "may this issuer assert this?" in one way for every credential type. A rule has four parts: the credential type; the kind of issuer (an account provider, the platform hosting the Transaction, the registry, the party itself); on whose behalf it issues, if not its own; and the condition, such as a title's registration status.
+**Proposed:** each of these rules is published as a statement of the same form as a Trust Mark authorisation, so that a verifier answers "may this issuer assert this?" in one way for every credential type. A rule has four parts: the credential type; the kind of issuer (an account provider, the Transaction's orchestrator, the registry, the party itself; [00 §6.6](/specs/00-architecture-overview/)); on whose behalf it issues, if not its own; and the condition, such as a title's registration status.
 
 Whether authorisation should attach to terms as well as to paths, for credentials built to other schemas, is already open ([04 §13 Q6](/specs/04-openid-federation/)). A core model in which paths and terms are both named makes that question easier to state, and does not answer it.
 

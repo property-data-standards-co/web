@@ -407,18 +407,18 @@ A party newly instructed on a sale may know only a UPRN or a title number. Nothi
 
 **The Options:**
 - **Option A (Central Index):** One register maps each UPRN and title number to the systems holding data about it. Simple to query and complete by construction, but one body sees every query and every holding, and sits in the path of every discovery.
-- **Option B (Federated Query):** Each hub answers for itself. A querier asks every hub that holds the relevant trust mark, which the federation already lists, and each returns the holdings the querier may learn of and any `public` credentials. Answering is a conformance obligation on every hub, which is what makes the query complete. No body sees every query.
+- **Option B (Federated Query):** Each repository (a system that holds credentials about properties and titles on behalf of others) answers for itself. A querier asks every repository that holds the relevant trust mark, which the federation already lists, and each returns the holdings the querier may learn of and any `public` credentials. Answering is a conformance obligation on every repository, which is what makes the query complete. No body sees every query.
 - **Option C (No Discovery):** Parties continue to be told where the data is, by the seller, the agent or the other side's conveyancer. Nothing new to build or govern, but reuse then depends on prior arrangement.
 
 **Our Recommendation (Option B):**
-It removes the dependence on being told without creating a body that sees every query or holding. Its weakness is disclosure: until it is settled who may learn that a property is in a transaction, a hub confirms a holding only to a requester already entitled to read something in it, which limits what a newly instructed party can find.
+It removes the dependence on being told without creating a body that sees every query or holding. Its weakness is disclosure: until it is settled who may learn that a property is in a transaction, a repository confirms a holding only to a requester already entitled to read something in it, which limits what a newly instructed party can find.
 
-**Working assumption in the spec:** [Sub-spec 03 §6.5](/specs/03-did-methods/#65-subject-discovery).
+**Working assumption in the spec:** [Sub-spec 03 §6.5](/specs/03-did-methods/#65-subject-discovery). [Sub-spec 18](/specs/18-architecture-alternatives/) compares these options with a single shared repository, under which discovery becomes a query with one respondent.
 
 **Consultation Questions:**
-> *Is a federated query, answered by each hub for itself, the right model for finding who holds data about a property or title?*
+> *Is a federated query, answered by each repository for itself, the right model for finding who holds data about a property or title?*
 
-> *To whom, and on what evidence of instruction, may a hub confirm that it holds a transaction for a property before the property is marketed?*
+> *To whom, and on what evidence of instruction, may a repository confirm that it holds a transaction for a property before the property is marketed?*
 
 ---
 
