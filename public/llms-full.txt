@@ -48,9 +48,13 @@
 
 # 00 Architecture Overview
 
-**Version:** 0.12 (Draft)
-**Date:** 9 December 2026
+**Version:** 0.14 (Draft)
+**Date:** 10 December 2026
 **Author:** Ed Molyneux
+
+**Changes in v0.14:** §13 lists sub-spec 18, architecture alternatives.
+
+**Changes in v0.13:** New §6.6 Ecosystem Roles (proposed): the roles an organisation can hold (Trust Anchor, Trust Mark issuer, data provider, account provider, orchestrator, repository, relying party, holder), what each issues and hosts, how it is recognised, the orchestrator's admission duty, which combinations change what a verifier can rely on, and how a service that covers several roles is recognised role by role. §3, §5.3, §6.5, §7, §9, §11 and §12 use the same names in place of "the platform".
 
 **Changes in v0.12:** §13 lists sub-spec 17, the decision trace.
 
@@ -216,7 +220,7 @@ Transaction (did:web:platform.example.com:transactions:*)
 ```
 
 **Participation decomposed:** The old "Participation" entity is replaced by five precise relationship credentials, each referencing the Transaction. (The sixth relationship credential, PropertyTitleLink, references no Transaction; see above.)
-- **SellerCapacity** — the capacity in which a party sells, linking a Person or Organisation DID to the Transaction (and optionally to a Title). The owner starts by asserting it; the platform then verifies against Title.registerExtract.proprietorship (claim-vs-evidence separation). This is what establishes the right to sell.
+- **SellerCapacity** — the capacity in which a party sells, linking a Person or Organisation DID to the Transaction (and optionally to a Title). The owner starts by asserting it; the account provider ([§6.6](#66-ecosystem-roles)) then verifies against Title.registerExtract.proprietorship (claim-vs-evidence separation). This is what establishes the right to sell.
 - **Offer** — a buyer's offer. Always identifies exactly one buyer; joint purchasers each hold one with the same `offerId`.
 - **Gift** — a giftor's contribution towards an offer. Carries the giftor's `offerId` so that `Offer ⇒ Buyer` stays exact.
 - **Representation** — one party instructed by another. The retainer is with the client, so a conveyancer is instructed by a person, not by an offer; a prospective buyer with no offer yet can still be represented. The credential model supports both Person and Organisation on either side.
@@ -481,7 +485,7 @@ Transaction DID (did:web:platform.example.com:transactions:abc123)
   → Credential issuer metadata (for adapters providing data to this transaction)
 ```
 
-Finding a transaction, or the holders of facts about a property or title, from the subject's identifier alone is subject discovery. Its working assumption, a query that each hub answers for itself, is stated in [03 §6.5](./03-did-methods.md) (provisional, consultation Q-SUBJECT-DISCOVERY).
+Finding a transaction, or the holders of facts about a property or title, from the subject's identifier alone is subject discovery. Its working assumption, a query that each repository answers for itself, is stated in [03 §6.5](./03-did-methods.md) (provisional, consultation Q-SUBJECT-DISCOVERY).
 
 ### 5.4 Access Control
 
@@ -657,16 +661,16 @@ EBSI's Root-TAO/TAO hierarchy is conceptually elegant — trust chains are VCs a
 
 ### 6.5 Three-Phase Evolution
 
-**Phase 1 (now): The Platform as Federation Trust Anchor**
-- The platform operator runs the interim Trust Anchor at `https://propdata.org.uk` ([04 §3](./04-openid-federation.md); who operates it is held open by consultation [Q-TRUST-ANCHOR](/consultation/#q-trust-anchor))
+**Phase 1 (now): One Operator Holding Every Role**
+- A single operator holds every ecosystem role of [§6.6](#66-ecosystem-roles) and runs the interim Trust Anchor at `https://propdata.org.uk` ([04 §3](./04-openid-federation.md); who operates it is held open by consultation [Q-TRUST-ANCHOR](/consultation/#q-trust-anchor))
 - Existing collectors become OID4VCI credential issuers (adapters) as leaf entities
 - Each adapter holds trust marks issued by the trust anchor
 - Federation metadata is served from the Trust Anchor's `.well-known/openid-federation` and federation endpoints
-- The reference platform is the sole account provider for user DIDs
+- That operator is the sole account provider for user DIDs
 - "Map-and-wrap": call existing APIs (HMLR OC1, EPC API, EA flood), issue as signed VCs via OID4VCI
 
 **Phase 2 (medium-term): Federated Governance**
-- Property sector governance body operates the trust anchor (or becomes a higher-level trust anchor above the platform operator)
+- Property sector governance body operates the trust anchor (or becomes a higher-level trust anchor above the Phase 1 operator)
 - Multiple organisations can run adapters (search providers, data aggregators, account providers) — each with their own entity configuration and trust marks
 - Adapters hosted independently (`adapters.propdata.org.uk`) with their own federation metadata
 - SRA/CLC issue `regulated-conveyancer` trust marks directly
@@ -679,6 +683,60 @@ EBSI's Root-TAO/TAO hierarchy is conceptually elegant — trust chains are VCs a
 - Primary source credentials carry higher trust weight than proxy credentials
 - Verifiers can resolve trust chains to government sources without intermediaries
 
+### 6.6 Ecosystem Roles
+
+:::note[Proposed: the roles an organisation can hold in the framework]
+This section is the single statement of the framework's ecosystem roles: what each role does, what it issues and hosts, how a verifier recognises it, and which roles one organisation can hold together. Other sub-specs use these names. It describes roles, not operators: who holds each role, and how many organisations hold it, is not decided here. The trust marks it relies on are part of the catalogue held open by consultation [Q-TRUST-MARKS](/consultation/#q-trust-marks), and who operates the Trust Anchor is held open by [Q-TRUST-ANCHOR](/consultation/#q-trust-anchor).
+:::
+
+The framework has two sets of roles. **Transaction roles** (Seller, Buyer, Conveyancer, Lender and the rest) are what a party is *in a sale*, and live on relationship credentials ([16 §6.2](./16-framework-ontology.md)). **Ecosystem roles**, below, are what an organisation *does for the framework*: issue data, hold accounts, run transactions, hold credentials for others, accredit, or rely. A product or service is not a role: one service often covers several (§6.6.3). A conveyancing firm is a Conveyancer in a sale and may also be an orchestrator, an account provider and a relying party in the ecosystem.
+
+**Roles are held by federation entities, not by organisations.** Each role an organisation holds is held by a federation entity with its own Entity Configuration, Trust Marks and keys ([04 §4](./04-openid-federation.md)). One organisation can run several entities. Because each role is a separate entity, a role can be accredited, suspended, withdrawn or handed to another organisation without disturbing the others, and a verifier can see which roles one organisation holds.
+
+#### 6.6.1 The Roles
+
+| Role | What it does | Issues | Hosts | Recognised by |
+|---|---|---|---|---|
+| **Trust Anchor** | Publishes the federation's root statements and the rules for admission. Holds no data and serves no credentials | Entity Statements for its subordinates | Federation endpoints, the bootstrap bundle ([04 §3, §9.3](./04-openid-federation.md)) | Its key, pinned by verifiers |
+| **Trust Mark issuer** | Accredits entities for a role against published criteria ([04 §10.5](./04-openid-federation.md)). May be the Trust Anchor or a body it authorises, such as a regulator for conveyancers | Trust Marks | The mark policy at its `ref` URL | Named as a mark issuer in the Trust Anchor's configuration |
+| **Data provider** | Issues credentials about assets. A primary source issuing from its own records is a `root_issuer`; an adapter reproducing a source that does not issue is a `trusted_proxy` and names the source in `proxy_for` ([04 §8](./04-openid-federation.md)) | Property and Title credentials for its authorised paths, and PropertyTitleLink credentials where the link's rule makes it the issuer ([01 §3.2](./01-entity-graph.md)) | Its status lists, and an issuance endpoint | `pdtf-verified-issuer`, with `delegation.authorised_paths` and `trust_level` |
+| **Account provider** | Holds accounts for persons and firms that do not run their own infrastructure: hosts their DIDs, holds their keys, and signs their assertions only on their action ([02 §3.2.1](./02-vc-data-model.md); [06 §3.2](./06-key-management.md)). Verifies identity and binds it to the DID | IdentityBinding and SellerCapacity credentials; a person's or firm's own credentials, under that party's DID | Hosted DID documents (`did:web:{provider}:…`), and the status lists for what it issues | `account-provider`, with `delegation.hosted_dids` ([04 §5.4](./04-openid-federation.md)) |
+| **Orchestrator** | Runs a transaction. Mints the Transaction DID, hosts its DID document and service endpoints, keeps the roster, admits parties by issuing role credentials, and records milestones. "Orchestration" in other descriptions of a property data exchange | TransactionCredential and TransactionRole credentials | The Transaction DID document and its `PdtfTransactionEndpoint` ([03 §4.3, §6.1](./03-did-methods.md)); the transaction's credentials, or pointers to where they are held | `orchestrator` (proposed, [04 §5](./04-openid-federation.md)) |
+| **Repository** | Holds credentials about subjects on behalf of others, and answers subject queries ([03 §6.5](./03-did-methods.md)). A repository that keeps Property and Title credentials after a sale completes is a *custodian* for the enduring record | Nothing of its own. It serves what others issued, under their access policies ([07 §4.5](./07-state-assembly.md)) | Credentials it holds for others; a `PdtfSubjectQuery` service | `repository` (proposed, [04 §5](./04-openid-federation.md)) |
+| **Relying party** | Requests credentials, verifies them, composes state and acts on it: a lender, a conveyancer, a valuer, a buyer. Publishes its acceptance policies ([14 §16.4](./14-credential-revocation.md)) and may be issued credentials it can rely on ([02 §7.8](./02-vc-data-model.md)) | Nothing required | Nothing required | Its role credential in the transaction; no Trust Mark is needed to rely |
+| **Holder** | A person or firm holding its own credentials in a wallet, under a key it controls (`did:key`, or its own `did:web`) | Its own assertions | Its own DID document, if `did:web` | Its DID; no Trust Mark is needed |
+
+A Trust Mark is needed to **issue** on behalf of others or to **host** for others, never to **hold** or to **rely**. That keeps entry to the framework open for parties that only take part in sales (R-PARTICIPATION), and confines accreditation to the roles whose failure affects someone else.
+
+The repository is not called a hub. In descriptions of property data exchange a hub usually also runs transactions, which here is the orchestrator's role. Holding credentials and running a transaction are separable, and a repository can hold the enduring record of a property between sales, when there is no transaction to run. An existing data hub (§11) usually holds both roles.
+
+#### 6.6.2 The Orchestrator
+
+The orchestrator is the role earlier versions of this specification called "the platform hosting the transaction". It carries the most authority over a sale, because it decides who is admitted.
+
+- **One orchestrator per Transaction.** The Transaction DID is minted under the orchestrator's domain, and its DID document names the orchestrator as `controller`. Other systems taking part in the sale are parties to it, through a TransactionRole such as `platformSupport` ([16 §6.2](./16-framework-ontology.md)), or repositories holding its credentials. They do not issue role credentials for it.
+- **Admission on published criteria.** An orchestrator admits a party by issuing it a role credential on evidence of its role, such as an instruction from a seller or buyer, or an accepted Offer for a lender. It publishes the evidence it accepts for each role, records each refusal with the reason, and gives the refused party that record, as a Trust Mark issuer does ([04 §10.5](./04-openid-federation.md)). An orchestrator that could refuse a party holding the evidence it publishes would be the single point of refusal R-PARTICIPATION tests for.
+- **Withdrawal.** When a party leaves the sale, the orchestrator revokes its role credential, which removes its access ([14 §7](./14-credential-revocation.md)).
+- **Change of orchestrator.** How a Transaction moves to another orchestrator, for example when a firm changes system mid-sale, is not yet specified. The DID cannot move without changing its identifier, so the likely route is a successor Transaction DID that names its predecessor in `alsoKnownAs`, with role credentials reissued under it. This is left open.
+
+#### 6.6.3 Holding Several Roles
+
+A product or service is not a role. A service sold to firms commonly covers several roles at once: a case-management or transaction-management system may be orchestrator, account provider and repository for the firms that use it; a data hub may be orchestrator and repository; a search or data service is a data provider, as a `trusted_proxy` for sources that do not issue. The framework recognises each role separately. A service runs one federation entity per role it holds, is accredited for each by its own Trust Mark, and conforms role by role ([15](./15-conformance-testing.md)). Nothing requires a service to cover only one role, and nothing requires a firm to take every role from one service: a firm can use one service as its orchestrator and another as its account provider.
+
+Where a service runs a role for a customer, for example as an orchestrator under the customer firm's own domain, the Trust Mark names the organisation accountable for that role's conduct. Whether that is the service's operator or its customer is not decided here; it is for each mark's policy to state ([04 §10.5](./04-openid-federation.md)).
+
+Most organisations will hold more than one role, and most combinations are ordinary. A few change what a verifier can rely on, and the table records those.
+
+| Combination | Effect |
+|---|---|
+| Orchestrator and account provider | The organisation both admits parties and signs for them. Common for conveyancing and agency platforms. A verifier can still tell the roles apart, because each is a separate entity, but a party's assertions and its admission rest on the same organisation's conduct (R-INDEPENDENCE) |
+| Orchestrator and repository | Ordinary. The transaction's credentials are held where the transaction is run |
+| Data provider and orchestrator | Ordinary. Composition orders by trust level and not by who runs the transaction ([07 §7.2](./07-state-assembly.md)), so an orchestrator's own data gains nothing from its role |
+| Trust Mark issuer and any role it accredits | It would accredit itself. Its own marks are granted on the same published criteria and reviewed by someone other than the decision-maker ([04 §10.5](./04-openid-federation.md)) |
+| Trust Anchor and any other role | The Trust Anchor is outside the data path only if the organisation operating it holds no role that issues, hosts or serves credentials. Where it does, the anchor's operator is also a participant whose competitors it admits, and that is stated rather than assumed away |
+
+In the first phase one organisation holds every role ([§6.5](#65-three-phase-evolution); [04 §10.1](./04-openid-federation.md)). The separation in this section is what lets those roles be handed to other organisations one at a time, without reissuing anything held under another role.
+
 ---
 
 ## 7. Key Management
@@ -689,7 +747,7 @@ EBSI's Root-TAO/TAO hierarchy is conceptually elegant — trust chains are VCs a
 - **Ed25519** key algorithm (expressed as JWK in federation metadata and DID documents)
 - One key per user, held by their account provider and listed in the person's hosted `did:web` document ([02 §3.2.1](./02-vc-data-model.md))
 - One key per adapter (for signing VCs and federation entity configuration)
-- One key for the trust anchor (for signing trust marks and subordinate entity statements), and a separate key for the platform operator's own identity (§7.4)
+- One key for the trust anchor (for signing trust marks and subordinate entity statements), and a separate key for each other role its operator holds, under that role's own entity (§6.6, §7.4)
 
 Keys are published in two places:
 1. **Federation entity configuration** — JWKS in the entity statement, used for federation trust chain verification
@@ -766,13 +824,13 @@ Key management service (HSM-backed)
 
 A strict Verifiable Credential model assumes users hold their own keys in a mobile wallet app, signing every assertion they make. In a property transaction, prompting a user to sign every page of a property information form (TA6) via a mobile app pop-up creates an unacceptable user experience.
 
-To solve this while retaining cryptographic provenance, PDTF platforms use a **Custodial Cloud Wallet** pattern:
+To solve this while retaining cryptographic provenance, account providers ([§6.6](#66-ecosystem-roles)) use a **Custodial Cloud Wallet** pattern:
 
-1. **Onboarding & IDV:** The platform performs AML/ID checks and issues an Identity VC for the user.
-2. **Key Provisioning:** The platform generates a unique key pair for that specific user, held in a managed, HSM-backed key service ([06 §4](./06-key-management.md)).
+1. **Onboarding & IDV:** The account provider performs AML/ID checks and issues an Identity VC for the user.
+2. **Key Provisioning:** The account provider generates a unique key pair for that specific user, held in a managed, HSM-backed key service ([06 §4](./06-key-management.md)).
 3. **Session Binding:** When the user logs into the web portal, their session is securely bound to that cloud wallet key.
-4. **Seamless Issuance:** As the user fills out forms, the platform issues each assertion as a credential under the user's own DID, a `did:web` it hosts, signing with the user's KMS key. The DID document names the platform as `controller`, so the custody is on the record. The working assumption is stated in [02 §3.2.1](./02-vc-data-model.md); it is provisional, consultation Q-CONSUMER-WALLET.
-5. **Presentation:** The platform uses the user's KMS key to sign the presentation (`vp+jwt`). It delivers the assertions plus the Identity VC to the verifier (e.g. the buyer's conveyancer) through OID4VP.
+4. **Seamless Issuance:** As the user fills out forms, the account provider issues each assertion as a credential under the user's own DID, a `did:web` it hosts, signing with the user's KMS key. The DID document names the account provider as `controller`, so the custody is on the record. The working assumption is stated in [02 §3.2.1](./02-vc-data-model.md); it is provisional, consultation Q-CONSUMER-WALLET.
+5. **Presentation:** The account provider uses the user's KMS key to sign the presentation (`vp+jwt`). It delivers the assertions plus the Identity VC to the verifier (e.g. the buyer's conveyancer) through OID4VP.
 
 To the verifier, this looks exactly like a standard OpenID presentation from a personal digital wallet. They receive a credential signed under the person's DID, a DID document showing that an accredited account provider holds the key, and proof that the same key controls the presentation. To the user, it feels like a normal web application.
 
@@ -856,7 +914,7 @@ OID4VCI Credential Request
   → Returns signed VC in OID4VCI credential response
 ```
 
-The pre-authorised code flow is typical for adapter-initiated issuance: the platform requests a credential for a specific property/title, and the adapter issues it without user interaction. The authorization code flow is used when a user initiates a credential request through a wallet or application.
+The pre-authorised code flow is typical for adapter-initiated issuance: an orchestrator or account provider requests a credential for a specific property/title, and the adapter issues it without user interaction. The authorization code flow is used when a user initiates a credential request through a wallet or application.
 
 ### 9.4 Access Control for Adapter API
 
@@ -914,6 +972,7 @@ Data hubs that carry PDTF v1 transactions today need to work with PDTF 2.0, not 
 
 ### 11.1 Strategy
 
+- An existing hub usually holds the orchestrator and repository roles of §6.6, and often the account provider role, and takes part through each of them
 - A hub can continue as a transaction orchestration layer
 - PDTF 2.0 credentials flow through the hub as the data format
 - The hub validates credentials with a conforming validator, including federation trust chain resolution ([13](./13-reference-implementations.md))
@@ -1039,7 +1098,7 @@ With envelope encryption, platforms can sync freely:
 
 - **Replicate all encrypted VCs** for a transaction — they're opaque blobs to non-participants
 - **Only participants with a wrapped key can decrypt** — decryption requires the X25519 private key matching one of the `recipients`
-- **A platform that can't decrypt has far less exposure** for that content. Whether encrypted personal data is personal data in the platform's hands, and whether the platform is then a controller, processor or neither, is a legal question this architecture does not settle; the design aims to minimise what a non-participant platform can read, not to determine its status
+- **A repository that can't decrypt has far less exposure** for that content. Whether encrypted personal data is personal data in the repository's hands, and whether the repository is then a controller, processor or neither, is a legal question this architecture does not settle; the design aims to minimise what a non-participant repository can read, not to determine its status
 - **Revocation status is still public.** Status lists are signed by their issuer but not encrypted ([14 §4](./14-credential-revocation.md)), so platforms can check revocation without decrypting content
 - **VC signatures remain valid inside the encryption envelope** — decrypt first, then verify the inner `vc+jwt`
 
@@ -1153,6 +1212,7 @@ For local development and unit testing, `did:key` eliminates all infrastructure 
 | 15 | `15-conformance-testing.md` | DRAFTED | Conformance levels, test vectors, interop protocols |
 | 16 | [`16-framework-ontology.md`](./16-framework-ontology.md) | Draft proposal | The framework's own model as an ontology: entity definitions, role vocabulary, constraints, access policy as an ODRL profile, issuing authority, competency questions |
 | 17 | [`17-decision-trace.md`](./17-decision-trace.md) | Draft | For each decision in the governance decision map, the option this specification's design corresponds to, in requirement terms, with the strongest counter-argument. Evidence, not a decision |
+| 18 | [`18-architecture-alternatives.md`](./18-architecture-alternatives.md) | Draft | The ecosystem architecture of §6.6 compared with the alternatives (a single hub, an encrypted single repository, a central index, point-to-point APIs, replication, holder wallets), requirement by requirement. Evidence, not a decision |
 
 ---
 
@@ -2140,11 +2200,13 @@ Any role with a non-empty `actingFor` yields Representation(s); any role with no
 
 # 02 Verifiable Credentials Data Model
 
-**Version:** 0.13 (Draft)
+**Version:** 0.14 (Draft)
 **Date:** 9 December 2026
 **Author:** Ed Molyneux
 **Status:** Draft
 **Parent:** [00 — Architecture Overview](./00-architecture-overview.md)
+
+**Changes in v0.14:** §3.7 and §3.8 name the issuer of TransactionRole and Transaction credentials as the transaction's orchestrator ([00 §6.6](./00-architecture-overview.md)), in place of "the platform". §7.7 names a repository ([00 §6.6](./00-architecture-overview.md)) among the systems that MUST NOT serve a credential outside `recipients`.
 
 **Changes in v0.13:** `replaces` (§2.2) and `sourceAsOf` (§6.4) are added and defer to 14 §16; §2.3 points refresh to it; §13.2 Q7 is answered by 14 §16.1. The context excerpt adds both terms.
 
@@ -2788,7 +2850,7 @@ The giftor's link to the offer lives here (`offerId`) rather than on the Offer, 
 
 **Subject ID:** `urn:pdtf:role:{id}` — a generated URN.
 
-**Issuer:** The platform.
+**Issuer:** The transaction's orchestrator ([00 §6.6](./00-architecture-overview.md)), on the evidence of the role it publishes.
 
 This is how a lender becomes a party to the transaction (Q4.2 in 00). It asserts participation in a role, not a relationship to another named party. Access is then governed by `termsOfUse.roleRestrictions` on the credentials the lender requests.
 
@@ -2919,7 +2981,7 @@ This is how a lender becomes a party to the transaction (Q4.2 in 00). It asserts
 
 **Subject ID:** `did:web:{host}:transactions:{id}` — the transaction's own DID.
 
-**Issuer:** The platform hosting the transaction.
+**Issuer:** The transaction's orchestrator, which hosts the Transaction DID ([00 §6.6](./00-architecture-overview.md)).
 
 *Note: The `saleContext` fields were previously part of the monolithic v1 `ownership` object and have been decomposed per Q7.1.*
 
@@ -3752,7 +3814,7 @@ A role restriction says *which kind* of party may see a credential. Some credent
 
 - `recipients` **narrows**; it never widens. A requester must satisfy the `confidentiality` level and `roleRestrictions` first, and then also prove control of one of the listed DIDs. It does so by presenting with a holder-signed `vp+jwt` (§9), or by authenticating as that DID to the platform serving the credential.
 - `recipients` MUST NOT be combined with `public`, because a public credential has no requester to check.
-- A platform or hub that holds the credential for others MUST NOT serve it to anyone outside `recipients`, even another party on the transaction with a matching role.
+- An orchestrator, repository or other system that holds the credential for others MUST NOT serve it to anyone outside `recipients`, even another party on the transaction with a matching role.
 - Under envelope encryption ([00 §12.4](./00-architecture-overview.md)), the recipient DIDs are the JWE recipients, so the list is enforced cryptographically as well as by filtering.
 - A person's DID in `recipients` is personal data, so a credential that lists one SHOULD set `pii: true`.
 
@@ -4981,11 +5043,13 @@ TransactionCredential
 
 # 03 DID Methods & Identifiers
 
-**Version:** 0.10 (Draft)
+**Version:** 0.11 (Draft)
 **Date:** 9 December 2026
 **Author:** Ed Molyneux
 **Status:** Draft
 **Parent:** [00 — Architecture Overview](./00-architecture-overview.md)
+
+**Changes in v0.11:** §2.2, §4.3 and §6.5 use the ecosystem roles of [00 §6.6](./00-architecture-overview.md): a transaction DID is hosted by its orchestrator, and the systems answering subject queries are repositories, identified by the proposed `repository` Trust Mark.
 
 **Changes in v0.10:** New §6.5 states the working assumption for subject discovery: a federated query each hub answers for itself, through a `PdtfSubjectQuery` service, with disclosure of existence and custody between sales still open (provisional, consultation Q-SUBJECT-DISCOVERY). §6.4 lists `PdtfSubjectQuery` and `PdtfChangeNotification`.
 
@@ -5174,7 +5238,7 @@ Hosting a DID document at a domain constitutes proof of domain control. This has
 
 - **Organisations (did:web):** A conveyancer firm at `did:web:smithandjones.co.uk` has proven they control the `smithandjones.co.uk` domain. Combined with a `regulated-conveyancer` Trust Mark (which cross-references SRA number and Companies House number), this provides a strong identity binding.
 - **Persons and Organisations hosted by an account provider:** The DID sits under the provider's domain, and its document names the provider's own DID as `controller`. The provider verified the person's or organisation's identity before creating it. Verifiers confirm that the DID falls under a prefix the provider's `account-provider` Trust Mark declares in `delegation.hosted_dids` ([04 §5.4](./04-openid-federation.md)). The path segment after `people:` or `orgs:` is opaque and carries no personal data ([02 §3.2.1](./02-vc-data-model.md)).
-- **Transactions:** A transaction DID like `did:web:platform.example.com:transactions:abc123` is inherently scoped to the platform hosting it. The platform's Entity Statement in the federation establishes its authority to host transactions.
+- **Transactions:** A transaction DID like `did:web:platform.example.com:transactions:abc123` is inherently scoped to the orchestrator hosting it ([00 §6.6](./00-architecture-overview.md)). The orchestrator's `orchestrator` Trust Mark (proposed, [04 §5](./04-openid-federation.md)) establishes its authority to host transactions.
 - **Adapters:** An adapter at `did:web:adapters.propdata.org.uk:hmlr` is controlled by whoever operates the `adapters.propdata.org.uk` domain. A `pdtf-verified-issuer` Trust Mark binds this to an authorised adapter operator.
 
 > **Security note:** `did:web` security depends entirely on DNS and TLS. See [Section 9: Security Considerations](#9-security-considerations) for threat analysis and mitigations.
@@ -5488,7 +5552,7 @@ For firms that want direct control of their identity, hosted at the firm's domai
 
 ### 4.3 Transaction DID Document (did:web)
 
-Hosted by the platform at the transaction's path. For `did:web:platform.example.com:transactions:abc123`, served from `https://platform.example.com/transactions/abc123/did.json`:
+Hosted by the transaction's orchestrator ([00 §6.6](./00-architecture-overview.md)) at the transaction's path. For `did:web:platform.example.com:transactions:abc123`, served from `https://platform.example.com/transactions/abc123/did.json`:
 
 ```json
 {
@@ -5535,7 +5599,7 @@ Hosted by the platform at the transaction's path. For `did:web:platform.example.
 
 **Key points:**
 
-- The `controller` field indicates `did:web:platform.example.com` controls this transaction DID. This establishes the platform's authority over the transaction.
+- The `controller` field indicates `did:web:platform.example.com` controls this transaction DID. This establishes the orchestrator's authority over the transaction.
 - `#pdtf-api` is the primary API endpoint for credential exchange and state retrieval.
 - `#mcp` provides the MCP (Model Context Protocol) endpoint for AI agent interaction.
 - `alsoKnownAs` links to the property UPRN for cross-referencing. Multiple URNs may be listed when a transaction involves multiple properties.
@@ -5778,7 +5842,7 @@ Used by Trusted Adapters to advertise their credential issuance capability.
 | `PdtfOrganisationEndpoint` | Organisations | PDTF credential exchange endpoint for the firm |
 | `PdtfDocumentEndpoint` | Transactions | Source-document retrieval for `pdtf://` URLs ([02 §6.6.2](./02-vc-data-model.md)) |
 | `PdtfChangeNotification` | Issuers | Subscriptions to changes in an issuer's credentials ([14 §16.6](./14-credential-revocation.md), proposed) |
-| `PdtfSubjectQuery` | Hubs | Subject discovery: which holdings a hub has about a property or title (§6.5) |
+| `PdtfSubjectQuery` | Repositories | Subject discovery: which holdings a repository has about a property or title (§6.5) |
 
 ### 6.5 Subject Discovery
 
@@ -5788,18 +5852,18 @@ This section is the single statement of how a party finds who holds facts about 
 
 **The problem.** A party newly instructed on a sale may know only a UPRN or a title number. Nothing else in the framework tells it which systems hold credentials about that subject, so today it depends on being told, out of band, where to look.
 
-**Working assumption: a federated query.** Each hub answers for itself, and there is no central index of subjects. A *hub* is an entity that holds credentials about subjects on behalf of others: an account provider, or any other entity whose Trust Mark declares that it does ([04 §5](./04-openid-federation.md)).
+**Working assumption: a federated query.** Each repository answers for itself, and there is no central index of subjects. A *repository* is an entity that holds credentials about subjects on behalf of others and holds the `repository` Trust Mark (proposed, [04 §5](./04-openid-federation.md)). An account provider or an orchestrator is often also a repository ([00 §6.6](./00-architecture-overview.md)).
 
-1. **Which hubs to ask.** Hubs are enumerable as subordinates of the Trust Anchor that hold the relevant Trust Marks ([04 §3](./04-openid-federation.md)). A querier asks each of them. No party sees every query, and no party sits in the data path.
-2. **Service.** A hub advertises a `PdtfSubjectQuery` service in the DID document of its federation entity.
+1. **Which repositories to ask.** Repositories are enumerable as subordinates of the Trust Anchor that hold the relevant Trust Marks ([04 §3](./04-openid-federation.md)). A querier asks each of them. No party sees every query, and no party sits in the data path.
+2. **Service.** A repository advertises a `PdtfSubjectQuery` service in the DID document of its federation entity.
 3. **Request.** One subject identifier: `urn:pdtf:uprn:…`, `urn:pdtf:titleNumber:…` or `urn:pdtf:unregisteredTitle:…` ([00 §5.2](./00-architecture-overview.md)). The requester proves control of its DID, as in [02 §7.7](./02-vc-data-model.md).
 4. **Response.** For each holding about the subject that the requester may learn of: the Transaction DID or the endpoint at which the holding is served, and any credential about the subject whose `confidentiality` is `public`. Restricted credentials are never returned. They are fetched through the normal access route ([00 §5.4](./00-architecture-overview.md), [02 §7.5](./02-vc-data-model.md)).
-5. **Obligation.** A hub that holds a Trust Mark declaring it a hub MUST answer subject queries, including with an empty answer. This is testable at Level 2 ([15](./15-conformance-testing.md)), and it is what makes a federated query complete.
-6. **Record.** A hub SHOULD record each query and what it disclosed, so that the subject of the data can learn who has asked about it.
+5. **Obligation.** A repository that holds a Trust Mark declaring it a repository MUST answer subject queries, including with an empty answer. This is testable at Level 2 ([15](./15-conformance-testing.md)), and it is what makes a federated query complete.
+6. **Record.** A repository SHOULD record each query and what it disclosed, so that the subject of the data can learn who has asked about it.
 
 **Still open, as part of the consultation question:**
 
-- **Disclosure of existence.** That a property is in a transaction is itself information about the seller, before marketing and sometimes after. Whether a hub may confirm a holding to a requester with no relationship to the subject, and on what evidence of instruction, is not settled. Until it is, a hub discloses a holding only to a requester entitled to read at least one credential in it under [02 §7.5](./02-vc-data-model.md), and otherwise returns only `public` credentials.
+- **Disclosure of existence.** That a property is in a transaction is itself information about the seller, before marketing and sometimes after. Whether a repository may confirm a holding to a requester with no relationship to the subject, and on what evidence of instruction, is not settled. Until it is, a repository discloses a holding only to a requester entitled to read at least one credential in it under [02 §7.5](./02-vc-data-model.md), and otherwise returns only `public` credentials.
 - **Between sales.** If nobody holds Property and Title credentials between sales, there is nothing to discover. Who holds them is not decided here.
 - **Identifiers.** A property with no UPRN, or land not yet registered, is found only by whatever identifier was minted for it ([01 §9.1](./01-entity-graph.md), items 5 and 7).
 
@@ -6363,11 +6427,13 @@ This generates the key pair, constructs the DID document with regulatory metadat
 
 # 04 OpenID Federation Trust Architecture
 
-**Version:** 0.8 (Draft)
+**Version:** 0.9 (Draft)
 **Date:** 9 December 2026
 **Author:** Ed Molyneux
 **Status:** Draft
 **Parent:** [00 — Architecture Overview](./00-architecture-overview.md)
+
+**Changes in v0.9:** §5 adds two proposed Trust Marks, `orchestrator` and `repository`, for the ecosystem roles of [00 §6.6](./00-architecture-overview.md).
 
 **Changes in v0.8:** New §10.5 (proposed) states what admission must publish and record: criteria in each Trust Mark's policy, a record of every decision with reasons, published counts, and review by someone other than the decision-maker. §10.2 defers to it. §12.4 no longer describes a person's DID as `did:key`.
 
@@ -6615,6 +6681,10 @@ PDTF defines the following trust marks:
 | `https://propdata.org.uk/trust-marks/pdtf-verified-issuer` | Authorised to issue PDTF VCs for specific entity:path combinations | Adapters, root issuers |
 | `https://propdata.org.uk/trust-marks/account-provider` | Authorised to issue user/organisation DIDs on behalf of people | Platforms that manage accounts for people and firms, wallet providers |
 | `https://propdata.org.uk/trust-marks/regulated-conveyancer` | SRA/CLC regulated conveyancing firm | Conveyancer organisations |
+| `https://propdata.org.uk/trust-marks/orchestrator` | *Proposed.* Authorised to host Transaction DIDs and to issue Transaction and TransactionRole credentials ([00 §6.6](./00-architecture-overview.md)) | Conveyancing and agency platforms, transaction management services |
+| `https://propdata.org.uk/trust-marks/repository` | *Proposed.* Holds credentials about subjects for others, and answers subject queries ([03 §6.5](./03-did-methods.md)) | Account providers, orchestrators, custodians of the enduring record |
+
+The last two rows follow the ecosystem roles of [00 §6.6](./00-architecture-overview.md). A role needs a Trust Mark only where it issues for others or hosts for others; a relying party or a holder needs none.
 
 ### 5.1 `pdtf-verified-issuer` Structure
 
@@ -11781,11 +11851,13 @@ Anticipated but out of scope for initial release:
 
 # 14 Credential Revocation
 
-**Version:** 0.9 (Draft)
-**Date:** 9 December 2026
+**Version:** 0.10 (Draft)
+**Date:** 10 December 2026
 **Author:** Ed Molyneux
 **Status:** Draft
 **Parent:** [00 — Architecture Overview](./00-architecture-overview.md)
+
+**Changes in v0.10:** §1, §5, §7.5, §7.6 and open question Q2 name the ecosystem role of [00 §6.6](./00-architecture-overview.md) (orchestrator, account provider or the Phase 1 operator) in place of "the platform".
 
 **Changes in v0.9:** New §16 (proposed) states once how change is handled: `replaces` with a reason on a replacement credential, a capture date for every credential, currency classes per schema path, acceptance windows as published policy, three refresh triggers, and change notification as a complement to the status list. §14 Q3 is answered by it.
 
@@ -11830,7 +11902,7 @@ Anticipated but out of scope for initial release:
 
 Verifiable Credentials in PDTF 2.0 assert facts about properties, titles, and the roles and relationships of the parties at a specific point in time. Those facts change. Properties are sold. Mandates are withdrawn. EPCs are superseded. Accounts are disabled. Without a mechanism to signal that a previously-issued credential is no longer valid, verifiers would continue to trust stale assertions — with real consequences for conveyancing transactions.
 
-Credential revocation is the mechanism by which an issuer declares that a credential it previously issued MUST no longer be accepted by verifiers. It is a foundational infrastructure concern: every credential in the PDTF 2.0 ecosystem — whether issued by a PDTF adapter, a primary-source authority, or the platform itself — MUST support revocation from the moment of issuance.
+Credential revocation is the mechanism by which an issuer declares that a credential it previously issued MUST no longer be accepted by verifiers. It is a foundational infrastructure concern: every credential in the PDTF 2.0 ecosystem — whether issued by a PDTF adapter, a primary-source authority, an account provider or an orchestrator ([00 §6.6](./00-architecture-overview.md)) — MUST support revocation from the moment of issuance.
 
 ### Why Revocation Is Critical in Property Transactions
 
@@ -12166,7 +12238,7 @@ The gzip compression is highly effective for sparse bitstrings (few revocations)
 
 Each credential issuer is responsible for hosting the status lists for the credentials it issues. In the PDTF 2.0 trust evolution model, this means:
 
-- **Phase 1 (platform proxies):** The platform hosts status lists for all adapter-issued credentials at `adapters.propdata.org.uk`
+- **Phase 1 (one operator's proxies):** The Phase 1 operator ([00 §6.5](./00-architecture-overview.md)) hosts status lists for all adapter-issued credentials at `adapters.propdata.org.uk`
 - **Phase 2 (Separate adapters):** Each adapter host manages its own status lists at its own domain
 - **Phase 3 (Primary sources):** Authoritative issuers host their own status lists
 
@@ -12516,7 +12588,7 @@ TransactionRole credentials embody a party's role where no more specific relatio
 
 **Trigger:** Party withdraws, offer rejected or withdrawn, gift cancelled, transaction completed
 
-**Initiator:** The party, the instructing party, or the Platform (completion)
+**Initiator:** The party, the instructing party, or the orchestrator (completion)
 
 **Flow:**
 
@@ -12548,7 +12620,7 @@ PropertyTitleLink credentials relate a UPRN to a title, outside any transaction 
 |---|---|---|---|
 | HMLR's UPRN-to-title data no longer relates the UPRN to the title | HMLR (or its adapter) | Revoke | `source_data_changed` |
 | A missing link is reported and HMLR's data is corrected | HMLR (or its adapter) | Issue a new link; nothing to revoke | — |
-| First registration: HMLR has issued a link from the same UPRN to the new title number, and the Title for that number lists the unregistered URN in `alsoKnownAs` | Seller's conveyancer (in Phase 1, the platform hosting its status list) | Revoke the epitome link | `superseded_by_registration` |
+| First registration: HMLR has issued a link from the same UPRN to the new title number, and the Title for that number lists the unregistered URN in `alsoKnownAs` | Seller's conveyancer (in Phase 1, the account provider hosting its status list) | Revoke the epitome link | `superseded_by_registration` |
 | The epitome is found defective | Seller's conveyancer | Revoke | `epitome_withdrawn` |
 
 **Supersession does not depend on revocation.** Consistent with §14 Q2, HMLR does not revoke a credential it did not issue. A verifier instead applies the rule in [01 §4.2.2](./01-entity-graph.md): an epitome link to `urn:pdtf:unregisteredTitle:X` is superseded once a valid Title for `urn:pdtf:titleNumber:N` lists *X* in `alsoKnownAs` and a valid HMLR link relates the same UPRN to *N*. The conveyancer's revocation then removes a credential that verifiers already disregard. If the conveyancer never revokes it, perhaps because its retainer ended at completion, nothing breaks.
@@ -12971,9 +13043,9 @@ Should all credential types support suspension, or only specific types (ownershi
 
 ### Q2: Cross-Issuer Revocation
 
-In Phase 3 (primary source issuers), how does the platform trigger revocation of a credential it did not issue? For example, when a transaction completes, the platform needs to revoke ownership credentials that may have been issued by a Land Registry adapter.
+In Phase 3 (primary source issuers), how does an orchestrator trigger revocation of a credential it did not issue? For example, when a transaction completes, the orchestrator needs to revoke ownership credentials that may have been issued by a Land Registry adapter.
 
-**Proposed approach:** The platform sends a revocation request to the issuer via a defined API. The issuer performs the actual revocation. This maintains the principle that only the issuer can modify its status lists.
+**Proposed approach:** The orchestrator sends a revocation request to the issuer via a defined API. The issuer performs the actual revocation. This maintains the principle that only the issuer can modify its status lists.
 
 ### Q3: Revocation Notification
 
@@ -13383,11 +13455,13 @@ The interop protocol requires:
 
 # 16 Framework Ontology
 
-**Version:** 0.7 (Draft)
+**Version:** 0.8 (Draft)
 **Date:** 9 December 2026
 **Author:** Ed Molyneux
 **Status:** Draft proposal. Nothing in it is published or implemented
 **Parent:** [00 — Architecture Overview](./00-architecture-overview.md)
+
+**Changes in v0.8:** §9 names the orchestrator as a kind of issuer, and the §8.5 flows name the repository as the system that holds, serves and answers discovery ([00 §6.6](./00-architecture-overview.md)).
 
 **Changes in v0.7:** New §8.5 (proposed) lists each flow of personal data, with its parties and a place to state its controller and lawful basis, which it leaves to be stated.
 
@@ -13783,18 +13857,18 @@ A data subject can only exercise rights against a controller they can identify. 
 | Flow | From → to | Personal data typically present | Defined in | Controller | Lawful basis |
 |---|---|---|---|---|---|
 | Capture | Source → issuer | Owners' and occupiers' names in registers; identity check results | [02 §6](./02-vc-data-model.md) | To be stated | To be stated |
-| Issue | Issuer → holder or hub | As captured, now signed | [02 §3](./02-vc-data-model.md) | To be stated | To be stated |
+| Issue | Issuer → holder or repository | As captured, now signed | [02 §3](./02-vc-data-model.md) | To be stated | To be stated |
 | Assertion | Person → their account provider, which holds the key | The person's own statements | [02 §3.2.1](./02-vc-data-model.md) | To be stated | To be stated |
 | Identity binding | Account provider → parties to the Transaction | The fact and method of an identity check | [02 §3.9](./02-vc-data-model.md) | To be stated | To be stated |
-| Hold | Hub, on behalf of the parties | Every credential it holds | [00 §5](./00-architecture-overview.md) | To be stated | To be stated |
-| Serve | Hub → relying party, under `termsOfUse` | Whatever the requester may read | [02 §7.5](./02-vc-data-model.md) | To be stated | To be stated |
+| Hold | Repository, on behalf of the parties | Every credential it holds | [00 §5](./00-architecture-overview.md) | To be stated | To be stated |
+| Serve | Repository → relying party, under `termsOfUse` | Whatever the requester may read | [02 §7.5](./02-vc-data-model.md) | To be stated | To be stated |
 | Compose | Composer, for one requester | As served | [07 §4.5](./07-state-assembly.md) | To be stated | To be stated |
 | Pass on | Relying party → another party | As served, under each path's policy | [07 §4.5](./07-state-assembly.md) | To be stated | To be stated |
 | Reliance | Provider of a check → relying party | The check's subject and result | [02 §7.8](./02-vc-data-model.md) | To be stated | To be stated |
 | Notification | Issuer → subscribers | Credential identifiers only; no claims | [14 §16.6](./14-credential-revocation.md) | To be stated | To be stated |
-| Discovery | Hub → querier | That a holding exists, and `public` credentials | [03 §6.5](./03-did-methods.md) | To be stated | To be stated |
+| Discovery | Repository → querier | That a holding exists, and `public` credentials | [03 §6.5](./03-did-methods.md) | To be stated | To be stated |
 
-When the model is decided, each row names its controller, or its joint controllers, and its lawful basis, and the decision is recorded against the row. A flow the specification adds later gets a row before it is used. Three mechanisms already help a data subject see where their data has gone: `recipients` names who a credential is for ([02 §7.7](./02-vc-data-model.md)), a hub records subject queries ([03 §6.5](./03-did-methods.md)), and an issuer knows its subscribers ([14 §16.6](./14-credential-revocation.md)). None of them is a record of disclosures, which remains open.
+When the model is decided, each row names its controller, or its joint controllers, and its lawful basis, and the decision is recorded against the row. A flow the specification adds later gets a row before it is used. Three mechanisms already help a data subject see where their data has gone: `recipients` names who a credential is for ([02 §7.7](./02-vc-data-model.md)), a repository records subject queries ([03 §6.5](./03-did-methods.md)), and an issuer knows its subscribers ([14 §16.6](./14-credential-revocation.md)). None of them is a record of disclosures, which remains open.
 
 ## 9. Issuing Authority
 
@@ -13817,7 +13891,7 @@ Who may assert what is stated in two places today, in two forms.
 | IdentityBinding | [02 §3.9](./02-vc-data-model.md) |
 | PropertyTitleLink | [01 §3.2](./01-entity-graph.md): one issuer per fact, decided by registration status |
 
-**Proposed:** each of these rules is published as a statement of the same form as a Trust Mark authorisation, so that a verifier answers "may this issuer assert this?" in one way for every credential type. A rule has four parts: the credential type; the kind of issuer (an account provider, the platform hosting the Transaction, the registry, the party itself); on whose behalf it issues, if not its own; and the condition, such as a title's registration status.
+**Proposed:** each of these rules is published as a statement of the same form as a Trust Mark authorisation, so that a verifier answers "may this issuer assert this?" in one way for every credential type. A rule has four parts: the credential type; the kind of issuer (an account provider, the Transaction's orchestrator, the registry, the party itself; [00 §6.6](./00-architecture-overview.md)); on whose behalf it issues, if not its own; and the condition, such as a title's registration status.
 
 Whether authorisation should attach to terms as well as to paths, for credentials built to other schemas, is already open ([04 §13 Q6](./04-openid-federation.md)). A core model in which paths and terms are both named makes that question easier to state, and does not answer it.
 
@@ -13893,10 +13967,12 @@ Changes this draft calls for elsewhere. None has been made. Until each is, the o
 
 # 17 Decision Trace
 
-**Version:** 0.2 (Draft)
-**Date:** 9 December 2026
+**Version:** 0.3 (Draft)
+**Date:** 10 December 2026
 **Author:** Ed Molyneux
 **Status:** Draft. The ten root decisions are traced, and twelve of the decisions within the strands
+
+**Changes in v0.3:** §1 points to sub-spec 18, which compares the architecture as a whole with its alternatives. The entries for PDR-S5-1, PDR-S5-10 and PDR-S8-1 cite it.
 
 **Changes in v0.2:** Twelve decisions within the strands are traced: S2-3, S2-4, S2-5, S3-2, S3-9, S5-10, S6-5, S6-9, S6-10, S7-3, S7-4 and S7-5. The trace also cites the governance options paper, which letters the options for some of them.
 **Parent:** [00 — Architecture Overview](./00-architecture-overview.md)
@@ -13908,6 +13984,8 @@ Changes this draft calls for elsewhere. None has been made. Until each is, the o
 The governance record for a property data trust framework sets out a map of decisions: ten root decisions, one for each strand, and the decisions within each strand beneath them ([decision map](https://github.com/property-data-standards-co/governance/blob/main/decision-map.md)). Each decision has a question, lettered options and the requirements it is traced to. Existing work enters those decisions as evidence rather than as a starting assumption, and this specification is existing work.
 
 This sub-spec records, decision by decision, which option the design of this specification corresponds to, and why, in terms of the governance record's requirements. It is evidence for those decisions. It is not an answer to any of them, and nothing in it has been adopted by anyone other than this specification's authors.
+
+The trace reads the design one decision at a time. The architecture as a whole (who holds credentials for others, who runs a transaction, and how a party finds what is held) is compared with the alternatives, requirement by requirement, in [18](./18-architecture-alternatives.md).
 
 ## 2. How to Read the Trace
 
@@ -13942,20 +14020,20 @@ When a design changes, the entry for each decision it bears on changes in the sa
 | [PDR-S2-1](#43-pdr-s2-1-subject-model) Subject model | (c) | Specified (D26, D30) | R-SUBJECT, R-REUSE, R-MINIMISATION | [00 §3.6, §3.8](./00-architecture-overview.md); [01 §2.1, §3.3](./01-entity-graph.md); [02 §2.5](./02-vc-data-model.md) |
 | [PDR-S3-1](#44-pdr-s3-1-unit-of-assertion) Unit of assertion | (c) | Specified (design basis) | R-INDEPENDENCE, R-PROVENANCE, R-WITHDRAWAL, R-MINIMISATION, R-ALIGNMENT | [00 §4.1](./00-architecture-overview.md); [02 §2.1, §6.1, §8.1](./02-vc-data-model.md) |
 | [PDR-S4-1](#45-pdr-s4-1-locus-of-trust) Locus of trust | (c), with (e), (f) | Specified (D8); the anchor's operator is provisional (consultation Q-TRUST-ANCHOR) | R-PARTICIPATION, R-DATA-PATH, R-INDEPENDENCE, R-ENTRY, R-AUTHORITY | [00 §6.1, §6.4](./00-architecture-overview.md); [04 §1.2, §2.3, §6.5, §10.5](./04-openid-federation.md) |
-| [PDR-S5-1](#46-pdr-s5-1-exchange-model) Exchange model | (c), with (e) | Specified for (c); replication is a target, not specified | R-ALIGNMENT, R-DATA-PATH, R-PARTICIPATION, R-MINIMISATION, R-COPIES | [00 §4.5, §12.4](./00-architecture-overview.md); [03 §6.4, §6.5](./03-did-methods.md) |
+| [PDR-S5-1](#46-pdr-s5-1-exchange-model) Exchange model | (c), with (e) | Specified for (c); replication is a target, not specified | R-ALIGNMENT, R-DATA-PATH, R-PARTICIPATION, R-MINIMISATION, R-COPIES | [00 §4.5, §12.4](./00-architecture-overview.md); [03 §6.4, §6.5](./03-did-methods.md); [18 §4, §7](./18-architecture-alternatives.md) |
 | [PDR-S6-1](#47-pdr-s6-1-access-and-consent-model) Access and consent model | (c) | Provisional (consultation Q-ACCESS-CONTROL) | R-MINIMISATION, R-ENTITLEMENT, R-CONTROLLER, R-DATA-PATH, R-ABSENCE | [00 §3.4, §5.4](./00-architecture-overview.md); [02 §7.1, §7.5](./02-vc-data-model.md); [16 §8.5](./16-framework-ontology.md) |
 | [PDR-S7-1](#48-pdr-s7-1-lifecycle-and-currency) Lifecycle and currency | (c), with (b), (d) | Provisional (consultation Q-CREDENTIAL-FORMAT, through the status mechanism); 14 §16 is proposed | R-WITHDRAWAL, R-REUSE, R-LIABILITY | [02 §8.1](./02-vc-data-model.md); [14 §1, §2, §16](./14-credential-revocation.md) |
-| [PDR-S8-1](#49-pdr-s8-1-framework-operation) Framework operation | No position | Not a matter for the specification (consultation Q-TRUST-ANCHOR) | R-PARTICIPATION, R-DATA-PATH, R-ENTRY | [04 §1.2, §3, §10.1, §10.4, §10.5](./04-openid-federation.md) |
+| [PDR-S8-1](#49-pdr-s8-1-framework-operation) Framework operation | No position | Not a matter for the specification (consultation Q-TRUST-ANCHOR) | R-PARTICIPATION, R-DATA-PATH, R-ENTRY | [04 §1.2, §3, §10.1, §10.4, §10.5](./04-openid-federation.md); [00 §6.6](./00-architecture-overview.md); [18 §4, §6](./18-architecture-alternatives.md) |
 | [PDR-S9-1](#410-pdr-s9-1-adoption-path) Adoption path | No position | Not a matter for the specification | R-INCREMENTAL, R-SMALL-FIRM | [00 §8.2](./00-architecture-overview.md); [07 §5.1, §8](./07-state-assembly.md) |
 | [PDR-S2-3](#51-pdr-s2-3-identifier-scheme-per-subject-type) Identifier scheme per subject type | Options not lettered | Specified; the Person identifier is provisional (consultation Q-CONSUMER-WALLET) | R-SUBJECT, R-IDENTIFIERS | [01 §5.1](./01-entity-graph.md); [03 §1.3, §2.2, §3.2](./03-did-methods.md); [02 §3.2](./02-vc-data-model.md) |
 | [PDR-S2-4](#52-pdr-s2-4-relationship-model) Relationship model | Options not lettered | Specified (D32, D33, D34) | R-INDEPENDENCE, R-WITHDRAWAL, R-ENTITLEMENT | [00 §3.3, §3.4](./00-architecture-overview.md); [01 §3.2, §3.3](./01-entity-graph.md); [16 §6.1](./16-framework-ontology.md) |
 | [PDR-S2-5](#53-pdr-s2-5-identifier-evolution) Identifier evolution | Options not lettered | Provisional (consultation Q-EVOLVING-IDS) | R-SUBJECT, R-IDENTIFIERS | [01 §4.2, §9.1](./01-entity-graph.md); [03 §10.1](./03-did-methods.md) |
 | [PDR-S3-2](#54-pdr-s3-2-credential-format) Credential format | (b), with (d) | Provisional (consultation Q-CREDENTIAL-FORMAT) | R-SEMANTICS, R-INTEROPERATION, R-ALIGNMENT, R-MINIMISATION, R-CLASSIFICATION, R-ARTEFACT | [02 §2.4, §9, §15.2](./02-vc-data-model.md); [00 §4.4](./00-architecture-overview.md); [14 §1](./14-credential-revocation.md) |
 | [PDR-S3-9](#55-pdr-s3-9-credential-typology) Credential typology | Options not lettered | Specified (D4) for S3-9a, S3-9b, S3-9c, S3-9g and S3-9h; no position on S3-9d, S3-9e and S3-9f | R-SEMANTICS, R-EXTENSION, R-INDEPENDENCE, R-LIABILITY | [00 §1.1](./00-architecture-overview.md); [02 §3.1, §3.2](./02-vc-data-model.md); [04 §6.1](./04-openid-federation.md); [07 §3.5](./07-state-assembly.md) |
-| [PDR-S5-10](#56-pdr-s5-10-subject-discovery) Subject discovery | Options not lettered | Provisional (consultation Q-SUBJECT-DISCOVERY) | R-DISCOVERY, R-ENTITLEMENT, R-CONTROLLER, R-DATA-PATH | [03 §6.4, §6.5](./03-did-methods.md); [00 §5.3](./00-architecture-overview.md) |
+| [PDR-S5-10](#56-pdr-s5-10-subject-discovery) Subject discovery | Options not lettered | Provisional (consultation Q-SUBJECT-DISCOVERY) | R-DISCOVERY, R-ENTITLEMENT, R-CONTROLLER, R-DATA-PATH | [03 §6.4, §6.5](./03-did-methods.md); [00 §5.3](./00-architecture-overview.md); [04 §5](./04-openid-federation.md); [18 §5, §7](./18-architecture-alternatives.md) |
 | [PDR-S6-5](#57-pdr-s6-5-encryption-between-parties-and-at-rest) Encryption between parties and at rest | Options not lettered | Specified as a target only; the access tiers are provisional (consultation Q-ACCESS-CONTROL, Q-FILE-ACCESS) | R-CONFIDENTIALITY, R-MINIMISATION, R-CONTROLLER, R-ARTEFACT, R-COPIES | [00 §12.4, §12.5](./00-architecture-overview.md); [02 §6.6, §7.7](./02-vc-data-model.md) |
 | [PDR-S6-9](#58-pdr-s6-9-disclosure-classification) Disclosure classification | Options not lettered | Provisional (consultation Q-ACCESS-CONTROL, Q-FILE-ACCESS) | R-CLASSIFICATION, R-PUBLIC, R-ENTITLEMENT, R-COPIES | [02 §7.1, §7.2, §7.3](./02-vc-data-model.md); [07 §4.5](./07-state-assembly.md); [16 §8.2](./16-framework-ontology.md) |
-| [PDR-S6-10](#59-pdr-s6-10-entitlement-demonstration) Entitlement demonstration | Options not lettered | Provisional (consultation Q-ACCESS-CONTROL) | R-ENTITLEMENT, R-ABSENCE, R-PARTICIPATION | [00 §5.4, §12.3](./00-architecture-overview.md); [02 §7.4, §7.5, §7.7](./02-vc-data-model.md) |
+| [PDR-S6-10](#59-pdr-s6-10-entitlement-demonstration) Entitlement demonstration | Options not lettered | Provisional (consultation Q-ACCESS-CONTROL) | R-ENTITLEMENT, R-ABSENCE, R-PARTICIPATION | [00 §5.4, §12.3, §6.6](./00-architecture-overview.md); [02 §7.4, §7.5, §7.7](./02-vc-data-model.md) |
 | [PDR-S7-3](#510-pdr-s7-3-validity-and-refresh-policy-per-data-type) Validity and refresh policy per data type | (c), with (b) | Proposed (14 §16, no consultation question) | R-REUSE, R-WITHDRAWAL, R-LIABILITY | [14 §16.2, §16.3, §16.4, §16.5](./14-credential-revocation.md); [07 §4.5](./07-state-assembly.md) |
 | [PDR-S7-4](#511-pdr-s7-4-correction-versus-withdrawal) Correction versus withdrawal | Options not lettered | Specified for revocation and suspension; the replacement reason is proposed (14 §16.1) | R-WITHDRAWAL, R-LIABILITY | [14 §1, §8, §16.1, §16.6](./14-credential-revocation.md) |
 | [PDR-S7-5](#512-pdr-s7-5-supersession) Supersession | (d) | Specified for revocation on replacement (14 §1); the back-reference is proposed (14 §16.1) | R-WITHDRAWAL, R-LIABILITY | [14 §1, §16.1](./14-credential-revocation.md); [02 §5.5](./02-vc-data-model.md); [07 §7.3](./07-state-assembly.md) |
@@ -14056,7 +14134,7 @@ When a design changes, the entry for each decision it bears on changes in the sa
 
 **Reading: (c), with (e).** (c), with (e) as a target, which together approach (f). Issuance and presentation use OpenID for Verifiable Credential Issuance and for Verifiable Presentations, with issuers discovered through the federation. Encrypted replication between platforms is a target, to be specified in a sub-spec not yet written.
 
-**Reasons.** Standard issuance and presentation protocols are those that wallet and smart-data ecosystems use, so an extension or a new participant needs no coordinated change to a bespoke interface (R-ALIGNMENT, R-PARTICIPATION). Presentation puts a disclosure decision at the moment a party asks (R-MINIMISATION), and no hub sits between parties (R-DATA-PATH). Encrypting replicated credentials per recipient is the route by which a copy stays subject to the original's conditions (R-COPIES).
+**Reasons.** Standard issuance and presentation protocols are those that wallet and smart-data ecosystems use, so an extension or a new participant needs no coordinated change to a bespoke interface (R-ALIGNMENT, R-PARTICIPATION). Presentation puts a disclosure decision at the moment a party asks (R-MINIMISATION), and no intermediary sits between parties (R-DATA-PATH). Encrypting replicated credentials per recipient is the route by which a copy stays subject to the original's conditions (R-COPIES).
 
 **Strongest counter-argument.** Much property data moves today by replication, and under replication the disclosure decision at the time of asking disappears, as the decision map notes. The specification names replication as a target without its conditions, so the part of the design that matches current practice is the part that is least specified.
 
@@ -14066,7 +14144,7 @@ When a design changes, the entry for each decision it bears on changes in the sa
 
 **Requirements.** R-ALIGNMENT, R-DATA-PATH, R-PARTICIPATION, R-MINIMISATION, R-COPIES.
 
-**Specification.** [00 §4.5, §12.4](./00-architecture-overview.md); [03 §6.4, §6.5](./03-did-methods.md).
+**Specification.** [00 §4.5, §12.4](./00-architecture-overview.md); [03 §6.4, §6.5](./03-did-methods.md); [18 §4, §7](./18-architecture-alternatives.md).
 
 ---
 
@@ -14112,7 +14190,7 @@ When a design changes, the entry for each decision it bears on changes in the sa
 
 **Reasons.** Who operates the framework is a governance decision. What the specification can state is the technical consequence of any choice: an operator that signs statements, rather than carries data, meets R-DATA-PATH whoever it is, and criteria, refusal and review written into the accreditation process (04 §10.5) apply to any operator.
 
-**Strongest counter-argument.** The specification assumes a single anchor with the powers 04 lists. An arrangement with several anchors, or none, would need parts of 04 rewritten, so the specification is not neutral between every option the decision might consider.
+**Strongest counter-argument.** The specification assumes a single anchor with the powers 04 lists. An arrangement with several anchors, or none, would need parts of 04 rewritten, so the specification is not neutral between every option the decision might consider. The ecosystem roles of 00 §6.6 (proposed) hold each role in a separate federation entity, so roles can be handed over one at a time, but they still assume one anchor.
 
 **What would change the reading.** Not applicable. A decision that placed the operator in the data path would conflict with 04 §1.2 and require it to change.
 
@@ -14120,7 +14198,7 @@ When a design changes, the entry for each decision it bears on changes in the sa
 
 **Requirements.** R-PARTICIPATION, R-DATA-PATH, R-ENTRY.
 
-**Specification.** [04 §1.2, §3, §10.1, §10.4, §10.5](./04-openid-federation.md).
+**Specification.** [04 §1.2, §3, §10.1, §10.4, §10.5](./04-openid-federation.md); [00 §6.6](./00-architecture-overview.md); [18 §4, §6](./18-architecture-alternatives.md).
 
 ---
 
@@ -14235,9 +14313,9 @@ When a design changes, the entry for each decision it bears on changes in the sa
 
 ### 5.6 PDR-S5-10: Subject discovery
 
-**Reading: Options not lettered.** A federated query. Hubs are found through the federation; each advertises a query service, takes one subject identifier, and returns the holdings the requester may learn of plus any public credentials. A hub holding the relevant trust mark has to answer, even if the answer is empty. A transaction is found through its own identifier. There is no central index.
+**Reading: Options not lettered.** A federated query. Repositories are found through the federation by a proposed `repository` Trust Mark; each advertises a query service, takes one subject identifier, and returns the holdings the requester may learn of plus any public credentials. A repository holding the relevant trust mark has to answer, even if the answer is empty. A transaction is found through its own identifier. There is no central index.
 
-**Reasons.** A party holding only a UPRN or title number can locate every hub with holdings about it, without prior arrangement, and the obligation to answer makes the query complete (R-DISCOVERY). No party sees every query or sits in the data path (R-DATA-PATH). Restricted credentials are never returned by the query, only through the normal access route (R-ENTITLEMENT), and hubs are asked to record queries so a subject can learn who asked (R-CONTROLLER).
+**Reasons.** A party holding only a UPRN or title number can locate every repository with holdings about it, without prior arrangement, and the obligation to answer makes the query complete (R-DISCOVERY). No party sees every query or sits in the data path (R-DATA-PATH). Restricted credentials are never returned by the query, only through the normal access route (R-ENTITLEMENT), and repositories are asked to record queries so a subject can learn who asked (R-CONTROLLER).
 
 **Strongest counter-argument.** The decision map separates whether a subject's existence is disclosable from what is true of it, and the specification does not settle the first: until it does, only a requester already entitled to read something learns of a holding, which excludes the newly instructed party the requirement describes. If nobody holds Property and Title between sales, there is nothing to find.
 
@@ -14247,7 +14325,7 @@ When a design changes, the entry for each decision it bears on changes in the sa
 
 **Requirements.** R-DISCOVERY, R-ENTITLEMENT, R-CONTROLLER, R-DATA-PATH.
 
-**Specification.** [03 §6.4, §6.5](./03-did-methods.md); [00 §5.3](./00-architecture-overview.md).
+**Specification.** [03 §6.4, §6.5](./03-did-methods.md); [00 §5.3](./00-architecture-overview.md); [04 §5](./04-openid-federation.md); [18 §5, §7](./18-architecture-alternatives.md).
 
 ---
 
@@ -14293,7 +14371,7 @@ When a design changes, the entry for each decision it bears on changes in the sa
 
 **Reasons.** The credential that establishes the relationship is the proof of entitlement, so no separate access list is consulted (R-ENTITLEMENT). Relationship credentials are issued by providers, so the data subject need not be online for a party to be admitted (R-ABSENCE).
 
-**Strongest counter-argument.** Entitlement is role-level unless the issuer names recipients, so a party with a role can obtain facts it has no need for at that role's level. Who may issue a transaction role, and whether that issuer may refuse, is unstated, which is a point at which one organisation could refuse a conformant participant (R-PARTICIPATION).
+**Strongest counter-argument.** Entitlement is role-level unless the issuer names recipients, so a party with a role can obtain facts it has no need for at that role's level. The orchestrator admits parties, so it is a point at which one organisation could refuse a conformant participant (R-PARTICIPATION); the duty to admit on published evidence and record refusals is a proposal (00 §6.6.2), not yet a rule.
 
 **What would change the reading.** If the flow-by-flow controller analysis (S6-4) finds a flow whose lawful basis does not follow from a role, entitlement for that flow needs a consent or delegation artefact (S6-3), which the specification does not define.
 
@@ -14301,7 +14379,7 @@ When a design changes, the entry for each decision it bears on changes in the sa
 
 **Requirements.** R-ENTITLEMENT, R-ABSENCE, R-PARTICIPATION.
 
-**Specification.** [00 §5.4, §12.3](./00-architecture-overview.md); [02 §7.4, §7.5, §7.7](./02-vc-data-model.md).
+**Specification.** [00 §5.4, §12.3, §6.6](./00-architecture-overview.md); [02 §7.4, §7.5, §7.7](./02-vc-data-model.md).
 
 ---
 
@@ -14358,4 +14436,135 @@ When a design changes, the entry for each decision it bears on changes in the sa
 **Specification.** [14 §1, §16.1](./14-credential-revocation.md); [02 §5.5](./02-vc-data-model.md); [07 §7.3](./07-state-assembly.md).
 
 <!-- trace:end -->
+
+---
+
+# 18 Architecture Alternatives
+
+**Version:** 0.1 (Draft)
+**Date:** 10 December 2026
+**Author:** Ed Molyneux
+**Status:** Draft. Evidence for the governance record's decisions, not an answer to them
+**Parent:** [00 — Architecture Overview](./00-architecture-overview.md)
+
+---
+
+## 1. Purpose
+
+This sub-spec compares the ecosystem architecture of [00 §6.6](./00-architecture-overview.md) with the other shapes a property data framework could take, requirement by requirement. It is evidence for the decisions that choose a shape, chiefly PDR-S5-1 (exchange model), PDR-S5-10 (subject discovery) and PDR-S8-1 (framework operation). It does not answer them. The requirements it uses are the 29 candidate requirements in the governance record ([requirements](https://github.com/property-data-standards-co/governance/blob/main/requirements.md)), at the commit named in `trace/decisions.json`, none of which is ratified, and a different requirement set would give a different comparison.
+
+Where this architecture does worse than an alternative, that is stated first. The decision trace ([17](./17-decision-trace.md)) reads the same design one decision at a time; this sub-spec reads it as a whole.
+
+## 2. What Is Being Compared
+
+An architecture here is an answer to three questions: who holds credentials for others, who runs a transaction, and how a party finds what is held. Everything else is held constant where the alternative allows it: signed credentials ([02](./02-vc-data-model.md)), issuer authority resolved through the federation ([04](./04-openid-federation.md)), and the vocabulary ([01](./01-entity-graph.md)).
+
+### 2.1 What Every Candidate Needs
+
+Three things do not go away under any candidate that meets R-INDEPENDENCE, so they do not distinguish one candidate from another.
+
+- **Signed credentials.** A consumer can check a fact without trusting whoever passed it on only if the issuer signed it. A central store does not change that. It changes where the signed credential sits.
+- **A way to establish who may assert what.** A relying party still has to learn that an issuer was entitled to sign. That is PDR-S4-1, and a central store answers it only by becoming the registry of issuers, which is option (b) of that decision.
+- **Keys held for people who will not hold them.** A consumer or a two-person firm still needs a key to sign and, under encryption, to decrypt (R-SMALL-FIRM, R-ABSENCE). Some account provider holds it.
+
+A central hub therefore removes discovery, replication between platforms, and the work of proving that many implementations interoperate. It does not remove the federation, the account providers or the keys.
+
+### 2.2 The Candidates
+
+| | Candidate | Holding | Running a transaction | Finding what is held |
+|---|---|---|---|---|
+| **A** | Federated roles (this specification) | Many repositories, each accredited ([00 §6.6](./00-architecture-overview.md)) | Many orchestrators, one per transaction | A query each repository answers for itself ([03 §6.5](./03-did-methods.md)) |
+| **B** | Single hub, access-controlled | One store; data trusted because the hub holds it | The hub | Look in the hub |
+| **C1** | Single encrypted repository | One store of signed credentials, each encrypted to the transaction's and its recipients' keys ([00 §12.4](./00-architecture-overview.md)) | Many orchestrators | Look in the repository |
+| **C2** | Single encrypted hub | As C1 | The hub, for every transaction | Look in the hub |
+| **D** | Central index, federated holding | Many repositories | Many orchestrators | A register mapping each subject to the repositories holding data about it |
+| **E** | Point-to-point APIs | Each system holds its own data, unsigned | Each system | Bilateral arrangement |
+| **F** | Replication between platforms | Every participating platform holds a full copy | Whichever platform started it | Ask any platform in the group |
+| **G** | Holder wallets only | Each data subject and firm, in its own wallet | Nobody; parties present directly | Ask the holder |
+
+B is how a single industry platform usually works. E and F are how much property data moves today. C1 and C2 are the single industry-wide hub made safe by encryption: the hub holds only ciphertext, and only recipients can decrypt it.
+
+## 3. Requirements That Do Not Discriminate
+
+Fourteen requirements are met or failed by things other than the architecture's shape: the vocabulary, the credential model or the conformance suite. Any candidate that keeps signed credentials and the vocabulary meets them equally. They are R-SUBJECT, R-IDENTIFIERS, R-SEMANTICS, R-EXTENSION (for C1, C2 and A, where the store does not need to understand what it holds), R-BOUNDARY, R-PROVENANCE, R-ARTEFACT, R-AUTHORITY, R-LIABILITY, R-CLASSIFICATION, R-PUBLIC, R-RENDERING and R-ALIGNMENT, plus R-WITHDRAWAL wherever status lists are kept. B, E and F fail several of them, but because their data is unsigned or their interfaces are bespoke, not because of their topology. G fails R-PUBLIC, because every disclosure waits on the holder; it also fails R-ABSENCE, which is in the table below.
+
+The comparison below uses the fifteen that do discriminate.
+
+## 4. Comparison
+
+**Met** means met by the structure. **Governed** means met only if the operator of a single point is governed to meet it, through published and appealable criteria, regulation or statute, so the requirement is answered by S8 rather than by the architecture. **Partly** means met with a stated gap. **Fails** means the structure prevents it.
+
+| Requirement | A | B | C1 | C2 | D | E | F | G |
+|---|---|---|---|---|---|---|---|---|
+| R-DISCOVERY | Partly | Met | Met | Met | Met | Fails | Partly | Fails |
+| R-PARTICIPATION | Met | Governed | Governed | Governed | Governed | Met | Governed | Met |
+| R-DATA-PATH | Met | Governed | Governed | Governed | Met | Met | Met | Met |
+| R-ENTRY | Met | Governed | Governed | Governed | Governed | Fails | Fails | Met |
+| R-INDEPENDENCE | Met | Fails | Met | Met | Met | Fails | Fails | Met |
+| R-REUSE | Met | Partly | Met | Met | Met | Fails | Partly | Met |
+| R-CONTROLLER | Partly | Met | Met | Met | Partly | Partly | Fails | Met |
+| R-CONFIDENTIALITY | Met | Fails | Met | Met | Met | Fails | Fails | Met |
+| R-MINIMISATION | Met | Governed | Partly | Partly | Partly | Met | Fails | Met |
+| R-COPIES | Met | Met | Met | Met | Met | Partly | Fails | Met |
+| R-ENTITLEMENT | Met | Governed | Met | Met | Met | Partly | Fails | Met |
+| R-ABSENCE | Met | Met | Met | Met | Met | Met | Met | Fails |
+| R-SMALL-FIRM | Met | Met | Met | Met | Met | Met | Met | Fails |
+| R-INCREMENTAL | Met | Fails | Partly | Fails | Met | Met | Met | Fails |
+| R-INTEROPERATION | Partly | Met | Met | Met | Partly | Partly | Partly | Partly |
+
+Some of the ratings are not obvious:
+
+- **R-DATA-PATH for B, C1 and C2.** The test asks whether data transits a body that *governs the framework*. A single hub run by a venture separate from the framework's governing body passes as worded, even though every transaction transits it. It fails if the same body governs the framework and runs the hub. A single hub therefore needs the separation between operating the framework and operating infrastructure that the governance record's decision map asks PDR-S8-1 to test.
+- **R-MINIMISATION for C1 and C2.** Encryption hides content, not activity. The hub learns which properties are in a transaction, which parties are admitted to each, and who reads what and when. That is the leak the requirements record names between R-DISCOVERY and R-CONTROLLER, concentrated in one body. D has the same exposure for queries. A spreads it across repositories, each of which sees only what it holds.
+- **R-CONTROLLER for A.** Where the controller of each flow is is stated per flow ([16 §8.5](./16-framework-ontology.md)), but with many repositories and orchestrators the mapping has more parties. One hub is one controller.
+- **R-INTEROPERATION for A.** Two conformant implementations must exchange without agreement. With one hub there is only one counterparty, so the requirement is met trivially. With many, it rests on the conformance suite ([15](./15-conformance-testing.md)).
+
+## 5. Where This Architecture Does Worse
+
+**Discovery is incomplete by construction.** A federated query finds what is held only if every repository answers, and it finds nothing between sales if nobody holds Property and Title credentials then ([03 §6.5](./03-did-methods.md)). C1, C2 and D are complete as long as everyone deposits.
+
+**The controller mapping has more parties.** Each repository, orchestrator and account provider is a controller or a processor for something. That makes R-CONTROLLER harder to meet and harder to explain to a data subject than one hub would.
+
+**There are more moving parts.** Accreditation, conformance and interoperation testing are needed for every repository and orchestrator, where a single hub needs them once. That cost lands on the framework and on every implementer, and it is the main practical argument for a single hub.
+
+**There is no single place to audit.** One hub can hold a complete record of who read what about a property. A has to assemble that record from each repository's query records, which [03 §6.5](./03-did-methods.md) (item 6) recommends but does not require.
+
+## 6. Where This Architecture Does Better
+
+**No single point of refusal.** In A, no organisation can keep a conformant party out of the framework. An orchestrator can refuse admission to one sale, but only against evidence it has published, with the refusal recorded ([00 §6.6.2](./00-architecture-overview.md)), and a party can take its business to another orchestrator. In B, C1 and C2, the hub decides who may hold, and in C2 also who may take part in any sale. That can be governed, but then R-PARTICIPATION is met by the hub's governance and not by the architecture, and it is only as good as that governance.
+
+**Activity is not concentrated.** No body in A learns of every transaction. Under C1 and C2 one body does, encryption notwithstanding.
+
+**Adoption is incremental.** Existing hubs and case-management systems can take part role by role, keeping their own stores, without every participant moving at once (R-INCREMENTAL). A single hub needs everyone to deposit with it before discovery through it is complete, and C2 displaces every existing orchestration system.
+
+**Failure stays local.** An outage, breach or insolvency affects the holdings of one repository. No requirement tests resilience or market concentration, so this advantage does not appear in §4. A coalition that weighs it should add a requirement for it rather than carry it as an unstated reason.
+
+## 7. A Single Repository Is a Configuration of This Architecture
+
+Nothing in A forbids a single repository. If the sector set up one industry-wide repository and every orchestrator deposited there, A would become C1. Discovery would collapse to a query with one respondent, and the rest of the architecture would be unchanged. C1 uses the same credentials, encryption, account providers and federation as A.
+
+So the choice is not between A and C1. It is whether the framework **requires** one repository or **permits** many:
+
+| | Requires one repository | Permits many |
+|---|---|---|
+| Discovery | Complete, if deposit is mandatory | Federated query; complete only if every repository answers |
+| Controller mapping | One holder | One per repository |
+| Who can refuse | The repository, governed | Nobody across the framework; an orchestrator for one sale, on published evidence |
+| What one body sees | Every transaction's existence and access pattern | Its own holdings |
+| Adoption | Everyone deposits | Role by role |
+| A single shared repository | Mandatory | Possible, by choice |
+
+Permitting many keeps a single repository possible without making it mandatory. Requiring one buys complete discovery and a single controller, and pays with a governed point of refusal and with concentrated activity.
+
+### 7.1 The Enduring Record
+
+The strongest case for a shared repository is the gap left by A: between sales there is no transaction and no orchestrator, so nothing in A says who holds a property's Property and Title credentials. A shared repository for that enduring record only, with transactions orchestrated and held as in A, would close the gap without routing live sales through one body. A could adopt it as an optional custodian holding the `repository` Trust Mark, and nothing else in A would change. Who operates it, and whether deposit would be required, are questions for S2 and S8, not for this specification.
+
+## 8. What Would Change This Comparison
+
+- **The federated query proves incomplete in practice.** If repositories do not answer reliably, the case for D or C1 strengthens. The obligation in [03 §6.5](./03-did-methods.md) is testable at Level 2, so this can be measured.
+- **A single hub can be governed with published, appealable admission and statutory backing.** If so, C1 matches A on R-PARTICIPATION and R-ENTRY, and the remaining difference is concentration of activity.
+- **Ciphertext held by a hub is treated as personal data with the hub as controller.** That bears on A's repositories as well, but it costs C1 and C2 most, because they hold everything.
+- **Metadata can be protected.** If private information retrieval, or something like it, can hide the access pattern from the store at acceptable cost, C1 loses its main privacy disadvantage.
+- **The requirement set changes.** A ratified requirement on resilience or market concentration would weigh against B, C1 and C2. Dropping R-PARTICIPATION or R-INCREMENTAL would remove most of A's advantage.
 

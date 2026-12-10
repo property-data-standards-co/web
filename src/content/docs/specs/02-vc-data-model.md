@@ -4,11 +4,13 @@ description: "PDTF 2.0 specification document."
 ---
 
 
-**Version:** 0.13 (Draft)
+**Version:** 0.14 (Draft)
 **Date:** 9 December 2026
 **Author:** Ed Molyneux
 **Status:** Draft
 **Parent:** [00 — Architecture Overview](/specs/00-architecture-overview/)
+
+**Changes in v0.14:** §3.7 and §3.8 name the issuer of TransactionRole and Transaction credentials as the transaction's orchestrator ([00 §6.6](/specs/00-architecture-overview/)), in place of "the platform". §7.7 names a repository ([00 §6.6](/specs/00-architecture-overview/)) among the systems that MUST NOT serve a credential outside `recipients`.
 
 **Changes in v0.13:** `replaces` (§2.2) and `sourceAsOf` (§6.4) are added and defer to 14 §16; §2.3 points refresh to it; §13.2 Q7 is answered by 14 §16.1. The context excerpt adds both terms.
 
@@ -652,7 +654,7 @@ The giftor's link to the offer lives here (`offerId`) rather than on the Offer, 
 
 **Subject ID:** `urn:pdtf:role:{id}` — a generated URN.
 
-**Issuer:** The platform.
+**Issuer:** The transaction's orchestrator ([00 §6.6](/specs/00-architecture-overview/)), on the evidence of the role it publishes.
 
 This is how a lender becomes a party to the transaction (Q4.2 in 00). It asserts participation in a role, not a relationship to another named party. Access is then governed by `termsOfUse.roleRestrictions` on the credentials the lender requests.
 
@@ -783,7 +785,7 @@ This is how a lender becomes a party to the transaction (Q4.2 in 00). It asserts
 
 **Subject ID:** `did:web:{host}:transactions:{id}` — the transaction's own DID.
 
-**Issuer:** The platform hosting the transaction.
+**Issuer:** The transaction's orchestrator, which hosts the Transaction DID ([00 §6.6](/specs/00-architecture-overview/)).
 
 *Note: The `saleContext` fields were previously part of the monolithic v1 `ownership` object and have been decomposed per Q7.1.*
 
@@ -1616,7 +1618,7 @@ A role restriction says *which kind* of party may see a credential. Some credent
 
 - `recipients` **narrows**; it never widens. A requester must satisfy the `confidentiality` level and `roleRestrictions` first, and then also prove control of one of the listed DIDs. It does so by presenting with a holder-signed `vp+jwt` (§9), or by authenticating as that DID to the platform serving the credential.
 - `recipients` MUST NOT be combined with `public`, because a public credential has no requester to check.
-- A platform or hub that holds the credential for others MUST NOT serve it to anyone outside `recipients`, even another party on the transaction with a matching role.
+- An orchestrator, repository or other system that holds the credential for others MUST NOT serve it to anyone outside `recipients`, even another party on the transaction with a matching role.
 - Under envelope encryption ([00 §12.4](/specs/00-architecture-overview/)), the recipient DIDs are the JWE recipients, so the list is enforced cryptographically as well as by filtering.
 - A person's DID in `recipients` is personal data, so a credential that lists one SHOULD set `pii: true`.
 

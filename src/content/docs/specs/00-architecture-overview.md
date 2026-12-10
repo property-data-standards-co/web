@@ -4,9 +4,13 @@ description: "PDTF 2.0 specification document."
 ---
 
 
-**Version:** 0.12 (Draft)
-**Date:** 9 December 2026
+**Version:** 0.14 (Draft)
+**Date:** 10 December 2026
 **Author:** Ed Molyneux
+
+**Changes in v0.14:** §13 lists sub-spec 18, architecture alternatives.
+
+**Changes in v0.13:** New §6.6 Ecosystem Roles (proposed): the roles an organisation can hold (Trust Anchor, Trust Mark issuer, data provider, account provider, orchestrator, repository, relying party, holder), what each issues and hosts, how it is recognised, the orchestrator's admission duty, which combinations change what a verifier can rely on, and how a service that covers several roles is recognised role by role. §3, §5.3, §6.5, §7, §9, §11 and §12 use the same names in place of "the platform".
 
 **Changes in v0.12:** §13 lists sub-spec 17, the decision trace.
 
@@ -172,7 +176,7 @@ Transaction (did:web:platform.example.com:transactions:*)
 ```
 
 **Participation decomposed:** The old "Participation" entity is replaced by five precise relationship credentials, each referencing the Transaction. (The sixth relationship credential, PropertyTitleLink, references no Transaction; see above.)
-- **SellerCapacity** — the capacity in which a party sells, linking a Person or Organisation DID to the Transaction (and optionally to a Title). The owner starts by asserting it; the platform then verifies against Title.registerExtract.proprietorship (claim-vs-evidence separation). This is what establishes the right to sell.
+- **SellerCapacity** — the capacity in which a party sells, linking a Person or Organisation DID to the Transaction (and optionally to a Title). The owner starts by asserting it; the account provider ([§6.6](#66-ecosystem-roles)) then verifies against Title.registerExtract.proprietorship (claim-vs-evidence separation). This is what establishes the right to sell.
 - **Offer** — a buyer's offer. Always identifies exactly one buyer; joint purchasers each hold one with the same `offerId`.
 - **Gift** — a giftor's contribution towards an offer. Carries the giftor's `offerId` so that `Offer ⇒ Buyer` stays exact.
 - **Representation** — one party instructed by another. The retainer is with the client, so a conveyancer is instructed by a person, not by an offer; a prospective buyer with no offer yet can still be represented. The credential model supports both Person and Organisation on either side.
@@ -437,7 +441,7 @@ Transaction DID (did:web:platform.example.com:transactions:abc123)
   → Credential issuer metadata (for adapters providing data to this transaction)
 ```
 
-Finding a transaction, or the holders of facts about a property or title, from the subject's identifier alone is subject discovery. Its working assumption, a query that each hub answers for itself, is stated in [03 §6.5](/specs/03-did-methods/) (provisional, consultation Q-SUBJECT-DISCOVERY).
+Finding a transaction, or the holders of facts about a property or title, from the subject's identifier alone is subject discovery. Its working assumption, a query that each repository answers for itself, is stated in [03 §6.5](/specs/03-did-methods/) (provisional, consultation Q-SUBJECT-DISCOVERY).
 
 ### 5.4 Access Control
 
@@ -613,16 +617,16 @@ EBSI's Root-TAO/TAO hierarchy is conceptually elegant — trust chains are VCs a
 
 ### 6.5 Three-Phase Evolution
 
-**Phase 1 (now): The Platform as Federation Trust Anchor**
-- The platform operator runs the interim Trust Anchor at `https://propdata.org.uk` ([04 §3](/specs/04-openid-federation/); who operates it is held open by consultation [Q-TRUST-ANCHOR](/consultation/#q-trust-anchor))
+**Phase 1 (now): One Operator Holding Every Role**
+- A single operator holds every ecosystem role of [§6.6](#66-ecosystem-roles) and runs the interim Trust Anchor at `https://propdata.org.uk` ([04 §3](/specs/04-openid-federation/); who operates it is held open by consultation [Q-TRUST-ANCHOR](/consultation/#q-trust-anchor))
 - Existing collectors become OID4VCI credential issuers (adapters) as leaf entities
 - Each adapter holds trust marks issued by the trust anchor
 - Federation metadata is served from the Trust Anchor's `.well-known/openid-federation` and federation endpoints
-- The reference platform is the sole account provider for user DIDs
+- That operator is the sole account provider for user DIDs
 - "Map-and-wrap": call existing APIs (HMLR OC1, EPC API, EA flood), issue as signed VCs via OID4VCI
 
 **Phase 2 (medium-term): Federated Governance**
-- Property sector governance body operates the trust anchor (or becomes a higher-level trust anchor above the platform operator)
+- Property sector governance body operates the trust anchor (or becomes a higher-level trust anchor above the Phase 1 operator)
 - Multiple organisations can run adapters (search providers, data aggregators, account providers) — each with their own entity configuration and trust marks
 - Adapters hosted independently (`adapters.propdata.org.uk`) with their own federation metadata
 - SRA/CLC issue `regulated-conveyancer` trust marks directly
@@ -635,6 +639,60 @@ EBSI's Root-TAO/TAO hierarchy is conceptually elegant — trust chains are VCs a
 - Primary source credentials carry higher trust weight than proxy credentials
 - Verifiers can resolve trust chains to government sources without intermediaries
 
+### 6.6 Ecosystem Roles
+
+:::note[Proposed: the roles an organisation can hold in the framework]
+This section is the single statement of the framework's ecosystem roles: what each role does, what it issues and hosts, how a verifier recognises it, and which roles one organisation can hold together. Other sub-specs use these names. It describes roles, not operators: who holds each role, and how many organisations hold it, is not decided here. The trust marks it relies on are part of the catalogue held open by consultation [Q-TRUST-MARKS](/consultation/#q-trust-marks), and who operates the Trust Anchor is held open by [Q-TRUST-ANCHOR](/consultation/#q-trust-anchor).
+:::
+
+The framework has two sets of roles. **Transaction roles** (Seller, Buyer, Conveyancer, Lender and the rest) are what a party is *in a sale*, and live on relationship credentials ([16 §6.2](/specs/16-framework-ontology/)). **Ecosystem roles**, below, are what an organisation *does for the framework*: issue data, hold accounts, run transactions, hold credentials for others, accredit, or rely. A product or service is not a role: one service often covers several (§6.6.3). A conveyancing firm is a Conveyancer in a sale and may also be an orchestrator, an account provider and a relying party in the ecosystem.
+
+**Roles are held by federation entities, not by organisations.** Each role an organisation holds is held by a federation entity with its own Entity Configuration, Trust Marks and keys ([04 §4](/specs/04-openid-federation/)). One organisation can run several entities. Because each role is a separate entity, a role can be accredited, suspended, withdrawn or handed to another organisation without disturbing the others, and a verifier can see which roles one organisation holds.
+
+#### 6.6.1 The Roles
+
+| Role | What it does | Issues | Hosts | Recognised by |
+|---|---|---|---|---|
+| **Trust Anchor** | Publishes the federation's root statements and the rules for admission. Holds no data and serves no credentials | Entity Statements for its subordinates | Federation endpoints, the bootstrap bundle ([04 §3, §9.3](/specs/04-openid-federation/)) | Its key, pinned by verifiers |
+| **Trust Mark issuer** | Accredits entities for a role against published criteria ([04 §10.5](/specs/04-openid-federation/)). May be the Trust Anchor or a body it authorises, such as a regulator for conveyancers | Trust Marks | The mark policy at its `ref` URL | Named as a mark issuer in the Trust Anchor's configuration |
+| **Data provider** | Issues credentials about assets. A primary source issuing from its own records is a `root_issuer`; an adapter reproducing a source that does not issue is a `trusted_proxy` and names the source in `proxy_for` ([04 §8](/specs/04-openid-federation/)) | Property and Title credentials for its authorised paths, and PropertyTitleLink credentials where the link's rule makes it the issuer ([01 §3.2](/specs/01-entity-graph/)) | Its status lists, and an issuance endpoint | `pdtf-verified-issuer`, with `delegation.authorised_paths` and `trust_level` |
+| **Account provider** | Holds accounts for persons and firms that do not run their own infrastructure: hosts their DIDs, holds their keys, and signs their assertions only on their action ([02 §3.2.1](/specs/02-vc-data-model/); [06 §3.2](/specs/06-key-management/)). Verifies identity and binds it to the DID | IdentityBinding and SellerCapacity credentials; a person's or firm's own credentials, under that party's DID | Hosted DID documents (`did:web:{provider}:…`), and the status lists for what it issues | `account-provider`, with `delegation.hosted_dids` ([04 §5.4](/specs/04-openid-federation/)) |
+| **Orchestrator** | Runs a transaction. Mints the Transaction DID, hosts its DID document and service endpoints, keeps the roster, admits parties by issuing role credentials, and records milestones. "Orchestration" in other descriptions of a property data exchange | TransactionCredential and TransactionRole credentials | The Transaction DID document and its `PdtfTransactionEndpoint` ([03 §4.3, §6.1](/specs/03-did-methods/)); the transaction's credentials, or pointers to where they are held | `orchestrator` (proposed, [04 §5](/specs/04-openid-federation/)) |
+| **Repository** | Holds credentials about subjects on behalf of others, and answers subject queries ([03 §6.5](/specs/03-did-methods/)). A repository that keeps Property and Title credentials after a sale completes is a *custodian* for the enduring record | Nothing of its own. It serves what others issued, under their access policies ([07 §4.5](/specs/07-state-assembly/)) | Credentials it holds for others; a `PdtfSubjectQuery` service | `repository` (proposed, [04 §5](/specs/04-openid-federation/)) |
+| **Relying party** | Requests credentials, verifies them, composes state and acts on it: a lender, a conveyancer, a valuer, a buyer. Publishes its acceptance policies ([14 §16.4](/specs/14-credential-revocation/)) and may be issued credentials it can rely on ([02 §7.8](/specs/02-vc-data-model/)) | Nothing required | Nothing required | Its role credential in the transaction; no Trust Mark is needed to rely |
+| **Holder** | A person or firm holding its own credentials in a wallet, under a key it controls (`did:key`, or its own `did:web`) | Its own assertions | Its own DID document, if `did:web` | Its DID; no Trust Mark is needed |
+
+A Trust Mark is needed to **issue** on behalf of others or to **host** for others, never to **hold** or to **rely**. That keeps entry to the framework open for parties that only take part in sales (R-PARTICIPATION), and confines accreditation to the roles whose failure affects someone else.
+
+The repository is not called a hub. In descriptions of property data exchange a hub usually also runs transactions, which here is the orchestrator's role. Holding credentials and running a transaction are separable, and a repository can hold the enduring record of a property between sales, when there is no transaction to run. An existing data hub (§11) usually holds both roles.
+
+#### 6.6.2 The Orchestrator
+
+The orchestrator is the role earlier versions of this specification called "the platform hosting the transaction". It carries the most authority over a sale, because it decides who is admitted.
+
+- **One orchestrator per Transaction.** The Transaction DID is minted under the orchestrator's domain, and its DID document names the orchestrator as `controller`. Other systems taking part in the sale are parties to it, through a TransactionRole such as `platformSupport` ([16 §6.2](/specs/16-framework-ontology/)), or repositories holding its credentials. They do not issue role credentials for it.
+- **Admission on published criteria.** An orchestrator admits a party by issuing it a role credential on evidence of its role, such as an instruction from a seller or buyer, or an accepted Offer for a lender. It publishes the evidence it accepts for each role, records each refusal with the reason, and gives the refused party that record, as a Trust Mark issuer does ([04 §10.5](/specs/04-openid-federation/)). An orchestrator that could refuse a party holding the evidence it publishes would be the single point of refusal R-PARTICIPATION tests for.
+- **Withdrawal.** When a party leaves the sale, the orchestrator revokes its role credential, which removes its access ([14 §7](/specs/14-credential-revocation/)).
+- **Change of orchestrator.** How a Transaction moves to another orchestrator, for example when a firm changes system mid-sale, is not yet specified. The DID cannot move without changing its identifier, so the likely route is a successor Transaction DID that names its predecessor in `alsoKnownAs`, with role credentials reissued under it. This is left open.
+
+#### 6.6.3 Holding Several Roles
+
+A product or service is not a role. A service sold to firms commonly covers several roles at once: a case-management or transaction-management system may be orchestrator, account provider and repository for the firms that use it; a data hub may be orchestrator and repository; a search or data service is a data provider, as a `trusted_proxy` for sources that do not issue. The framework recognises each role separately. A service runs one federation entity per role it holds, is accredited for each by its own Trust Mark, and conforms role by role ([15](/specs/15-conformance-testing/)). Nothing requires a service to cover only one role, and nothing requires a firm to take every role from one service: a firm can use one service as its orchestrator and another as its account provider.
+
+Where a service runs a role for a customer, for example as an orchestrator under the customer firm's own domain, the Trust Mark names the organisation accountable for that role's conduct. Whether that is the service's operator or its customer is not decided here; it is for each mark's policy to state ([04 §10.5](/specs/04-openid-federation/)).
+
+Most organisations will hold more than one role, and most combinations are ordinary. A few change what a verifier can rely on, and the table records those.
+
+| Combination | Effect |
+|---|---|
+| Orchestrator and account provider | The organisation both admits parties and signs for them. Common for conveyancing and agency platforms. A verifier can still tell the roles apart, because each is a separate entity, but a party's assertions and its admission rest on the same organisation's conduct (R-INDEPENDENCE) |
+| Orchestrator and repository | Ordinary. The transaction's credentials are held where the transaction is run |
+| Data provider and orchestrator | Ordinary. Composition orders by trust level and not by who runs the transaction ([07 §7.2](/specs/07-state-assembly/)), so an orchestrator's own data gains nothing from its role |
+| Trust Mark issuer and any role it accredits | It would accredit itself. Its own marks are granted on the same published criteria and reviewed by someone other than the decision-maker ([04 §10.5](/specs/04-openid-federation/)) |
+| Trust Anchor and any other role | The Trust Anchor is outside the data path only if the organisation operating it holds no role that issues, hosts or serves credentials. Where it does, the anchor's operator is also a participant whose competitors it admits, and that is stated rather than assumed away |
+
+In the first phase one organisation holds every role ([§6.5](#65-three-phase-evolution); [04 §10.1](/specs/04-openid-federation/)). The separation in this section is what lets those roles be handed to other organisations one at a time, without reissuing anything held under another role.
+
 ---
 
 ## 7. Key Management
@@ -645,7 +703,7 @@ EBSI's Root-TAO/TAO hierarchy is conceptually elegant — trust chains are VCs a
 - **Ed25519** key algorithm (expressed as JWK in federation metadata and DID documents)
 - One key per user, held by their account provider and listed in the person's hosted `did:web` document ([02 §3.2.1](/specs/02-vc-data-model/))
 - One key per adapter (for signing VCs and federation entity configuration)
-- One key for the trust anchor (for signing trust marks and subordinate entity statements), and a separate key for the platform operator's own identity (§7.4)
+- One key for the trust anchor (for signing trust marks and subordinate entity statements), and a separate key for each other role its operator holds, under that role's own entity (§6.6, §7.4)
 
 Keys are published in two places:
 1. **Federation entity configuration** — JWKS in the entity statement, used for federation trust chain verification
@@ -722,13 +780,13 @@ Key management service (HSM-backed)
 
 A strict Verifiable Credential model assumes users hold their own keys in a mobile wallet app, signing every assertion they make. In a property transaction, prompting a user to sign every page of a property information form (TA6) via a mobile app pop-up creates an unacceptable user experience.
 
-To solve this while retaining cryptographic provenance, PDTF platforms use a **Custodial Cloud Wallet** pattern:
+To solve this while retaining cryptographic provenance, account providers ([§6.6](#66-ecosystem-roles)) use a **Custodial Cloud Wallet** pattern:
 
-1. **Onboarding & IDV:** The platform performs AML/ID checks and issues an Identity VC for the user.
-2. **Key Provisioning:** The platform generates a unique key pair for that specific user, held in a managed, HSM-backed key service ([06 §4](/specs/06-key-management/)).
+1. **Onboarding & IDV:** The account provider performs AML/ID checks and issues an Identity VC for the user.
+2. **Key Provisioning:** The account provider generates a unique key pair for that specific user, held in a managed, HSM-backed key service ([06 §4](/specs/06-key-management/)).
 3. **Session Binding:** When the user logs into the web portal, their session is securely bound to that cloud wallet key.
-4. **Seamless Issuance:** As the user fills out forms, the platform issues each assertion as a credential under the user's own DID, a `did:web` it hosts, signing with the user's KMS key. The DID document names the platform as `controller`, so the custody is on the record. The working assumption is stated in [02 §3.2.1](/specs/02-vc-data-model/); it is provisional, consultation Q-CONSUMER-WALLET.
-5. **Presentation:** The platform uses the user's KMS key to sign the presentation (`vp+jwt`). It delivers the assertions plus the Identity VC to the verifier (e.g. the buyer's conveyancer) through OID4VP.
+4. **Seamless Issuance:** As the user fills out forms, the account provider issues each assertion as a credential under the user's own DID, a `did:web` it hosts, signing with the user's KMS key. The DID document names the account provider as `controller`, so the custody is on the record. The working assumption is stated in [02 §3.2.1](/specs/02-vc-data-model/); it is provisional, consultation Q-CONSUMER-WALLET.
+5. **Presentation:** The account provider uses the user's KMS key to sign the presentation (`vp+jwt`). It delivers the assertions plus the Identity VC to the verifier (e.g. the buyer's conveyancer) through OID4VP.
 
 To the verifier, this looks exactly like a standard OpenID presentation from a personal digital wallet. They receive a credential signed under the person's DID, a DID document showing that an accredited account provider holds the key, and proof that the same key controls the presentation. To the user, it feels like a normal web application.
 
@@ -812,7 +870,7 @@ OID4VCI Credential Request
   → Returns signed VC in OID4VCI credential response
 ```
 
-The pre-authorised code flow is typical for adapter-initiated issuance: the platform requests a credential for a specific property/title, and the adapter issues it without user interaction. The authorization code flow is used when a user initiates a credential request through a wallet or application.
+The pre-authorised code flow is typical for adapter-initiated issuance: an orchestrator or account provider requests a credential for a specific property/title, and the adapter issues it without user interaction. The authorization code flow is used when a user initiates a credential request through a wallet or application.
 
 ### 9.4 Access Control for Adapter API
 
@@ -870,6 +928,7 @@ Data hubs that carry PDTF v1 transactions today need to work with PDTF 2.0, not 
 
 ### 11.1 Strategy
 
+- An existing hub usually holds the orchestrator and repository roles of §6.6, and often the account provider role, and takes part through each of them
 - A hub can continue as a transaction orchestration layer
 - PDTF 2.0 credentials flow through the hub as the data format
 - The hub validates credentials with a conforming validator, including federation trust chain resolution ([13](/specs/13-reference-implementations/))
@@ -995,7 +1054,7 @@ With envelope encryption, platforms can sync freely:
 
 - **Replicate all encrypted VCs** for a transaction — they're opaque blobs to non-participants
 - **Only participants with a wrapped key can decrypt** — decryption requires the X25519 private key matching one of the `recipients`
-- **A platform that can't decrypt has far less exposure** for that content. Whether encrypted personal data is personal data in the platform's hands, and whether the platform is then a controller, processor or neither, is a legal question this architecture does not settle; the design aims to minimise what a non-participant platform can read, not to determine its status
+- **A repository that can't decrypt has far less exposure** for that content. Whether encrypted personal data is personal data in the repository's hands, and whether the repository is then a controller, processor or neither, is a legal question this architecture does not settle; the design aims to minimise what a non-participant repository can read, not to determine its status
 - **Revocation status is still public.** Status lists are signed by their issuer but not encrypted ([14 §4](/specs/14-credential-revocation/)), so platforms can check revocation without decrypting content
 - **VC signatures remain valid inside the encryption envelope** — decrypt first, then verify the inner `vc+jwt`
 
@@ -1109,6 +1168,7 @@ For local development and unit testing, `did:key` eliminates all infrastructure 
 | 15 | `15-conformance-testing.md` | DRAFTED | Conformance levels, test vectors, interop protocols |
 | 16 | [`16-framework-ontology.md`](/specs/16-framework-ontology/) | Draft proposal | The framework's own model as an ontology: entity definitions, role vocabulary, constraints, access policy as an ODRL profile, issuing authority, competency questions |
 | 17 | [`17-decision-trace.md`](/specs/17-decision-trace/) | Draft | For each decision in the governance decision map, the option this specification's design corresponds to, in requirement terms, with the strongest counter-argument. Evidence, not a decision |
+| 18 | [`18-architecture-alternatives.md`](/specs/18-architecture-alternatives/) | Draft | The ecosystem architecture of §6.6 compared with the alternatives (a single hub, an encrypted single repository, a central index, point-to-point APIs, replication, holder wallets), requirement by requirement. Evidence, not a decision |
 
 ---
 
