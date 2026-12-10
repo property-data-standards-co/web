@@ -4,11 +4,13 @@ description: "PDTF 2.0 specification document."
 ---
 
 
-**Version:** 0.8 (Draft)
-**Date:** 9 December 2026
+**Version:** 0.9 (Draft)
+**Date:** 10 December 2026
 **Author:** Ed Molyneux
 **Status:** Draft
 **Parent:** [00 — Architecture Overview](/specs/00-architecture-overview/)
+
+**Changes in v0.9:** Keys follow the ecosystem roles of [00 §6.6](/specs/00-architecture-overview/). The single platform key becomes one key per role entity (orchestrator, account provider, repository), and the Trust Anchor key is listed as a category of its own (§3.3). §3.3, §4.5, §12.3 to §12.5 said the platform key signs Entity Statements and Trust Marks, against §5.1 and §7.3, which give that to the Trust Anchor key; the Trust Anchor key now signs them throughout. A user's key is held and used by their account provider (§3.2, §10).
 
 **Changes in v0.8:** Consultation questions are cited by identifier (for example Q-CREDENTIAL-FORMAT) rather than by number.
 
@@ -42,9 +44,9 @@ This specification defines how cryptographic keys are generated, stored, rotated
 This spec covers key management for **credential signing and verification only**. It does not cover:
 
 - TLS certificates for transport security
-- Platform authentication tokens or session management
+- Sign-in tokens or session management
 - API keys for adapter or MCP server authentication
-- Encryption keys (X25519 key agreement for VC envelope encryption) — deferred to Sub-spec 12. In Phase 1, the reference platform is the sole platform and VC encryption is not required. When multi-platform sync is introduced, X25519 key lifecycle management will be specified alongside the encryption model.
+- Encryption keys (X25519 key agreement for VC envelope encryption) — deferred to Sub-spec 12. In Phase 1 one operator holds every role ([00 §6.5](/specs/00-architecture-overview/)) and VC encryption is not required. When multi-platform sync is introduced, X25519 key lifecycle management will be specified alongside the encryption model.
 
 ### 1.2 Relationship to Other Sub-specs
 
@@ -167,28 +169,41 @@ Adapter keys are the workhorses of the system. Each trusted proxy adapter — HM
 
 User keys establish individual identity in the PDTF ecosystem. Each person (seller, buyer, conveyancer, estate agent) gets a key pair at onboarding, and their account provider publishes a DID document for them under its own domain, listing the key and naming the provider as `controller` ([03 §4.1](/specs/03-did-methods/)). That DID is their identity across all credentials, and it survives a change of key. Organisations onboarded by a provider are handled the same way, under an `orgs` path ([03 §4.2.1](/specs/03-did-methods/)).
 
-**Who issues a user's assertions.** Under the working assumption stated in [02 §3.2.1](/specs/02-vc-data-model/) (provisional, consultation Q-CONSUMER-WALLET), the user is the issuer, under their hosted DID, and the platform signs with the user's KMS key when the user makes a statement. The same key is the holder key, and proves possession at presentation. The platform MUST sign under a user's key only in response to that user's action in an authenticated session, and SHOULD log each signing operation against the session that caused it.
+**Who issues a user's assertions.** Under the working assumption stated in [02 §3.2.1](/specs/02-vc-data-model/) (provisional, consultation Q-CONSUMER-WALLET), the user is the issuer, under their hosted DID, and their account provider signs with the user's KMS key when the user makes a statement. The same key is the holder key, and proves possession at presentation. The account provider MUST sign under a user's key only in response to that user's action in an authenticated session, and SHOULD log each signing operation against the session that caused it.
 
 **Current model: custodial.**
-The platform generates and holds user keys in its KMS. Users don't directly interact with their key material. This is a pragmatic choice — most property professionals don't have digital wallets, and the onboarding friction of self-sovereign keys would be a barrier to adoption.
+The account provider generates and holds user keys in its KMS. Users don't directly interact with their key material. This is a pragmatic choice — most property professionals don't have digital wallets, and the onboarding friction of self-sovereign keys would be a barrier to adoption.
 
 **Future model: wallet-bound.**
 When digital identity wallets mature (see §10), users will hold their own keys. The custodial model is designed to be replaceable without breaking the credential format.
 
-### 3.3 Platform Key
+### 3.3 Trust Anchor and Role Entity Keys
+
+**Trust Anchor key.**
 
 | Property | Value |
 |----------|-------|
-| **Purpose** | The platform's organisational identity; signs platform-level assertions |
-| **DID method** | `did:web:platform.example.com` |
+| **Purpose** | The federation root ([04 §3](/specs/04-openid-federation/)) |
+| **Identifier** | The Trust Anchor's entity identifier, `https://propdata.org.uk`, with its keys in the Entity Configuration's JWKS |
 | **Cardinality** | One key |
 | **Storage** | KMS (HSM-backed) |
+| **Rotation** | Key version rotation; Entity Statements and Trust Marks re-signed (§7.3) |
+| **Signs** | Entity Statements, subordinate statements and Trust Marks, and nothing else |
+
+The Trust Anchor key is the **root of trust** for the federation. Compromise of it would undermine every Entity Statement and Trust Mark it has signed. It has the highest security requirements, and it is kept separate from every key used in any other role ([00 §7.4](/specs/00-architecture-overview/)), so that the Trust Anchor and the other roles can be operated by different parties.
+
+**Role entity keys.** Each role an organisation holds is held by a federation entity of its own ([00 §6.6](/specs/00-architecture-overview/)), and each entity has its own key.
+
+| Property | Value |
+|----------|-------|
+| **Purpose** | The identity of one role entity: an orchestrator, an account provider or a repository |
+| **DID method** | `did:web`, under the entity's domain, e.g. `did:web:orchestrator.example.com` |
+| **Cardinality** | One key per role entity |
+| **Storage** | KMS (HSM-backed) |
 | **Rotation** | Key version rotation; DID document updated |
-| **Signs** | Trust Anchor Entity Statements, Trust Marks, platform metadata, user DID issuance attestations |
+| **Signs** | What that role issues: for an orchestrator, Transaction DID documents and Transaction and TransactionRole credentials; for an account provider, IdentityBinding and SellerCapacity credentials and DID rotation attestations; for any entity, its own Entity Configuration and status lists |
 
-The platform key represents the platform operator as an organisation. It is used sparingly — primarily for signing OpenID Federation Entity Statements and Trust Marks, and attesting that user DIDs were issued through a verified onboarding process.
-
-The platform key is the **root of trust** for the PDTF ecosystem in its current form. Compromise of this key would undermine confidence in the entire federation (all Entity Statements and Trust Marks signed by this key). It has the highest security requirements.
+Compromise of a role entity key forges what that role issues, and nothing that another role issues. It is handled like an adapter key compromise (§12.4).
 
 ### 3.4 Status List Signing
 
@@ -196,7 +211,7 @@ The platform key is the **root of trust** for the PDTF ecosystem in its current 
 |----------|-------|
 | **Purpose** | Sign status lists for revocation: Bitstring Status List credentials, secured as `vc+jwt` ([14 §4](/specs/14-credential-revocation/)) |
 | **DID method** | The credential issuer's DID, or, for a DID an account provider hosts, the provider's own DID ([14 §4](/specs/14-credential-revocation/)) |
-| **Key** | The signing DID's current key: the issuer's adapter or platform key, or the provider's key for hosted DIDs |
+| **Key** | The signing DID's current key: the issuer's adapter or role entity key, or the provider's key for hosted DIDs |
 | **Storage** | KMS (same key, no separate provisioning) |
 | **Rotation** | Follows the signing key's rotation |
 
@@ -214,7 +229,8 @@ Status list credentials are themselves VCs, and must be signed. Who signs them i
 ├──────────────────┼──────────────┼───────────┼──────────────────────┤
 │ Adapter Keys     │ did:web      │ KMS (HSM) │ Source-derived VCs   │
 │ User Keys        │ did:web      │ KMS (SW)  │ User's own VCs, VPs  │
-│ Platform Key     │ did:web      │ KMS (HSM) │ Federation, attestations │
+│ Role Entity Keys │ did:web      │ KMS (HSM) │ Own VCs, DID docs    │
+│ Trust Anchor Key │ (federation) │ KMS (HSM) │ Statements, marks    │
 │ Status List      │ (same key as │ (same as  │ Bitstring Status     │
 │ (not separate)   │  issuer)     │  issuer)  │ List VCs             │
 └──────────────────┴──────────────┴───────────┴──────────────────────┘
@@ -230,7 +246,7 @@ All key material in PDTF 2.0 is held in an **HSM-backed key management service (
 
 1. **No key export.** Private keys MUST be generated inside the KMS and MUST NOT be exportable from it. Signing operations happen inside the KMS boundary. Application code sends a message and receives a signature — it never touches key material.
 
-2. **HSM protection.** Critical keys (adapter, platform, Trust Anchor) use HSM-backed protection — keys held in hardware security modules validated to FIPS 140-2 Level 3 or higher (§4.6).
+2. **HSM protection.** Critical keys (adapter, role entity, Trust Anchor) use HSM-backed protection — keys held in hardware security modules validated to FIPS 140-2 Level 3 or higher (§4.6).
 
 3. **Per-key access control.** The service's identity and access management controls which service identities can sign with which keys. This is auditable, enforceable, and does not require custom access control code (§4.5).
 
@@ -240,7 +256,7 @@ All key material in PDTF 2.0 is held in an **HSM-backed key management service (
 
 ### 4.2 Separation by Trust Boundary
 
-Adapter, platform and user keys are held in separate administrative boundaries of the KMS — projects, accounts or tenancies, in whatever form the service offers them:
+Adapter, role entity, Trust Anchor and user keys are held in separate administrative boundaries of the KMS — projects, accounts or tenancies, in whatever form the service offers them:
 
 ```
 KMS
@@ -262,12 +278,23 @@ KMS
 │   └── Key group: os-adapter
 │       └── Key: os-proxy-signing-key (Ed25519, HSM)
 │
-├── Boundary: platform
+├── Boundary: trust-anchor
 │   │
-│   └── Key group: platform
-│       └── Key: pdtf-platform-signing-key (Ed25519, HSM)
-│       # Status list VCs for platform-issued credentials are signed
-│       # with this same key (no separate status list key)
+│   └── Key group: trust-anchor
+│       └── Key: pdtf-trust-anchor-signing-key (Ed25519, HSM)
+│
+├── Boundary: role-entities
+│   │
+│   ├── Key group: orchestrator
+│   │   └── Key: orchestrator-signing-key (Ed25519, HSM)
+│   │
+│   ├── Key group: account-provider
+│   │   └── Key: account-provider-signing-key (Ed25519, HSM)
+│   │
+│   └── Key group: repository
+│       └── Key: repository-signing-key (Ed25519, HSM)
+│       # Status list VCs for a role entity's credentials are signed
+│       # with that entity's key (no separate status list key)
 │
 └── Boundary: users
     │
@@ -279,7 +306,7 @@ KMS
 
 **Why separate boundaries:**
 
-- **Blast radius.** A compromised service identity in the adapters boundary cannot sign with the platform key or user keys.
+- **Blast radius.** A compromised service identity in the adapters boundary cannot sign with a role entity key, the Trust Anchor key or user keys.
 - **Access-control boundaries.** The administrative boundary is the strongest access-control boundary most services offer. Service identities are scoped to one boundary.
 - **Cost separation.** User key operations (high volume, software-protected) have different cost profiles from adapter keys (lower volume, HSM-protected).
 - **Compliance.** Separation simplifies audit: "show me all signing operations for user keys" is a query over one boundary.
@@ -306,7 +333,8 @@ Examples:
   hmlr-proxy-signing-key
   epc-proxy-signing-key
   ea-flood-proxy-signing-key
-  pdtf-platform-signing-key
+  orchestrator-signing-key
+  pdtf-trust-anchor-signing-key
   user-{user-id}-key
 ```
 
@@ -320,8 +348,9 @@ Key versions are numbered by the KMS (e.g., `1`, `2`, `3`). The primary version 
 | `epc-adapter` | adapters | Sign | `epc-proxy-signing-key` only |
 | `credential-service` | users | Sign | All keys in `user-keys` group |
 | `credential-service` | users | Read public key | All keys in `user-keys` group |
-| `platform-service` | platform | Sign | `pdtf-platform-signing-key` |
-| `federation-service` | platform | Sign | `pdtf-platform-signing-key` (signs federation Entity Statements + Trust Marks + platform status lists) |
+| `orchestrator-service` | role-entities | Sign | `orchestrator-signing-key` (Transaction DID documents, Transaction and TransactionRole credentials, their status lists) |
+| `account-provider-service` | role-entities | Sign | `account-provider-signing-key` |
+| `federation-service` | trust-anchor | Sign | `pdtf-trust-anchor-signing-key` (Entity Statements and Trust Marks only) |
 | `did-resolver` | adapters | Read public key | All adapter keys (read-only) |
 
 **Principle of least privilege:** Each service identity can only sign with the keys it needs. The DID resolver can read public keys but cannot sign. Adapter service identities are isolated to their own key group. No application identity holds key administration or destruction permissions.
@@ -331,9 +360,9 @@ Key versions are numbered by the KMS (e.g., `1`, `2`, `3`). The primary version 
 | Protection Level | Use Case | PDTF Usage |
 |-----------------|----------|------------|
 | **SOFTWARE** | Development, high-volume low-value | User keys |
-| **HSM** | Production, high-value | Adapter keys, platform key, Trust Anchor key |
+| **HSM** | Production, high-value | Adapter keys, role entity keys, Trust Anchor key |
 
-**Adapter, platform and Trust Anchor keys use HSM protection.** These are high-value targets — a compromised adapter key could forge credentials for an entire data source. The cost premium per key is small against the security gain.
+**Adapter, role entity and Trust Anchor keys use HSM protection.** These are high-value targets — a compromised adapter key could forge credentials for an entire data source. The cost premium per key is small against the security gain.
 
 **User keys use SOFTWARE protection.** With potentially thousands of users, HSM protection for every user key is a material cost. Software-protected keys are still held in the KMS (not exportable, access-controlled, audit-logged) — they just don't use dedicated HSM hardware. This is an acceptable trade-off because:
 
@@ -406,13 +435,17 @@ KMS
 │   └── trust-anchor-key
 │       ├── Entity: https://propdata.org.uk (federation Trust Anchor)
 │       ├── Signs: Trust Anchor Entity Statements, subordinate statements, Trust Marks
-│       └── Role: federation root — kept separate from any platform's own key
+│       └── Role: federation root — kept separate from every role entity's key
 │
-└── Platform Key
+└── Role Entity Keys (one per role entity, 00 §6.6)
     │
-    └── pdtf-platform-key
+    ├── orchestrator-signing-key
+    │   ├── DID: did:web:orchestrator.example.com
+    │   └── Signs: Transaction DID documents, Transaction and TransactionRole credentials
+    │
+    └── account-provider-signing-key
         ├── DID: did:web:platform.example.com
-        └── Signs: platform attestations, Transaction DID documents, the platform's own credentials
+        └── Signs: IdentityBinding and SellerCapacity credentials, DID rotation attestations
 ```
 
 ### 5.2 Trust Chain
@@ -549,9 +582,9 @@ function publicKeyToDidKey(publicKey: Uint8Array): string {
 
 Every Ed25519 `did:key` starts with `z6Mk`. This is a useful sanity check: if a `did:key` doesn't start with `z6Mk`, it's either not Ed25519 or it's malformed.
 
-### 6.4 Platform Key Generation
+### 6.4 Role Entity and Trust Anchor Key Generation
 
-The platform key is generated once during initial PDTF 2.0 deployment. The process mirrors adapter key generation but uses the platform boundary (§4.2) and publishes the DID document at `https://platform.example.com/.well-known/did.json`.
+A role entity's key is generated when the entity is set up. The process mirrors adapter key generation but uses the role-entities boundary (§4.2) and publishes the DID document at the entity's domain, for example `https://orchestrator.example.com/.well-known/did.json`. The Trust Anchor key is generated once, in its own boundary, and published in the Trust Anchor's Entity Configuration.
 
 ### 6.5 Key Generation Audit Trail
 
@@ -561,7 +594,7 @@ Every key generation event is logged:
 {
   "event": "key_generated",
   "timestamp": "2026-03-24T10:00:00Z",
-  "category": "adapter|user|platform",
+  "category": "adapter|user|role-entity|trust-anchor",
   "kmsKeyRef": "adapters/hmlr-adapter/hmlr-proxy-signing-key/1",
   "did": "did:web:adapters.propdata.org.uk:hmlr",
   "protectionLevel": "HSM",
@@ -664,7 +697,7 @@ no longer controls (if the old key is disabled).
      "rotationDate": "2026-06-01T00:00:00Z",
      "reason": "scheduled_rotation"
    }
-   Signed by the platform key (did:web:platform.example.com)
+   Signed by the account provider's key (did:web:platform.example.com)
 4. Re-issue all active credentials with the new DID
 5. Old credentials enter a grace period, then are revoked
 ```
@@ -675,11 +708,11 @@ no longer controls (if the old key is disabled).
 - **Wallet migration (§10).** User transitions from custodial to self-sovereign — their wallet provides a new key, resulting in a new DID.
 - **Routine rotation.** Not recommended for `did:key` users due to the re-issuance cost. Hosted `did:web` users rotate in place.
 
-### 7.3 Platform and Trust Anchor Key Rotation
+### 7.3 Role Entity and Trust Anchor Key Rotation
 
-The platform key and the Trust Anchor key are separate keys ([00 §7.4](/specs/00-architecture-overview/)), so that the operator of a platform and the operator of the Trust Anchor can be different parties.
+Role entity keys and the Trust Anchor key are separate keys ([00 §7.4](/specs/00-architecture-overview/)), so that the Trust Anchor and each other role can be operated by different parties.
 
-Platform key rotation follows the same pattern as adapter key rotation (§7.1): new key version in KMS, updated DID document at `https://platform.example.com/.well-known/did.json`, old key retained in `verificationMethod`.
+Role entity key rotation follows the same pattern as adapter key rotation (§7.1): new key version in KMS, updated DID document at the entity's domain, old key retained in `verificationMethod`.
 
 **Trust Anchor key rotation.** Federation Entity Statements and Trust Marks are signed by the Trust Anchor key. After rotation, they must be re-signed with the new key version and republished. Verifiers should accept federation JWTs signed by any key version listed in the Trust Anchor's JWKS.
 
@@ -689,7 +722,7 @@ Platform key rotation follows the same pattern as adapter key rotation (§7.1): 
 |-------------|-----------------|--------------------|--------------------|
 | Adapter Keys | Annually | Immediate | No |
 | User Keys | Not recommended | Immediate | Yes (all credentials) |
-| Platform Key | Annually | Immediate | Platform attestations only |
+| Role Entity Keys | Annually | Immediate | That role's credentials only |
 | Trust Anchor Key | Annually | Immediate | Federation Entity Statements + Trust Marks only |
 | Status Lists | Follows issuer key | Follows issuer key | Current status list VC (signed by issuer's key) |
 
@@ -1118,42 +1151,42 @@ This is the fundamental difference from PDTF v1, where verification meant "trust
 
 ### 10.1 Current State: Custodial Keys
 
-Today, the platform generates and manages user keys in its KMS. Users sign in to their platform account and never directly interact with their cryptographic identity. When they make assertions (e.g., completing a TA6 property information form), the platform signs the credential with the user's KMS-held key, under the user's hosted DID, and the same key signs their presentations (02 §3.2.1, provisional).
+Today, the account provider generates and manages user keys in its KMS. Users sign in to their account and never directly interact with their cryptographic identity. When they make assertions (e.g., completing a TA6 property information form), the account provider signs the credential with the user's KMS-held key, under the user's hosted DID, and the same key signs their presentations (02 §3.2.1, provisional).
 
 **Advantages of custodial model:**
 - Zero onboarding friction — users don't need a wallet
 - Familiar auth model (email/password, social login)
-- Key backup and recovery handled by platform
+- Key backup and recovery handled by the account provider
 - Works today, with existing infrastructure
 
 **Disadvantages:**
-- Users must trust the platform not to sign on their behalf without consent
-- Not truly self-sovereign — the platform can revoke access to a user's identity
+- Users must trust the account provider not to sign on their behalf without consent
+- Not truly self-sovereign — the account provider can revoke access to a user's identity
 - Doesn't meet the highest bar of decentralised identity frameworks
 - Single point of compromise for all user identities
 
 ### 10.2 Future State: Wallet-Bound Keys
 
-When digital identity wallets reach sufficient maturity and adoption in the UK property sector, PDTF 2.0 will support **wallet-bound keys** — where the user's private key lives in their own wallet, not in the platform's KMS.
+When digital identity wallets reach sufficient maturity and adoption in the UK property sector, PDTF 2.0 will support **wallet-bound keys** — where the user's private key lives in their own wallet, not in the account provider's KMS.
 
 **How it works:**
 
 ```
 Today (Custodial):
-  User ──→ Platform KMS ──→ did:web:platform.example.com:people:{id}
-  (User authenticates, platform signs on their behalf)
+  User ──→ Account provider's KMS ──→ did:web:platform.example.com:people:{id}
+  (User authenticates, account provider signs on their behalf)
 
 Future (Wallet-Bound):
   User ──→ Own Wallet ──→ did:key:z6Mk...
-  (User's wallet signs directly, platform never holds the private key)
+  (User's wallet signs directly, account provider never holds the private key)
 ```
 
 ### 10.3 Migration Path
 
 ```
 Phase 1: Custodial (Current)
-  - All user keys in the platform's KMS
-  - Users sign in to their platform account
+  - All user keys in the account provider's KMS
+  - Users sign in to their account
   - Credential service signs on user's behalf
 
 Phase 2: Hybrid (Transitional)
@@ -1169,10 +1202,10 @@ Phase 3: Wallet-Preferred (Future)
   - Existing custodial users can migrate:
     1. Install wallet app
     2. Wallet generates new key pair
-    3. Platform verifies wallet ownership (challenge-response)
-    4. Either: platform adds the wallet key to the user's hosted
+    3. Account provider verifies wallet ownership (challenge-response)
+    4. Either: the account provider adds the wallet key to the user's hosted
        DID document and removes the KMS key, keeping the DID
-       (the platform still publishes the document, as controller);
+       (the account provider still publishes the document, as controller);
        or: the wallet's own did:key becomes the user's DID, with a
        DID rotation attestation and re-issue of active credentials
     5. Old KMS key disabled for signing, retained for verification
@@ -1180,7 +1213,7 @@ Phase 3: Wallet-Preferred (Future)
 Phase 4: Wallet-Required (Distant Future)
   - All users must use a wallet
   - Custodial model deprecated
-  - The platform's role is platform + trusted proxy, not identity provider
+  - Account providers host DIDs and verify identity, but hold no user keys
 ```
 
 ### 10.4 Wallet Interaction Protocol
@@ -1188,16 +1221,16 @@ Phase 4: Wallet-Required (Distant Future)
 When a user onboards with a wallet:
 
 ```
-1. User opens the platform, selects "Connect Wallet"
-2. Platform sends a challenge (random nonce)
+1. User opens their account provider's service, selects "Connect Wallet"
+2. Account provider sends a challenge (random nonce)
 3. Wallet signs the challenge with user's private key
-4. Platform verifies the signature → confirms wallet ownership
+4. Account provider verifies the signature → confirms wallet ownership
 5. Wallet presents verifiable identity credential
    (e.g., from a certified digital verification service)
-6. Platform verifies identity credential
+6. Account provider verifies identity credential
 7. Wallet's did:key is associated with the user account
 8. Future signing requests are routed to the wallet
-   (Platform sends unsigned VC → wallet signs → returns signed VC)
+   (Account provider sends unsigned VC → wallet signs → returns signed VC)
 ```
 
 ### 10.5 UK Digital Identity Framework Alignment
@@ -1235,7 +1268,7 @@ Keys held in the KMS **cannot be exported** (§4.1). This is a feature, not a li
 
 **Scenario: Regional outage (primary region unavailable)**
 
-For `did:web` adapter and platform keys:
+For `did:web` adapter and role entity keys:
 1. Keys in the affected region are temporarily unavailable for signing.
 2. Verification continues to work (verifiers only need the public key, which is in the DID document served from separate infrastructure).
 3. New credentials cannot be signed until the region recovers.
@@ -1267,7 +1300,7 @@ A non-exportable key cannot be copied between regions, and many
 services do not replicate keys across regions.
 Strategy: maintain a parallel set of key versions in the secondary region.
 
-For adapter/platform keys:
+For adapter and role entity keys:
   - Generate key in primary region (active)
   - Generate equivalent key in secondary region (standby)
   - DID document lists both keys in verificationMethod
@@ -1290,7 +1323,7 @@ For user keys:
 
 ```
 Layer 1: Administrative Boundaries
-  └── Adapter, platform, and user keys in separate boundaries
+  └── Adapter, role entity, Trust Anchor and user keys in separate boundaries
       └── A service identity belongs to one boundary only
 
 Layer 2: Roles
@@ -1333,7 +1366,7 @@ The KMS MUST record every signing call in an audit log that names the key versio
 
 ```
                     ┌─────────────────────┐
-                    │   Platform Key      │
+                    │   Trust Anchor Key  │
                     │   (highest value)    │
                     │                     │
                     │   Separate boundary  │
@@ -1363,7 +1396,7 @@ The KMS MUST record every signing call in an audit log that names the key versio
     └──────────────┘
 ```
 
-**Key principle:** Compromise of one adapter's service identity cannot affect any other adapter, any user key, or the platform key. Each adapter is an island.
+**Key principle:** Compromise of one adapter's service identity cannot affect any other adapter, any user key, any role entity key or the Trust Anchor key. Each adapter is an island, and each role entity key is isolated in the same way.
 
 ### 12.4 Key Compromise Response Plan
 
@@ -1377,7 +1410,7 @@ The KMS MUST record every signing call in an audit log that names the key versio
 4. WITHIN 4 HOURS: Assess scope — which credentials were potentially
    forged during the compromise window?
 5. WITHIN 24 HOURS: Re-issue affected credentials with new key version
-6. WITHIN 24 HOURS: Notify affected parties (platform users,
+6. WITHIN 24 HOURS: Notify affected parties (affected users,
    relying parties)
 7. POST-INCIDENT: Root cause analysis, update access controls
 ```
@@ -1397,16 +1430,16 @@ The KMS MUST record every signing call in an audit log that names the key versio
    counterparties
 ```
 
-**If the platform key is compromised:**
+**If the Trust Anchor key is compromised:**
 
 ```
 1. IMMEDIATE: Disable the compromised key version
 2. IMMEDIATE: Generate new key version
-3. IMMEDIATE: Update platform DID document
+3. IMMEDIATE: Update the Trust Anchor's Entity Configuration and JWKS
 4. WITHIN 1 HOUR: Re-sign all active federation Entity Statements and Trust Marks with the new key
 5. WITHIN 4 HOURS: Notify all relying parties that federation metadata
    has been re-signed (old signatures are no longer trusted)
-6. POST-INCIDENT: Full security audit of all platform operations
+6. POST-INCIDENT: Full security audit of all Trust Anchor operations
    during the compromise window
 ```
 
@@ -1416,9 +1449,10 @@ The KMS MUST record every signing call in an audit log that names the key versio
 |--------|--------|-----------|
 | Adapter key compromise | Forged credentials for one data source | Per-adapter key isolation, HSM protection, per-key access control, revocation |
 | User key compromise | Forged assertions for one user | Custodial control, KMS access logging, revocation |
-| Platform key compromise | Forged Entity Statements / Trust Marks, undermined trust model | HSM, break-glass access, minimal usage, audit logging |
+| Trust Anchor key compromise | Forged Entity Statements / Trust Marks, undermined trust model |
+| Role entity key compromise | Forged credentials for that role, e.g. role credentials for an orchestrator's transactions | HSM, per-entity key isolation, revocation | HSM, break-glass access, minimal usage, audit logging |
 | KMS region outage | Signing unavailable | Cross-region DR, verification unaffected |
-| Insider threat (platform operator employee) | Access to signing operations | Least-privilege access control, audit logs, break-glass for admin |
+| Insider threat (an operator's employee) | Access to signing operations | Least-privilege access control, audit logs, break-glass for admin |
 | Supply chain (library compromise) | Malformed signatures or key extraction | Dependency pinning, no key material in application memory |
 
 ---
@@ -1430,7 +1464,7 @@ The KMS MUST record every signing call in an audit log that names the key versio
 | Q1 | Should user keys use HSM protection at higher cost, or is SOFTWARE acceptable? | Currently proposed: SOFTWARE for cost. HSM protection for every user key is a material cost at scale. | Leaning SOFTWARE |
 | Q2 | Which digital identity wallet providers will be supported for Phase 2? | The UK trust framework is statutory, and its holder-service rules apply from September 2026; GOV.UK Wallet's driving licence is due from 2027 (02 §15.2). No UK property-sector wallets exist yet. | Awaiting market |
 | Q3 | Should we support `did:web` for users (enabling in-place rotation) as an alternative to `did:key`? | Adopted as the default in v0.6, following the working assumption in 02 §3.2.1 (provisional, consultation Q-CONSUMER-WALLET): hosted by the account provider, which already runs the infrastructure. `did:key` remains for self-custody. | Working assumption |
-| Q4 | What is the destruction grace period for user keys vs adapter/platform keys? | Proposed: 30 days for all. Could be longer for platform key. | 30 days proposed |
+| Q4 | What is the destruction grace period for user keys vs adapter, role entity and Trust Anchor keys? | Proposed: 30 days for all. Could be longer for the Trust Anchor key. | 30 days proposed |
 | Q5 | ~~Should Status List signing keys be separate from adapter keys?~~ | **Resolved:** Same key. Status list VCs are signed with the same key used for credential issuance. No separate status list signing key is required. This aligns with W3C Bitstring Status List convention. | ✅ Same key |
 | Q6 | How do we handle adapter key rotation for credentials with long validity periods? | A Title credential might be valid for years. The old key must remain resolvable for the credential's lifetime. | Retain in DID doc |
 | Q7 | Should cross-region KMS replication be implemented at launch or deferred? | Cost vs resilience trade-off. Verification is unaffected by regional outage. | Deferred |
@@ -1463,7 +1497,7 @@ The KMS MUST record every signing call in an audit log that names the key versio
 ### 14.3 KMS Configuration Checklist
 
 ```
-□ Create separate administrative boundaries for adapter, platform and user keys
+□ Create separate administrative boundaries for adapter, role entity, Trust Anchor and user keys
 □ Create key groups per §4.2, in the UK region
 □ Create non-exportable Ed25519 keys with protection levels per §4.6
 □ Grant sign and read-public-key permissions per §4.5

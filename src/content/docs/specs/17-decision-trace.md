@@ -4,10 +4,12 @@ description: "PDTF 2.0 specification document."
 ---
 
 
-**Version:** 0.3 (Draft)
+**Version:** 0.4 (Draft)
 **Date:** 10 December 2026
 **Author:** Ed Molyneux
 **Status:** Draft. The ten root decisions are traced, and twelve of the decisions within the strands
+
+**Changes in v0.4:** The PDR-S2-4 counter-argument names the orchestrator ([00 §6.6](/specs/00-architecture-overview/)) in place of "the platform running the transaction".
 
 **Changes in v0.3:** §1 points to sub-spec 18, which compares the architecture as a whole with its alternatives. The entries for PDR-S5-1, PDR-S5-10 and PDR-S8-1 cite it.
 
@@ -282,7 +284,7 @@ When a design changes, the entry for each decision it bears on changes in the sa
 
 **Reasons.** A relationship that is a signed assertion can be checked against its issuer's key rather than taken from whoever serves the record (R-INDEPENDENCE). One copy of each role means revoking it removes it everywhere (R-WITHDRAWAL). The same credential is what a party presents to show entitlement, so the decision map's link from S2-4 to S6-10 holds by construction (R-ENTITLEMENT).
 
-**Strongest counter-argument.** Relationship credentials are issued by the account provider or the platform running the transaction, so checking one independently shows that the provider asserted the relationship, not that it is true. Who may issue a role credential, and whether that issuer may refuse, is stated in prose (16 §9) rather than as a rule a verifier can check.
+**Strongest counter-argument.** Relationship credentials are issued by the account provider or the transaction's orchestrator, so checking one independently shows that the provider asserted the relationship, not that it is true. Who may issue a role credential, and whether that issuer may refuse, is stated in prose (16 §9) rather than as a rule a verifier can check.
 
 **What would change the reading.** If relationship issuers could not be held to a verifiable rule, the advantage over fields on a record would reduce to revocability, and S6-10 would need another source of entitlement.
 
