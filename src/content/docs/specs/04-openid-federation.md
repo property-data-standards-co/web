@@ -4,11 +4,13 @@ description: "PDTF 2.0 specification document."
 ---
 
 
-**Version:** 0.9 (Draft)
-**Date:** 9 December 2026
+**Version:** 0.10 (Draft)
+**Date:** 10 December 2026
 **Author:** Ed Molyneux
 **Status:** Draft
 **Parent:** [00 — Architecture Overview](/specs/00-architecture-overview/)
+
+**Changes in v0.10:** §3 and §10 name the Phase 1 operator in place of "the platform operator" ([00 §6.5](/specs/00-architecture-overview/)). §10.1 lists the issuers of the proposed `orchestrator` and `repository` marks, and states which other roles the Phase 1 operator holds.
 
 **Changes in v0.9:** §5 adds two proposed Trust Marks, `orchestrator` and `repository`, for the ecosystem roles of [00 §6.6](/specs/00-architecture-overview/).
 
@@ -117,7 +119,7 @@ The PDTF Trust Anchor is operated at:
 | Trust Mark issuance | `https://propdata.org.uk/federation/trust_mark` |
 | Trust Mark status | `https://propdata.org.uk/federation/trust_mark_status` |
 
-**Operator and hostname.** In Phase 1 the Trust Anchor is operated by the platform operator as an interim, project-led Trust Anchor (§10.1). Who operates it in the long term is held open by consultation [Q-TRUST-ANCHOR](/consultation/#q-trust-anchor). `https://propdata.org.uk` is the single hostname used throughout the specification and documentation for the Trust Anchor and for trust mark identifiers. If operation passes to a consortium or regulator, the entity identifier changes with it, and verifiers re-pin the new Trust Anchor key (§12.1). Earlier drafts also used `trust.pdtf.org`. That name is retired.
+**Operator and hostname.** In Phase 1 the Trust Anchor is operated by the Phase 1 operator, the single organisation that holds every ecosystem role ([00 §6.5](/specs/00-architecture-overview/)), as an interim, project-led Trust Anchor (§10.1). Who operates it in the long term is held open by consultation [Q-TRUST-ANCHOR](/consultation/#q-trust-anchor). `https://propdata.org.uk` is the single hostname used throughout the specification and documentation for the Trust Anchor and for trust mark identifiers. If operation passes to a consortium or regulator, the entity identifier changes with it, and verifiers re-pin the new Trust Anchor key (§12.1). Earlier drafts also used `trust.pdtf.org`. That name is retired.
 
 ### 3.1 Entity Configuration
 
@@ -562,14 +564,16 @@ Reference implementations SHOULD ship with a bundled snapshot of the Trust Ancho
 
 ### 10.1 Phase 1
 
-The Trust Anchor is operated by the platform operator, as the interim, project-led arrangement ([00 §6.5](/specs/00-architecture-overview/)). Long-term governance is held open by consultation [Q-TRUST-ANCHOR](/consultation/#q-trust-anchor).
+The Trust Anchor is operated by the Phase 1 operator, as the interim, project-led arrangement ([00 §6.5](/specs/00-architecture-overview/)). That operator also holds every other ecosystem role ([00 §6.6](/specs/00-architecture-overview/)): it is the sole account provider, runs the adapters, and is the orchestrator and repository for every transaction. Each role is held by a separate entity with its own key ([06 §3.3](/specs/06-key-management/)), so that each can pass to another organisation without disturbing the others, but while one organisation holds them all the Trust Anchor is not outside the data path ([00 §6.6.3](/specs/00-architecture-overview/)). Long-term governance is held open by consultation [Q-TRUST-ANCHOR](/consultation/#q-trust-anchor).
 
 | Role | Responsibility | Phase 1 Holder |
 |------|---------------|----------------|
-| Trust Anchor operator | Signs Entity Statements and Trust Marks; operates federation endpoints | The platform operator |
-| Trust Mark issuer (`pdtf-verified-issuer`) | Decides which adapters/issuers are accredited | The platform operator |
-| Trust Mark issuer (`account-provider`) | Accredits account providers | The platform operator |
-| Trust Mark issuer (`regulated-conveyancer`) | Issues conveyancer trust marks | The platform operator (interim). Issuance by the regulators (SRA, CLC) is a possible target, not an arrangement either has agreed |
+| Trust Anchor operator | Signs Entity Statements and Trust Marks; operates federation endpoints | The Phase 1 operator |
+| Trust Mark issuer (`pdtf-verified-issuer`) | Decides which adapters/issuers are accredited | The Phase 1 operator |
+| Trust Mark issuer (`account-provider`) | Accredits account providers | The Phase 1 operator |
+| Trust Mark issuer (`orchestrator`, proposed) | Accredits orchestrators ([00 §6.6.2](/specs/00-architecture-overview/)) | The Phase 1 operator |
+| Trust Mark issuer (`repository`, proposed) | Accredits repositories ([03 §6.5](/specs/03-did-methods/)) | The Phase 1 operator |
+| Trust Mark issuer (`regulated-conveyancer`) | Issues conveyancer trust marks | The Phase 1 operator (interim). Issuance by the regulators (SRA, CLC) is a possible target, not an arrangement either has agreed |
 
 ### 10.2 Accreditation Process
 
@@ -590,7 +594,7 @@ Verifiers polling the status endpoint (recommended every hour for high-impact tr
 
 ### 10.4 Phase 2+
 
-As PDTF 2.0 adoption grows, a multi-stakeholder property-sector governance body should operate the Trust Anchor (or become a higher-level Trust Anchor above the platform operator). Multiple Trust Mark issuers will emerge (e.g. SRA issues `regulated-conveyancer` directly). No schema changes are required — this is native OpenID Federation topology.
+As PDTF 2.0 adoption grows, a multi-stakeholder property-sector governance body should operate the Trust Anchor (or become a higher-level Trust Anchor above the Phase 1 operator). Multiple Trust Mark issuers will emerge (e.g. SRA issues `regulated-conveyancer` directly). No schema changes are required — this is native OpenID Federation topology.
 
 
 ### 10.5 Criteria, Refusal and Review

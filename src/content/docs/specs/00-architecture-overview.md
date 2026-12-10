@@ -4,9 +4,11 @@ description: "PDTF 2.0 specification document."
 ---
 
 
-**Version:** 0.14 (Draft)
+**Version:** 0.15 (Draft)
 **Date:** 10 December 2026
 **Author:** Ed Molyneux
+
+**Changes in v0.15:** §7 gives each role entity its own key, in place of a single platform key ([06 §3.3](/specs/06-key-management/)).
 
 **Changes in v0.14:** §13 lists sub-spec 18, architecture alternatives.
 
@@ -703,7 +705,7 @@ In the first phase one organisation holds every role ([§6.5](#65-three-phase-ev
 - **Ed25519** key algorithm (expressed as JWK in federation metadata and DID documents)
 - One key per user, held by their account provider and listed in the person's hosted `did:web` document ([02 §3.2.1](/specs/02-vc-data-model/))
 - One key per adapter (for signing VCs and federation entity configuration)
-- One key for the trust anchor (for signing trust marks and subordinate entity statements), and a separate key for each other role its operator holds, under that role's own entity (§6.6, §7.4)
+- One key for the trust anchor (for signing trust marks and subordinate entity statements), and a separate key for each role entity, including every other role the anchor's operator holds (§6.6, §7.4; [06 §3.3](/specs/06-key-management/))
 
 Keys are published in two places:
 1. **Federation entity configuration** — JWKS in the entity statement, used for federation trust chain verification
@@ -772,8 +774,10 @@ Key management service (HSM-backed)
 │   ├── org-{oid}-key → did:web:platform.example.com:orgs:{opaque-id}
 │   (Each signs: the person's or firm's own credentials and presentations)
 │
-└── Platform Key (platform operator identity)
-    └── pdtf-platform-key → did:web:platform.example.com
+└── Role Entity Keys (one per role entity, §6.6)
+    ├── orchestrator-signing-key → did:web:orchestrator.example.com
+    ├── account-provider-signing-key → did:web:platform.example.com
+    (Each signs: what its role issues, its entity configuration, status lists)
 ```
 
 ### 7.5 Custodial Cloud Wallets vs Bring-Your-Own-Wallet
