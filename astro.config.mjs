@@ -5,6 +5,12 @@ import starlight from '@astrojs/starlight';
 // https://astro.build/config
 export default defineConfig({
 	site: 'https://pdtf2.propdata.org.uk',
+	// Fetch linked pages as their links come into view, not on hover (Starlight's
+	// default). On some networks an idle connection to the host goes dead without
+	// the browser being told, and the next request waits about ten seconds before
+	// it reconnects. Fetching early, while the connection is fresh, means a click
+	// is served from the browser's cache.
+	prefetch: { prefetchAll: true, defaultStrategy: 'viewport' },
 	integrations: [
 		starlight({
 			title: 'PDTF2',
