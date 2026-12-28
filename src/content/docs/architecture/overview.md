@@ -1,17 +1,17 @@
 ---
 title: Architecture Overview
-description: A 10-minute overview of the PDTF 2.0 architecture for technical decision-makers.
+description: A 10-minute overview of the PDTF2 architecture for technical decision-makers.
 ---
 
-## What is PDTF 2.0?
+## What is PDTF2?
 
-PDTF 2.0 is a complete redesign of the Property Data Trust Framework. It replaces the OpenID Connect verified claims model with W3C Verifiable Credentials, decomposes the monolithic schema into an entity graph, and introduces decentralised identifiers (DIDs) and cryptographic signing.
+PDTF2 is a complete redesign of the Property Data Trust Framework. It replaces the OpenID Connect verified claims model with W3C Verifiable Credentials, decomposes the monolithic schema into an entity graph, and introduces decentralised identifiers (DIDs) and cryptographic signing.
 
 The result: property data that is independently verifiable, portable between systems, and machine-readable by any agent or platform — without trusting the intermediary serving it.
 
 ## What changed from v1
 
-| Aspect | PDTF v1 (Current) | PDTF 2.0 |
+| Aspect | PDTF v1 (Current) | PDTF2 |
 |--------|-------------------|-----------|
 | **Data model** | Monolithic `pdtf-transaction.json` (~4,000 paths) | Entity graph: 10 distinct entities |
 | **Claims** | OpenID Connect verified claims with pathKey:value REPLACE semantics | W3C Verifiable Credentials with sparse objects |
@@ -25,7 +25,7 @@ The result: property data that is independently verifiable, portable between sys
 
 ## The entity graph
 
-PDTF 2.0 decomposes the monolithic property data pack into ten distinct entities:
+PDTF2 decomposes the monolithic property data pack into ten distinct entities:
 
 | Entity | Identifier | Purpose |
 |--------|-----------|---------|
@@ -69,7 +69,7 @@ The PDTF schemas are proposed for PDTF's entities, not required: work is under w
 
 ## Decentralised Identifiers (DIDs)
 
-PDTF 2.0 uses two DID methods:
+PDTF2 uses two DID methods:
 
 - **`did:web`** — for persons and organisations, hosted by their account provider, which holds the key and is named as `controller` in the DID document; for self-hosted organisations, transactions, and adapters. Resolves to a DID document over HTTPS. Provides service endpoints for API access.
 - **`did:key`** — for a person holding their own key in a wallet. Self-certifying, no external resolution needed.
@@ -120,12 +120,12 @@ Data sources (HMLR, local authorities, EPC register) issue Verifiable Credential
 
 ## State assembly
 
-For backward compatibility with existing systems, PDTF 2.0 provides bidirectional state assembly:
+For backward compatibility with existing systems, PDTF2 provides bidirectional state assembly:
 
 - **`composeV3StateFromGraph()`** — assembles entity-graph credentials back into the v3 monolithic format. Existing systems continue working without modification.
 - **`composeV4StateFromGraph()`** — assembles entity-graph credentials into the new v4 ID-keyed format.
 
-This means adopters can consume PDTF 2.0 credentials through either the new entity-graph model or the existing v3 format during migration.
+This means adopters can consume PDTF2 credentials through either the new entity-graph model or the existing v3 format during migration.
 
 [Read the state assembly specification →](/specs/07-state-assembly/)
 
@@ -143,7 +143,7 @@ This is particularly critical for:
 
 ## Specification suite
 
-The complete PDTF 2.0 specification is organised into focused sub-specifications:
+The complete PDTF2 specification is organised into focused sub-specifications:
 
 | Spec | Title | Focus |
 |------|-------|-------|

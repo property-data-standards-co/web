@@ -1,6 +1,6 @@
 ---
 title: Decomposing the Monolithic Schema
-description: Why PDTF 2.0 breaks the single transaction document into ten entity types — and the design principle behind the split.
+description: Why PDTF2 breaks the single transaction document into ten entity types — and the design principle behind the split.
 ---
 
 *Published by the Property Data Standards Company*
@@ -39,7 +39,7 @@ Flattening these into a single `participants[]` array with a `role` field loses 
 
 ## The decomposition
 
-PDTF 2.0 decomposes the monolithic document into ten entity types. The governing principle is the **Logbook Test**:
+PDTF2 decomposes the monolithic document into ten entity types. The governing principle is the **Logbook Test**:
 
 > Ask: *"Does this fact travel with the property, the title, or the sale?"*
 
@@ -105,7 +105,7 @@ Existing systems consuming v3 data continue working without modification. They d
 
 ## The single development artifact
 
-One concern with entity decomposition is schema drift — maintaining ten separate schemas and keeping them consistent. PDTF 2.0 handles this by maintaining a single `combined.json` as the development artifact:
+One concern with entity decomposition is schema drift — maintaining ten separate schemas and keeping them consistent. PDTF2 handles this by maintaining a single `combined.json` as the development artifact:
 
 ```
 v4/combined.json (single source of truth)

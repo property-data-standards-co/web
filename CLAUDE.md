@@ -4,7 +4,7 @@ Context for working in this repository.
 
 ## What this is
 
-propdata.org.uk: the documentation site for PDTF 2.0, built with Starlight
+propdata.org.uk: the documentation site for PDTF2, built with Starlight
 (Astro) and deployed to GitHub Pages. **This repository is public**, and so is
 everything committed to it, including branches and history.
 
@@ -15,9 +15,13 @@ npm run build    # production build
 npm run preview  # preview the build
 ```
 
+The site calls the framework **PDTF2**. The specification keeps 2.0 as its formal
+version number, so the spec copies and the files generated from them still say
+"PDTF 2.0"; do not rename it there.
+
 ## Where content comes from
 
-- `src/content/docs/specs/` — **copies** of the PDTF 2.0 specs from the private
+- `src/content/docs/specs/` — **copies** of the PDTF2 specs from the private
   `property-data-standards-co/spec` repository. Do not edit them here. Change the
   spec in the spec repository, then refresh the copies. Earlier refreshes went in
   as a PR titled "Sync spec copies from spec PR N".

@@ -1,13 +1,13 @@
 ---
 title: How trust works
-description: The chain of trust in PDTF 2.0 — issuers, credentials, verification, and revocation explained without jargon.
+description: The chain of trust in PDTF2 — issuers, credentials, verification, and revocation explained without jargon.
 ---
 
 ## Trust without trusting
 
 In the current property market, trust is personal. You trust a document because you trust the person who sent it. You trust data because you trust the platform that displays it. If someone in the chain is wrong — or dishonest — the mistake flows downstream undetected.
 
-PDTF 2.0 replaces personal trust with *verifiable trust*. You don't need to trust anyone in the chain. You verify the data yourself.
+PDTF2 replaces personal trust with *verifiable trust*. You don't need to trust anyone in the chain. You verify the data yourself.
 
 This page explains how that works, step by step.
 
@@ -72,7 +72,7 @@ Here's how it works for a real example — a local authority search:
 
 ## Trust levels
 
-Not all issuers are equal. PDTF 2.0 recognises four trust levels, defined in [Sub-spec 04 §8](/specs/04-openid-federation/#8-trust-levels):
+Not all issuers are equal. PDTF2 recognises four trust levels, defined in [Sub-spec 04 §8](/specs/04-openid-federation/#8-trust-levels):
 
 | Level | Identifier | Description | Example |
 |-------|------------|-------------|---------|
@@ -89,7 +89,7 @@ During the early adoption phase, most credentials will come from trusted proxies
 
 Much of what a conveyancing transaction runs on is not a fact held by any registry. Whether the boiler has been serviced, whether there has been a dispute with a neighbour, whether the loft conversion had building regulations approval: the only source is the person who lives there. The legal process already relies on these statements. The TA6 is completed and signed by the seller, and the seller carries liability for what it says.
 
-An assertion is potentially less reliable than data from a root issuer, because it rests on one person's knowledge and honesty. What makes it powerful is the binding. In PDTF 2.0 the statement is recorded against the person's verified digital identity, so the assertion is traceable to a real, identified individual and the liability that attaches to them. That is as good as can be achieved for this class of fact, and it is better than today's practice: a physically signed form cannot be traced to a specific individual with any certainty, and a scanned signature can be anyone's.
+An assertion is potentially less reliable than data from a root issuer, because it rests on one person's knowledge and honesty. What makes it powerful is the binding. In PDTF2 the statement is recorded against the person's verified digital identity, so the assertion is traceable to a real, identified individual and the liability that attaches to them. That is as good as can be achieved for this class of fact, and it is better than today's practice: a physically signed form cannot be traced to a specific individual with any certainty, and a scanned signature can be anyone's.
 
 Verifiers treat an assertion as exactly that. It is a signed, attributable statement, not independent confirmation, and the credential's evidence marks it as a user attestation so that nothing downstream mistakes it for registry data.
 
@@ -99,7 +99,7 @@ The OpenID Federation records the trust level of each **issuer**: root issuer, t
 
 ## What makes this different from today
 
-| | Today | PDTF 2.0 |
+| | Today | PDTF2 |
 |---|---|---|
 | **Trust basis** | Trust the intermediary | Verify the proof |
 | **Verification** | Manual (phone, email, reputation) | Automatic (cryptographic) |

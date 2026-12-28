@@ -1,5 +1,5 @@
 ---
-title: PDTF 2.0
+title: Property Data Trust Framework
 description: An open standard for verifiable property data in UK conveyancing.
 template: splash
 hero:
@@ -21,13 +21,13 @@ hero:
 
 ## What it is
 
-PDTF 2.0 makes each piece of property data independently verifiable. A title register extract, an EPC, a local authority search, a verified identity: each is signed by the organisation that produced it, can be checked by anyone who receives it, and can be revoked when it stops being true.
+PDTF2 makes each piece of property data independently verifiable. A title register extract, an EPC, a local authority search, a verified identity: each is signed by the organisation that produced it, can be checked by anyone who receives it, and can be revoked when it stops being true.
 
 That removes the need to trust the platform or the inbox the data arrived through. The receiving conveyancer, lender or agent checks the signature, not the sender.
 
 The same property applies when the receiving party is software. As more of the work in a transaction is done by AI assistants acting for professionals, a signed credential is a fact an agent can rely on, where a document pulled from an API is only a claim.
 
-PDTF 2.0 is built on W3C Verifiable Credentials for the data and OpenID Federation for deciding who is allowed to issue what. [The trust model, explained without jargon.](/about/trust-model/)
+PDTF2 is built on W3C Verifiable Credentials for the data and OpenID Federation for deciding who is allowed to issue what. [The trust model, explained without jargon.](/about/trust-model/)
 
 </section>
 
@@ -35,11 +35,11 @@ PDTF 2.0 is built on W3C Verifiable Credentials for the data and OpenID Federati
 
 ## Governance
 
-PDTF 2.0 is a proposal, and who should govern it has not been decided. The design uses a federation trust anchor: an organisation that publishes the list of recognised participants and issues trust marks showing what each is accredited to do. In the first phase that role is interim. Who should hold it in the long term is an [open consultation question](/consultation/#q-trust-anchor).
+PDTF2 is a proposal, and who should govern it has not been decided. The design uses a federation trust anchor: an organisation that publishes the list of recognised participants and issues trust marks showing what each is accredited to do. In the first phase that role is interim. Who should hold it in the long term is an [open consultation question](/consultation/#q-trust-anchor).
 
 The design is intended to be compatible with the UK Government's Smart Data model, in which each sector has its own implementation entity. No such entity has been designated for property, and [how PDTF should align with the model](/consultation/#q-smart-data) is also open for consultation.
 
-Two pieces of work set the context. MHCLG's [Home Buying and Selling Reform Roadmap](https://www.gov.uk/government/consultations/home-buying-and-selling-reform/outcome/home-buying-and-selling-reform-roadmap) plans a call for evidence and a consultation on a smart data scheme for property, a voluntary accreditation scheme for data standards, and legislation to support the secure sharing of data. The [CFIT](https://cfit.org.uk/) Open Property coalition brings industry and government together to test how smart data could improve home buying. Neither has adopted or endorsed PDTF 2.0.
+Two pieces of work set the context. MHCLG's [Home Buying and Selling Reform Roadmap](https://www.gov.uk/government/consultations/home-buying-and-selling-reform/outcome/home-buying-and-selling-reform-roadmap) plans a call for evidence and a consultation on a smart data scheme for property, a voluntary accreditation scheme for data standards, and legislation to support the secure sharing of data. The [CFIT](https://cfit.org.uk/) Open Property coalition brings industry and government together to test how smart data could improve home buying. Neither has adopted or endorsed PDTF2.
 
 [The proposed governance arrangements](/community/governance/)
 
@@ -73,7 +73,7 @@ Two pieces of work set the context. MHCLG's [Home Buying and Selling Reform Road
 
 ## The entity graph
 
-Instead of one large property data pack, PDTF 2.0 works with ten entities. Five carry data: Transaction, Property, Title, Person and Organisation. Five are thin relationship credentials that embody a party's role: SellerCapacity, Offer, Gift, Representation and TransactionRole. Each is verifiable on its own and composes with the others.
+Instead of one large property data pack, PDTF2 works with ten entities. Five carry data: Transaction, Property, Title, Person and Organisation. Five are thin relationship credentials that embody a party's role: SellerCapacity, Offer, Gift, Representation and TransactionRole. Each is verifiable on its own and composes with the others.
 
 So a title credential from HM Land Registry can be checked without the transaction it was issued for. An EPC travels with the property rather than with one sale. A change of seller can be revoked without invalidating everything else in the pack.
 
@@ -85,7 +85,7 @@ So a title credential from HM Land Registry can be checked without the transacti
 
 ## The specification
 
-Thirteen documents, all drafts, numbered as they are in the [spec repository](https://github.com/property-data-standards-co/spec). Gaps in the numbering are specifications still being drafted.
+Thirteen documents, all drafts, numbered as they are in the [spec repository](https://github.com/property-data-standards-co/spec). Gaps in the numbering are specifications still being drafted. The specification's formal version number is 2.0, so the documents themselves say PDTF 2.0.
 
 <ol class="home-specs">
   <li><a href="/specs/00-architecture-overview/"><span>00</span>Architecture overview</a><p>The design as a whole and how trust is expected to evolve.</p></li>
@@ -109,7 +109,7 @@ Thirteen documents, all drafts, numbered as they are in the [spec repository](ht
 
 ## Open standard, open source
 
-PDTF 2.0 is developed by the Property Data Standards Company and published under an open licence. The specifications, reference implementations and tooling are on [GitHub](https://github.com/property-data-standards-co). The architecture is still proposed, not settled: the [consultation](/consultation/) lists the questions we most want challenged.
+PDTF2 is developed by the Property Data Standards Company and published under an open licence. The specifications, reference implementations and tooling are on [GitHub](https://github.com/property-data-standards-co). The architecture is still proposed, not settled: the [consultation](/consultation/) lists the questions we most want challenged.
 
 </section>
 

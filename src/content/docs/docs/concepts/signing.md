@@ -3,7 +3,7 @@ title: "Signing & Proof"
 description: "How PDTF credentials are signed and verified"
 ---
 
-PDTF 2.0 signs every credential so that it can be verified cryptographically, not just trusted because it came from a familiar platform. Signing is what turns JSON into a verifiable assertion.
+PDTF2 signs every credential so that it can be verified cryptographically, not just trusted because it came from a familiar platform. Signing is what turns JSON into a verifiable assertion.
 
 :::note[Provisional]
 The spec's provisional securing mechanism is **`vc+jwt`**: the W3C VC Data Model 2.0 credential document, in JSON-LD, as the payload of a JWS (`typ: vc+jwt`, `alg` EdDSA or ES256, `kid` a DID URL). **Data Integrity** (`DataIntegrityProof`, `eddsa-jcs-2022`) is an optional addition alongside it, and it is what the current libraries implement. This page describes Data Integrity; the credential document is the same either way. See [02 §2.4](/specs/02-vc-data-model/#24-credential-format--securing-mechanism) (consultation [Q-CREDENTIAL-FORMAT](/consultation/#q-credential-format)).
@@ -91,4 +91,4 @@ Without signing, a consumer has to trust that an API response is authentic and u
 - whether the issuer key is valid
 - whether the issuer is authorised for that claim
 
-That is why proof is not an optional embellishment in PDTF 2.0. It is the technical basis for federation.
+That is why proof is not an optional embellishment in PDTF2. It is the technical basis for federation.

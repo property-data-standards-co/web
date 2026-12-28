@@ -1,9 +1,9 @@
 ---
 title: Identifiers
-description: DID methods and URN schemes used to identify entities in the PDTF 2.0 graph.
+description: DID methods and URN schemes used to identify entities in the PDTF2 graph.
 ---
 
-PDTF 2.0 uses two identifier families:
+PDTF2 uses two identifier families:
 
 - **DIDs** for actors that sign or act (people, organisations, transactions, adapters).
 - **URNs** for subjects that are talked about (UPRNs, title numbers, relationship entities, and credential IDs).

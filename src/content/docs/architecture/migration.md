@@ -1,9 +1,9 @@
 ---
 title: Migration from v1
-description: How to migrate from PDTF v1 to PDTF 2.0 — backward compatibility, state assembly, and phased adoption.
+description: How to migrate from PDTF v1 to PDTF2 — backward compatibility, state assembly, and phased adoption.
 ---
 
-PDTF 2.0 is designed to be adoptable incrementally. Platforms can start issuing and verifying Verifiable Credentials while still serving legacy consumers a familiar combined document.
+PDTF2 is designed to be adoptable incrementally. Platforms can start issuing and verifying Verifiable Credentials while still serving legacy consumers a familiar combined document.
 
 ## The migration pattern
 

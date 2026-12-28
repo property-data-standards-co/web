@@ -1,23 +1,23 @@
 ---
 title: Roadmap
-description: The three phases of PDTF 2.0 adoption — from trusted proxies to primary source issuers.
+description: The three phases of PDTF2 adoption — from trusted proxies to primary source issuers.
 ---
 
 ## Where we are and where we're going
 
-PDTF 2.0 is designed for incremental adoption. The architecture supports a gradual transition from the current state of property data — unverifiable documents passed between intermediaries — to a fully decentralised model where data sources issue Verifiable Credentials directly.
+PDTF2 is designed for incremental adoption. The architecture supports a gradual transition from the current state of property data — unverifiable documents passed between intermediaries — to a fully decentralised model where data sources issue Verifiable Credentials directly.
 
 This happens in three phases.
 
 ## Policy context
 
-Two pieces of work outside PDTF set the context for this roadmap. Neither has adopted or endorsed PDTF 2.0.
+Two pieces of work outside PDTF set the context for this roadmap. Neither has adopted or endorsed PDTF2.
 
 - **MHCLG's [Home Buying and Selling Reform Roadmap](https://www.gov.uk/government/consultations/home-buying-and-selling-reform/outcome/home-buying-and-selling-reform-roadmap)** (June 2026) sets out the government's plans. They include a call for evidence on a smart data scheme for the property sector in 2026, with a consultation to follow in 2027 to 2028, a voluntary accreditation scheme that identifies data standards, and later legislation to support the secure sharing of data. It says upfront information should be drawn from trusted data sources and underpinned by clear standards.
 
 - **The [CFIT](https://cfit.org.uk/) Open Property coalition** brings industry and government together to test how smart data could improve home buying.
 
-PDTF 2.0 is offered as one way to meet needs of this kind. Its credentials are signed by their source and can be revoked, and its Trust Marks are designed so that accreditation can be checked by software. Whether it is suitable is for others to test and decide, and the [consultation](/consultation/) lists the questions still open.
+PDTF2 is offered as one way to meet needs of this kind. Its credentials are signed by their source and can be revoked, and its Trust Marks are designed so that accreditation can be checked by software. Whether it is suitable is for others to test and decide, and the [consultation](/consultation/) lists the questions still open.
 
 ## Phase 1: Trusted proxies
 
@@ -33,7 +33,7 @@ The proxy model works because:
 - It proves the model works before asking root sources to adopt it
 
 **What's in place:**
-- The PDTF 2.0 specification suite (13 draft specifications)
+- The PDTF2 specification suite (13 draft specifications)
 - Entity graph and Verifiable Credential data model
 - OpenID Federation (Trust Anchor, Entity Statements, and [Property Trust Marks](/trust-marks/) such as `pdtf-verified-issuer` and `regulated-conveyancer`) schema and initial entries
 - Reference implementations for credential issuance and verification
@@ -86,7 +86,7 @@ These are estimates based on current progress and industry engagement. The archi
 
 ## How to get involved
 
-PDTF 2.0 is an open standard. The specifications, reference implementations, and tooling are all developed in the open.
+PDTF2 is an open standard. The specifications, reference implementations, and tooling are all developed in the open.
 
 - **Data sources** interested in becoming issuers: [contact us via GitHub](https://github.com/property-data-standards-co)
 - **Developers** building adapters or integrations: [read the quickstart](/docs/quickstart/)

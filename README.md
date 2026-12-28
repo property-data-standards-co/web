@@ -1,6 +1,6 @@
 # propdata.org.uk
 
-The documentation site for **PDTF 2.0 — Property Data Trust Framework**, an open standard for verifiable property data in UK conveyancing.
+The documentation site for **PDTF2 — Property Data Trust Framework**, an open standard for verifiable property data in UK conveyancing.
 
 Built with [Starlight](https://starlight.astro.build/) (Astro).
 
@@ -19,7 +19,7 @@ npm run preview  # Preview production build
   - `about/` — what PDTF is and why it matters
   - `architecture/` — technical architecture for decision-makers
   - `docs/` — developer documentation (quickstart, concepts, guides, reference, packages)
-  - `specs/` — the formal PDTF 2.0 specification suite (10 sub-specifications), copied from the spec repository
+  - `specs/` — the formal PDTF2 specification suite (13 specifications), copied from the spec repository
   - `consultation/` — the open architectural questions
   - `blog/` — technical blog posts
   - `community/` — contribution and governance information

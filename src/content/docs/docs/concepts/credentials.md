@@ -3,7 +3,7 @@ title: "Credentials"
 description: "W3C Verifiable Credentials in the PDTF context"
 ---
 
-PDTF 2.0 uses the **W3C Verifiable Credentials v2** data model for property data. Instead of trusting whichever platform happens to be serving the data, consumers verify a signed credential issued by a recognised source or trusted adapter.
+PDTF2 uses the **W3C Verifiable Credentials v2** data model for property data. Instead of trusting whichever platform happens to be serving the data, consumers verify a signed credential issued by a recognised source or trusted adapter.
 
 ## What a credential does
 
@@ -19,7 +19,7 @@ A credential packages together:
 
 This makes every claim independently portable and verifiable.
 
-## Credential types in PDTF 2.0
+## Credential types in PDTF2
 
 PDTF keeps the set of credential types small and aligned to the entity graph:
 
@@ -57,7 +57,7 @@ For example, an EPC credential only needs to assert the energy section:
 }
 ```
 
-Later, state assembly merges multiple credentials for the same entity. PDTF 2.0 is moving toward **MERGE + schema-driven pruning**, so dependent stale subtrees can be removed when a discriminator changes.
+Later, state assembly merges multiple credentials for the same entity. PDTF2 is moving toward **MERGE + schema-driven pruning**, so dependent stale subtrees can be removed when a discriminator changes.
 
 ## Evidence and access control
 
@@ -111,6 +111,6 @@ For participants who don't have a mobile wallet app, PDTF supports **custodial c
 
 ## Why this matters
 
-PDTF 2.0 credentials turn property data into something that can move safely between platforms, APIs, and agents without losing provenance. A verifier no longer needs to trust the platform, a data hub, or any other intermediary just because they served the JSON. It verifies the credential itself, checks the issuer's [federation trust mark](/docs/concepts/openid-federation/), and decides on that basis.
+PDTF2 credentials turn property data into something that can move safely between platforms, APIs, and agents without losing provenance. A verifier no longer needs to trust the platform, a data hub, or any other intermediary just because they served the JSON. It verifies the credential itself, checks the issuer's [federation trust mark](/docs/concepts/openid-federation/), and decides on that basis.
 
-That is the core trust shift in PDTF 2.0: **make trust portable, by verifying the credential itself**.
+That is the core trust shift in PDTF2: **make trust portable, by verifying the credential itself**.

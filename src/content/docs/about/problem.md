@@ -51,6 +51,6 @@ These problems share a common root: **property data lacks provenance**. There's 
 
 Without provenance, every participant in the chain has to re-verify data through manual processes, phone calls, and professional judgement. The system works — just about — but it's slow, expensive, and fragile.
 
-PDTF 2.0 addresses this root cause directly. By making every piece of property data independently verifiable, it removes the need to trust intermediaries and replaces it with something more reliable: cryptographic proof.
+PDTF2 addresses this root cause directly. By making every piece of property data independently verifiable, it removes the need to trust intermediaries and replaces it with something more reliable: cryptographic proof.
 
-[Read how PDTF 2.0 solves this →](/about/solution/)
+[Read how PDTF2 solves this →](/about/solution/)

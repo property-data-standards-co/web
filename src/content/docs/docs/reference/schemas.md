@@ -1,11 +1,11 @@
 ---
 title: "Schemas"
-description: "JSON Schema definitions for all PDTF 2.0 entity types"
+description: "JSON Schema definitions for all PDTF2 entity types"
 ---
 
 ## Overview
 
-PDTF 2.0 models transaction data as an entity graph. The development artifact is a v4 combined schema with ID-keyed maps. Standalone entity schemas are extracted from that combined schema and become the expected `credentialSubject` shapes for W3C Verifiable Credentials.
+PDTF2 models transaction data as an entity graph. The development artifact is a v4 combined schema with ID-keyed maps. Standalone entity schemas are extracted from that combined schema and become the expected `credentialSubject` shapes for W3C Verifiable Credentials.
 
 ## Core entities
 

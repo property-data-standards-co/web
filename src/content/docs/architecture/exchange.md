@@ -3,13 +3,13 @@ title: Authentication & Exchange
 description: How Verifiable Credentials are exchanged securely using OID4VP, OID4VCI, and the Model Context Protocol (MCP).
 ---
 
-PDTF 2.0 shifts property data from proprietary API silos into portable Verifiable Credentials. Once these credentials exist, relying parties (like lenders, conveyancers, and property portals) need a standardised, secure mechanism to request and receive them.
+PDTF2 shifts property data from proprietary API silos into portable Verifiable Credentials. Once these credentials exist, relying parties (like lenders, conveyancers, and property portals) need a standardised, secure mechanism to request and receive them.
 
 This architecture uses the OpenID Foundation's credential exchange standards alongside the Model Context Protocol (MCP) to provide both programmatic and agentic data access.
 
 ## The Exchange Protocols
 
-PDTF 2.0 mandates standard protocols rather than inventing a bespoke property API:
+PDTF2 mandates standard protocols rather than inventing a bespoke property API:
 
 | Protocol | Purpose | Direction |
 |----------|---------|-----------|
@@ -29,7 +29,7 @@ When a relying party needs property data, they do not make a traditional REST AP
    *Example: "I need the `TitleCredential` for `urn:pdtf:titleNumber:ABC12345` and the `PropertyCredential` carrying `energyEfficiency` for `urn:pdtf:uprn:100023456789`."*
 2. **Authorisation Request:** The relying party sends this request to the holder (e.g., the seller's conveyancer or a data hub).
 3. **Presentation Evaluation:** The holder checks if they possess the requested credentials.
-4. **Access Control (The Graph):** The holder checks if the relying party is authorised to receive them. In PDTF 2.0, this is evaluated by traversing the entity graph. Does the relying party hold a `Representation`, `TransactionRole` or `Offer` credential that authorises this access?
+4. **Access Control (The Graph):** The holder checks if the relying party is authorised to receive them. In PDTF2, this is evaluated by traversing the entity graph. Does the relying party hold a `Representation`, `TransactionRole` or `Offer` credential that authorises this access?
 5. **Presentation Submission:** The holder packages the requested credentials into a Verifiable Presentation, signs it with their own DID, and returns it.
 
 ### Example: A Lender Requesting Property Data
@@ -51,7 +51,7 @@ The lender has received cryptographically verifiable data straight from the prim
 
 In reality, property data isn't held by a single party. It is aggregated across multiple hubs (the agent's CRM, the conveyancer's case management system, a data hub).
 
-To prevent fragmented data silos, PDTF 2.0 supports **Encrypted VC Replication**.
+To prevent fragmented data silos, PDTF2 supports **Encrypted VC Replication**.
 
 When a Transaction is initiated, the participating platforms form a synchronization ring. 
 1. As new credentials are issued (e.g., a local authority search arrives), they are added to a VC pool.
@@ -64,7 +64,7 @@ This ensures all parties have a real-time, identical view of the transaction sta
 
 ## 3. The Model Context Protocol (MCP)
 
-While OID4VP is the standard for system-to-system exchange, the rise of AI agents requires a different interface. PDTF 2.0 provides an MCP binding for agentic access to the property graph.
+While OID4VP is the standard for system-to-system exchange, the rise of AI agents requires a different interface. PDTF2 provides an MCP binding for agentic access to the property graph.
 
 MCP allows AI agents (like a conveyancer's copilot or a diligence engine) to query the aggregated state of a transaction securely.
 

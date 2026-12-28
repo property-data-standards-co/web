@@ -1,11 +1,11 @@
 ---
 title: Governance
-description: "Proposed governance arrangements for PDTF 2.0: accreditation, conformance, change control and dispute resolution."
+description: "Proposed governance arrangements for PDTF2: accreditation, conformance, change control and dispute resolution."
 ---
 
 ## Introduction
 
-This page describes how PDTF 2.0 could be governed: how its trust infrastructure would be operated, how participants would be accredited, how software would be tested, how the standard changes, and how bad actors would be removed.
+This page describes how PDTF2 could be governed: how its trust infrastructure would be operated, how participants would be accredited, how software would be tested, how the standard changes, and how bad actors would be removed.
 
 These arrangements are proposed. No government body, regulator or industry body has adopted them, and who should govern the framework in the long term has not been decided. The sections below describe how the design is meant to work, not a scheme already in operation.
 
@@ -13,7 +13,7 @@ These arrangements are proposed. No government body, regulator or industry body 
 
 The Department for Business and Trade (DBT) [Smart Data](https://www.gov.uk/government/consultations/smart-data-putting-consumers-in-control-of-their-data-and-enabling-innovation) programme sets out a federated model for data sharing. Each sector would have an **Implementation Entity** responsible for its trust infrastructure, accreditation and conformance, working to cross-sector principles set by a future **Smart Data Coordination Entity (SDCE)**.
 
-No Implementation Entity has been designated for property. PDTF 2.0 is a technical specification that such an entity could choose to use, and is intended to be compatible with the model. How closely it should align is open for consultation ([Q-SMART-DATA](/consultation/#q-smart-data)).
+No Implementation Entity has been designated for property. PDTF2 is a technical specification that such an entity could choose to use, and is intended to be compatible with the model. How closely it should align is open for consultation ([Q-SMART-DATA](/consultation/#q-smart-data)).
 
 The design uses a **Trust Anchor**, identified as `https://propdata.org.uk`. In Phase 1 it is an interim, project-led Trust Anchor run by a single operator. Who should operate it in the long term is also open for consultation ([Q-TRUST-ANCHOR](/consultation/#q-trust-anchor); [Sub-spec 04 §3](/specs/04-openid-federation/#3-trust-anchor)). The Trust Anchor is the root of an [OpenID Federation](https://openid.net/specs/openid-federation-1_0.html) hierarchy that:
 

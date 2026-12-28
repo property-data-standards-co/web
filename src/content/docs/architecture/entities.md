@@ -1,6 +1,6 @@
 ---
 title: The Entity Graph
-description: How PDTF 2.0 decomposes property transactions into ten independently verifiable entities.
+description: How PDTF2 decomposes property transactions into ten independently verifiable entities.
 ---
 
 ## Why an entity graph?
@@ -11,7 +11,7 @@ PDTF v1 represents a property transaction as a single monolithic JSON document �
 - **Data doesn't survive the transaction.** When a sale falls through, all that verified data — searches, EPCs, title information — is locked inside a transaction object. The next buyer starts from scratch.
 - **Verification is all-or-nothing.** You can't verify the EPC data independently of the title data. The trust model is coarse-grained.
 
-PDTF 2.0 solves this by decomposing the monolithic schema into ten distinct entity types, each independently identifiable and independently verifiable.
+PDTF2 solves this by decomposing the monolithic schema into ten distinct entity types, each independently identifiable and independently verifiable.
 
 ## The ten entities
 
@@ -34,7 +34,7 @@ Each entity becomes the `credentialSubject` of a W3C Verifiable Credential, sign
 
 ## Roles live on the credentials
 
-In v1 every party sits in a flat `participants[]` array with a `role` string. PDTF 2.0 keeps a roster on the Transaction, but the roster carries only what stays true of a party regardless of any relationship: their DID, a transaction-local id, and the firm they work for. **Role is stored nowhere else than on the relationship credential that embodies it.**
+In v1 every party sits in a flat `participants[]` array with a `role` string. PDTF2 keeps a roster on the Transaction, but the roster carries only what stays true of a party regardless of any relationship: their DID, a transaction-local id, and the firm they work for. **Role is stored nowhere else than on the relationship credential that embodies it.**
 
 | Credential | Asserts | Role |
 |---|---|---|

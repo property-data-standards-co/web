@@ -5,7 +5,7 @@ description: "Reference for did:web and did:key usage in PDTF"
 
 ## DID method selection
 
-PDTF 2.0 uses three identifier families:
+PDTF2 uses three identifier families:
 
 | Family | Used for | Why |
 |---|---|---|
@@ -29,7 +29,7 @@ PDTF 2.0 uses three identifier families:
 ### Characteristics
 
 - no network resolution
-- Ed25519 only in PDTF 2.0
+- Ed25519 only in PDTF2
 - immutable, key rotation means new DID
 - suited to a person holding their own key in a wallet
 

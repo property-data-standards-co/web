@@ -5,13 +5,13 @@ description: PDTF open source repositories and how to get involved.
 
 # GitHub Repositories
 
-All PDTF 2.0 development happens in the open under the [property-data-standards-co](https://github.com/property-data-standards-co) GitHub organisation.
+All PDTF2 development happens in the open under the [property-data-standards-co](https://github.com/property-data-standards-co) GitHub organisation.
 
 ## Repositories
 
 | Repository | Description |
 |---|---|
-| [spec](https://github.com/property-data-standards-co/spec) | PDTF 2.0 specification suite — protocol specs and implementation specs |
+| [spec](https://github.com/property-data-standards-co/spec) | PDTF2 specification suite — protocol specs and implementation specs |
 | [core](https://github.com/property-data-standards-co/core) | `@pdtf/core` — signing, verification, DIDs, status lists, federation client, CLI |
 | [schemas](https://github.com/property-data-standards-co/schemas) | JSON Schemas for PDTF entities and credentials |
 | [federation-registry](https://github.com/property-data-standards-co/federation-registry) | OpenID Federation Registry — trust anchor configuration and entity statements |
