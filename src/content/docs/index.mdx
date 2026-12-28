@@ -35,11 +35,13 @@ PDTF 2.0 is built on W3C Verifiable Credentials for the data and OpenID Federati
 
 ## Governance
 
-The framework is designed to sit inside the UK Government's Smart Data model. The Property Data Standards Company acts as the sector-specific implementation entity for property, operating a federation trust anchor that issues trust marks to accredited third-party providers. HM Land Registry is identified as the likely lead regulator.
+PDTF 2.0 is a proposal, and who should govern it has not been decided. The design uses a federation trust anchor: an organisation that publishes the list of recognised participants and issues trust marks showing what each is accredited to do. In the first phase that role is interim. Who should hold it in the long term is an [open consultation question](/consultation/#q-trust-anchor).
 
-Two pieces of policy frame the work. MHCLG's [Home Buying and Selling Reform Roadmap](https://www.gov.uk/government/consultations/home-buying-and-selling-reform/outcome/home-buying-and-selling-reform-roadmap) commits to a smart data scheme for property, a voluntary accreditation scheme for data standards, and secure sharing of trusted information between professionals. The [CFIT](https://cfit.org.uk/) Open Property coalition is building the shared trust, interoperability and digital property ID infrastructure the market needs, and mapping existing standards, PDTF among them, to a common conformance framework.
+The design is intended to be compatible with the UK Government's Smart Data model, in which each sector has its own implementation entity. No such entity has been designated for property, and [how PDTF should align with the model](/consultation/#q-smart-data) is also open for consultation.
 
-[How the framework is governed](/community/governance/)
+Two pieces of work set the context. MHCLG's [Home Buying and Selling Reform Roadmap](https://www.gov.uk/government/consultations/home-buying-and-selling-reform/outcome/home-buying-and-selling-reform-roadmap) plans a call for evidence and a consultation on a smart data scheme for property, a voluntary accreditation scheme for data standards, and legislation to support the secure sharing of data. The [CFIT](https://cfit.org.uk/) Open Property coalition brings industry and government together to test how smart data could improve home buying. Neither has adopted or endorsed PDTF 2.0.
+
+[The proposed governance arrangements](/community/governance/)
 
 </section>
 
@@ -83,7 +85,7 @@ So a title credential from HM Land Registry can be checked without the transacti
 
 ## The specification
 
-Ten documents, numbered as they are in the [spec repository](https://github.com/property-data-standards-co/spec). Gaps in the numbering are specifications still being drafted.
+Thirteen documents, all drafts, numbered as they are in the [spec repository](https://github.com/property-data-standards-co/spec). Gaps in the numbering are specifications still being drafted.
 
 <ol class="home-specs">
   <li><a href="/specs/00-architecture-overview/"><span>00</span>Architecture overview</a><p>The design as a whole and how trust is expected to evolve.</p></li>
@@ -96,6 +98,9 @@ Ten documents, numbered as they are in the [spec repository](https://github.com/
   <li><a href="/specs/13-reference-implementations/"><span>13</span>Reference implementations</a><p>Validator, graph composer and resolver behaviour.</p></li>
   <li><a href="/specs/14-credential-revocation/"><span>14</span>Credential revocation</a><p>Status lists and how a credential is withdrawn.</p></li>
   <li><a href="/specs/15-conformance-testing/"><span>15</span>Conformance testing</a><p>What an implementation has to pass.</p></li>
+  <li><a href="/specs/16-framework-ontology/"><span>16</span>Framework ontology</a><p>Proposed definitions of entities, roles, constraints and access policy.</p></li>
+  <li><a href="/specs/17-decision-trace/"><span>17</span>Decision trace</a><p>The design choices behind the specification, with the case against each.</p></li>
+  <li><a href="/specs/18-architecture-alternatives/"><span>18</span>Architecture alternatives</a><p>The proposed architecture compared with seven others.</p></li>
 </ol>
 
 </section>
