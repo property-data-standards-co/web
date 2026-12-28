@@ -1,33 +1,31 @@
 ---
 title: Governance
-description: How the PDTF framework is governed — accreditation, conformance, change control, and dispute resolution under the UK's Smart Data model.
+description: "Proposed governance arrangements for PDTF 2.0: accreditation, conformance, change control and dispute resolution."
 ---
 
 ## Introduction
 
-The UK Government's Department for Business and Trade (DBT) [Smart Data](https://www.gov.uk/government/consultations/smart-data-putting-consumers-in-control-of-their-data-and-enabling-innovation) programme establishes a federated model for sector-specific data sharing. Each sector designates an **Implementation Entity** responsible for trust infrastructure, accreditation, and conformance within its domain.
+This page describes how PDTF 2.0 could be governed: how its trust infrastructure would be operated, how participants would be accredited, how software would be tested, how the standard changes, and how bad actors would be removed.
 
-PDTF 2.0 is designed as the property sector's Implementation Entity. It provides the technical trust architecture — identity federation, credential issuance, accreditation, and conformance testing — that enables regulated data sharing across the residential property transaction ecosystem.
-
-This governance framework describes how that architecture is operated, how participants are accredited, how software is tested, how standards evolve, and how bad actors are removed.
+These arrangements are proposed. No government body, regulator or industry body has adopted them, and who should govern the framework in the long term has not been decided. The sections below describe how the design is meant to work, not a scheme already in operation.
 
 ## The Federated Smart Data Model
 
-The Smart Data model is federated: each sector operates its own trust infrastructure while conforming to cross-sector principles set by a future **Smart Data Coordination Entity (SDCE)**.
+The Department for Business and Trade (DBT) [Smart Data](https://www.gov.uk/government/consultations/smart-data-putting-consumers-in-control-of-their-data-and-enabling-innovation) programme sets out a federated model for data sharing. Each sector would have an **Implementation Entity** responsible for its trust infrastructure, accreditation and conformance, working to cross-sector principles set by a future **Smart Data Coordination Entity (SDCE)**.
 
-PDTF 2.0 implements this through a **Trust Anchor** at `https://propdata.org.uk`. In Phase 1 it is an interim, project-led Trust Anchor run by the platform operator. Who should operate it in the long term is open for consultation ([Q-TRUST-ANCHOR](/consultation/#q-trust-anchor); [Sub-spec 04 §3](/specs/04-openid-federation/#3-trust-anchor)). The Trust Anchor is the root of an [OpenID Federation](https://openid.net/specs/openid-federation-1_0.html) hierarchy that:
+No Implementation Entity has been designated for property. PDTF 2.0 is a technical specification that such an entity could choose to use, and is intended to be compatible with the model. How closely it should align is open for consultation ([Q-SMART-DATA](/consultation/#q-smart-data)).
+
+The design uses a **Trust Anchor**, identified as `https://propdata.org.uk`. In Phase 1 it is an interim, project-led Trust Anchor run by a single operator. Who should operate it in the long term is also open for consultation ([Q-TRUST-ANCHOR](/consultation/#q-trust-anchor); [Sub-spec 04 §3](/specs/04-openid-federation/#3-trust-anchor)). The Trust Anchor is the root of an [OpenID Federation](https://openid.net/specs/openid-federation-1_0.html) hierarchy that:
 
 - Publishes the federation's entity configuration and signing keys
 - Issues Trust Marks to accredited participants
-- Maintains the trust chain from which all participant credentials derive authority
+- Maintains the trust chain that lets a verifier check who may issue what
 
-HM Land Registry is identified in the Smart Data analysis as the likely **lead regulator** for the property sector. As the regulatory landscape matures, the Trust Anchor's policies and accreditation criteria will align with HMLR's regulatory requirements, and the Trust Anchor will integrate with whatever cross-sector coordination the SDCE establishes.
-
-This means PDTF is not a closed ecosystem. It is one node in a wider government-endorsed data-sharing architecture, with a clear path to interoperability with other Smart Data sectors (energy, finance, telecoms) as they come online.
+OpenID Federation allows one trust anchor to sit beneath another, so the hierarchy could be placed under a sector or cross-sector body if one is established.
 
 ## Accreditation (Trust Marks)
 
-Firms participating in the PDTF ecosystem — conveyancers, search providers, lenders, surveyor platforms — must be **accredited** as Authorised Third-party Providers (ATPs).
+Under the proposal, firms participating in the PDTF ecosystem, such as conveyancers, search providers, lenders and surveyor platforms, would be **accredited** as Authorised Third-party Providers (ATPs).
 
 Accreditation is implemented through **OpenID Federation Trust Marks**. A Trust Mark is a signed credential issued by the Trust Anchor that attests a participant meets the framework's requirements. Trust Marks _are_ the technical implementation of ATP accreditation — there is no separate administrative process.
 
