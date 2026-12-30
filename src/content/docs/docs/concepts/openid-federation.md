@@ -3,7 +3,7 @@ title: "OpenID Federation"
 description: "How PDTF uses OpenID Federation to establish who can issue which property credentials"
 ---
 
-**OpenID Federation** is an [OpenID standard](https://openid.net/specs/openid-federation-1_0.html) that lets organisations establish trust relationships without pre-shared secrets or centralised directories. PDTF 2.0 uses it as the backbone for deciding which data sources and adapters are authorised to issue property credentials.
+**OpenID Federation** is an [OpenID standard](https://openid.net/specs/openid-federation-1_0.html) that lets organisations establish trust relationships without pre-shared secrets or centralised directories. PDTF2 uses it as the backbone for deciding which data sources and adapters are authorised to issue property credentials.
 
 If Verifiable Credentials answer *"was this data tampered with?"*, OpenID Federation answers *"should I trust the organisation that issued it?"*
 

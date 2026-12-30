@@ -1,6 +1,6 @@
 ---
 title: Why Verifiable Credentials?
-description: Why PDTF 2.0 moves from OpenID Connect verified claims to W3C Verifiable Credentials — and what this means for property data trust.
+description: Why PDTF2 moves from OpenID Connect verified claims to W3C Verifiable Credentials — and what this means for property data trust.
 ---
 
 *Published by the Property Data Standards Company*
@@ -58,7 +58,7 @@ This is transformative for property transactions, where data flows through multi
 
 ### Federated trust
 
-Instead of a single trusted platform, PDTF 2.0 uses a OpenID Federation (relying on Trust Anchors, Federation Entity Statements, and Property Trust Marks like `pdtf-verified-issuer` and `regulated-conveyancer`) — a public, version-controlled list of authorised issuers. Verifiers check two things:
+Instead of a single trusted platform, PDTF2 uses a OpenID Federation (relying on Trust Anchors, Federation Entity Statements, and Property Trust Marks like `pdtf-verified-issuer` and `regulated-conveyancer`) — a public, version-controlled list of authorised issuers. Verifiers check two things:
 
 1. Does the cryptographic signature verify?
 2. Is the issuer registered in the OpenID Federation for this type of data?
@@ -103,6 +103,6 @@ These are real costs, but they're implementation costs — they add complexity f
 
 OIDC verified claims were the right choice for PDTF v1: pragmatic, quick to implement, and sufficient for a single-platform model.
 
-But property data needs to be trusted across platforms, across organisations, and across time. Verifiable Credentials make the data itself trustworthy, not just the system serving it. That's the foundation PDTF 2.0 builds on.
+But property data needs to be trusted across platforms, across organisations, and across time. Verifiable Credentials make the data itself trustworthy, not just the system serving it. That's the foundation PDTF2 builds on.
 
 [Read the architecture overview →](/architecture/overview/)

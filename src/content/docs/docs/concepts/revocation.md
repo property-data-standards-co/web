@@ -3,7 +3,7 @@ title: "Revocation"
 description: "How PDTF credentials are revoked and suspended using status lists"
 ---
 
-PDTF 2.0 treats revocation as mandatory infrastructure, not an optional extra. Property transactions change constantly, so a verifier needs to know not just whether a credential was valid when issued, but whether it is **still** valid now.
+PDTF2 treats revocation as mandatory infrastructure, not an optional extra. Property transactions change constantly, so a verifier needs to know not just whether a credential was valid when issued, but whether it is **still** valid now.
 
 ## Why revocation matters
 

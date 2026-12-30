@@ -1,9 +1,9 @@
 ---
 title: Credentials
-description: How PDTF 2.0 uses W3C Verifiable Credentials to wrap entity data with cryptographic proof.
+description: How PDTF2 uses W3C Verifiable Credentials to wrap entity data with cryptographic proof.
 ---
 
-PDTF 2.0 represents property data as **W3C Verifiable Credentials (VCs)**. Each credential is a signed, portable statement about an entity in the PDTF graph (Property, Title, Transaction, or a relationship entity).
+PDTF2 represents property data as **W3C Verifiable Credentials (VCs)**. Each credential is a signed, portable statement about an entity in the PDTF graph (Property, Title, Transaction, or a relationship entity).
 
 ## Why credentials
 

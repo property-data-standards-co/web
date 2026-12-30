@@ -1,13 +1,13 @@
 ---
 title: AI Agents & MCP
-description: How PDTF 2.0 enables secure, agentic workflows using the Model Context Protocol and Verifiable Credentials.
+description: How PDTF2 enables secure, agentic workflows using the Model Context Protocol and Verifiable Credentials.
 ---
 
 As property professional workflows transition from manual data entry to AI-assisted and fully agentic models, the fundamental constraint is no longer software capability—it is **data trust**.
 
 If a conveyancer's AI copilot is drafting an enquiry about a restrictive covenant, or a lender's automated underwriting engine is evaluating flood risk, the AI must be operating on cryptographically verifiable facts. Hallucinations or stale data in an agentic workflow carry severe legal and financial consequences.
 
-PDTF 2.0 solves this by combining **Verifiable Credentials** (for absolute data trust) with the **Model Context Protocol (MCP)** (for secure, agentic data access).
+PDTF2 solves this by combining **Verifiable Credentials** (for absolute data trust) with the **Model Context Protocol (MCP)** (for secure, agentic data access).
 
 ---
 
@@ -17,14 +17,14 @@ In a traditional workflow, a human conveyancer reads a PDF of a title register, 
 
 In an agentic workflow, an AI model reads the data. If that data is pulled from a standard API without cryptographic signatures, the model has no way to prove provenance. Did this EPC rating come from the government register, or was it scraped from an outdated portal? Has the leasehold length been tampered with? 
 
-### The PDTF 2.0 Trust Guarantee
+### The PDTF2 Trust Guarantee
 
 By representing every property fact as a W3C Verifiable Credential:
 1. **Provenance is mathematically proven:** The AI can verify the `Ed25519` signature to know exactly who issued the credential.
 2. **Authority is governed:** The AI can perform an OpenID Federation trust chain resolution to ensure the issuer is authorised to provide that specific data path.
 3. **Revocation is instant:** The AI can check the issuer's signed status list to ensure the credential hasn't been revoked since issuance.
 
-When an AI model operates on PDTF 2.0 credentials, it is operating on verified facts, drastically reducing the risk of confident but incorrect outputs.
+When an AI model operates on PDTF2 credentials, it is operating on verified facts, drastically reducing the risk of confident but incorrect outputs.
 
 ---
 
@@ -32,7 +32,7 @@ When an AI model operates on PDTF 2.0 credentials, it is operating on verified f
 
 While OID4VP is the standard protocol for system-to-system credential exchange, AI models (like Claude, GPT-4, or specialized local models) require a different interface to retrieve context dynamically.
 
-PDTF 2.0 provides a standard **Model Context Protocol (MCP)** binding. MCP allows AI agents to query the property graph as naturally as they query a local database, while the MCP server handles the complexity of cryptographic verification, graph traversal, and access control.
+PDTF2 provides a standard **Model Context Protocol (MCP)** binding. MCP allows AI agents to query the property graph as naturally as they query a local database, while the MCP server handles the complexity of cryptographic verification, graph traversal, and access control.
 
 ### Real Usage in Practice: The Diligence Copilot
 
@@ -79,4 +79,4 @@ The agent notices a discrepancy regarding a boundary wall, and prompts the conve
 
 As the UK property market digitises, the distinction between a "software tool" and an "AI agent" will blur. Platforms that rely on unsecured REST APIs and proprietary data silos will struggle to adopt agentic workflows safely.
 
-By adopting PDTF 2.0 and MCP, implementers ensure that their data is portable, cryptographically sound, and ready to be consumed by the next generation of property intelligence engines.
+By adopting PDTF2 and MCP, implementers ensure that their data is portable, cryptographically sound, and ready to be consumed by the next generation of property intelligence engines.

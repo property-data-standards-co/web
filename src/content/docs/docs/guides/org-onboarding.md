@@ -1,9 +1,9 @@
 ---
 title: "Organisation Onboarding"
-description: "Onboard your organisation as a PDTF 2.0 participant"
+description: "Onboard your organisation as a PDTF2 participant"
 ---
 
-Organisation onboarding in PDTF 2.0 is about establishing a stable cryptographic identity for your organisation (a DID), then getting your organisation recognised for specific claim types through OpenID Federation. (Earlier drafts used a Trusted Issuer Registry; federation replaced it, see [04 §1.1](/specs/04-openid-federation/#11-why-openid-federation).)
+Organisation onboarding in PDTF2 is about establishing a stable cryptographic identity for your organisation (a DID), then getting your organisation recognised for specific claim types through OpenID Federation. (Earlier drafts used a Trusted Issuer Registry; federation replaced it, see [04 §1.1](/specs/04-openid-federation/#11-why-openid-federation).)
 
 ## What you need to participate
 

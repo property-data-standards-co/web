@@ -1,13 +1,13 @@
 ---
 title: Industry Consultation
-description: Open architectural questions for the PDTF 2.0 specification.
+description: Open architectural questions for the PDTF2 specification.
 sidebar:
   order: 1
 ---
 
-PDTF 2.0 represents a significant architectural shift from the first iteration of the framework. As we transition from a monolithic data structure relying on central platforms to a distributed, cryptographic graph of Verifiable Credentials, we are consulting the industry on several key design decisions.
+PDTF2 represents a significant architectural shift from the first iteration of the framework. As we transition from a monolithic data structure relying on central platforms to a distributed, cryptographic graph of Verifiable Credentials, we are consulting the industry on several key design decisions.
 
-The page opens with the design basis of the specification: Verifiable Credentials, and the entity graph. Everything else in PDTF 2.0 is built on these two choices, so they are not offered for consultation. They are set out here, with the alternatives that were weighed, so that the reasoning is on the record.
+The page opens with the design basis of the specification: Verifiable Credentials, and the entity graph. Everything else in PDTF2 is built on these two choices, so they are not offered for consultation. They are set out here, with the alternatives that were weighed, so that the reasoning is on the record.
 
 Each open question then presents the problem, the viable options, our current recommendation, and the specific question we are seeking feedback on. Each has an identifier, such as `Q-CREDENTIAL-FORMAT`, which the specifications use to cite it. The identifiers name the subject of a question and are not numbered, so questions can be added, merged or closed without renumbering the rest.
 
@@ -167,13 +167,13 @@ The Department for Business and Trade (DBT) has outlined a vision for a "Federat
 
 **The Options:**
 - **Option A:** Ignore cross-sector alignment and build a property-only governance model.
-- **Option B (Federated Alignment):** Design PDTF 2.0 specifically to act as the prototype "Sector-Specific Implementation Entity" for property. Our Trust Anchor (`https://propdata.org.uk`) is built on standard OpenID Federation so it can seamlessly subordinate to a future government-run SDCE.
+- **Option B (Federated Alignment):** Design PDTF2 specifically to act as the prototype "Sector-Specific Implementation Entity" for property. Our Trust Anchor (`https://propdata.org.uk`) is built on standard OpenID Federation so it can seamlessly subordinate to a future government-run SDCE.
 
 **Our Recommendation (Option B):**
-Aligning with the DBT's Smart Data framework ensures PDTF 2.0 is future-proofed against incoming legislation and interoperable with other sectors (like finance and energy). HM Land Registry is identified as the likely lead regulator for property in this model.
+Aligning with the DBT's Smart Data framework ensures PDTF2 is future-proofed against incoming legislation and interoperable with other sectors (like finance and energy). HM Land Registry is identified as the likely lead regulator for property in this model.
 
 **Consultation Question:**
-> *Does the proposed governance framework (aligning PDTF 2.0 as a Sector-Specific Implementation Entity under the DBT's Smart Data model) provide a robust foundation for industry adoption? What elements of governance or accreditation are missing from this model?*
+> *Does the proposed governance framework (aligning PDTF2 as a Sector-Specific Implementation Entity under the DBT's Smart Data model) provide a robust foundation for industry adoption? What elements of governance or accreditation are missing from this model?*
 
 ---
 
@@ -182,7 +182,7 @@ Aligning with the DBT's Smart Data framework ensures PDTF 2.0 is future-proofed 
 ### Q-WALLET-BINDING: GOV.UK Wallet Identity Binding
 
 **The Problem:**
-PDTF 2.0 introduces a `Person` entity represented as a Verifiable Credential. In Phase 2, consumers will hold verified digital identities in their GOV.UK Wallet. How should a person's government-verified identity be linked to their PDTF Person entity?
+PDTF2 introduces a `Person` entity represented as a Verifiable Credential. In Phase 2, consumers will hold verified digital identities in their GOV.UK Wallet. How should a person's government-verified identity be linked to their PDTF Person entity?
 
 **The Options:**
 - **Option A:** Platform-managed identity only. Each platform verifies identity independently and issues its own Person credentials with no cross-platform binding.
@@ -194,7 +194,7 @@ A binding credential creates a single, reusable identity anchor across the trans
 **Working assumption in the spec:** [Sub-spec 02 §3.9](/specs/02-vc-data-model/#39-identitybindingcredential) for the credential and [§15.3](/specs/02-vc-data-model/#153-several-formats-in-one-wallet) for how it sits alongside presentation-based and attribute-based binding.
 
 **Consultation Question:**
-> *Should PDTF 2.0 use an account provider's identity binding credential as the mechanism for linking government-verified identities to PDTF Person entities?*
+> *Should PDTF2 use an account provider's identity binding credential as the mechanism for linking government-verified identities to PDTF Person entities?*
 
 ---
 

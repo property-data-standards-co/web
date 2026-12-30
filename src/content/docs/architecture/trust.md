@@ -1,9 +1,9 @@
 ---
 title: Trust Architecture
-description: How trust is established, verified, and evolved in PDTF 2.0.
+description: How trust is established, verified, and evolved in PDTF2.
 ---
 
-PDTF 2.0 uses a federated trust model where the unit of trust is a **credential**, not the platform that served it.
+PDTF2 uses a federated trust model where the unit of trust is a **credential**, not the platform that served it.
 
 A verifier answers three questions:
 

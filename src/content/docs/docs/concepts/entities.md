@@ -3,11 +3,11 @@ title: "Entities"
 description: "The ten entity types that compose the PDTF graph"
 ---
 
-PDTF 2.0 replaces the old monolithic transaction document with an **entity graph**. Instead of one giant schema containing everything, the model is decomposed into independently identifiable entities linked by explicit relationships.
+PDTF2 replaces the old monolithic transaction document with an **entity graph**. Instead of one giant schema containing everything, the model is decomposed into independently identifiable entities linked by explicit relationships.
 
 ## Why PDTF uses an entity graph
 
-The old structure made provenance, reuse, and verification awkward. In PDTF 2.0, each part of a transaction can be addressed, credentialed, and verified separately.
+The old structure made provenance, reuse, and verification awkward. In PDTF2, each part of a transaction can be addressed, credentialed, and verified separately.
 
 This enables:
 
@@ -54,7 +54,7 @@ Examples:
 
 ## Relationships are explicit
 
-PDTF 2.0 avoids vague participant records. The Transaction keeps a **roster** of parties, but it carries only their DID, a transaction-local id and the firm they work for. Everything about *why* a party is in the sale is a separate credential, so that revoking the credential removes the role along with the relationship.
+PDTF2 avoids vague participant records. The Transaction keeps a **roster** of parties, but it carries only their DID, a transaction-local id and the firm they work for. Everything about *why* a party is in the sale is a separate credential, so that revoking the credential removes the role along with the relationship.
 
 ### SellerCapacity
 
@@ -102,6 +102,6 @@ Transaction
 
 ## Why it matters
 
-The entity graph is the structural foundation of PDTF 2.0. It lets systems issue credentials against the correct subject, compose state from multiple trusted sources, and keep property facts separate from transaction-specific context.
+The entity graph is the structural foundation of PDTF2. It lets systems issue credentials against the correct subject, compose state from multiple trusted sources, and keep property facts separate from transaction-specific context.
 
 That separation is what makes the framework scalable, auditable, and reusable across different platforms. Instead of one platform-specific blob, PDTF becomes a graph of verifiable facts with clear trust boundaries.

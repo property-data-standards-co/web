@@ -1,9 +1,9 @@
 ---
 title: "Decentralised Identifiers"
-description: "DID methods and resolution in PDTF 2.0"
+description: "DID methods and resolution in PDTF2"
 ---
 
-PDTF 2.0 uses **decentralised identifiers (DIDs)** to give issuers, people, organisations, and transactions stable, verifiable identities. This replaces opaque platform-specific IDs with identifiers that can be resolved and checked independently.
+PDTF2 uses **decentralised identifiers (DIDs)** to give issuers, people, organisations, and transactions stable, verifiable identities. This replaces opaque platform-specific IDs with identifiers that can be resolved and checked independently.
 
 ## Why DIDs matter in PDTF
 
@@ -18,7 +18,7 @@ PDTF also uses **URNs** for non-actor entities such as properties and titles.
 
 ## The DID methods PDTF uses
 
-PDTF 2.0 deliberately uses only two DID methods.
+PDTF2 deliberately uses only two DID methods.
 
 ### `did:key`
 

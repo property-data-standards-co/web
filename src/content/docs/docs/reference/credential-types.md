@@ -5,7 +5,7 @@ description: "Complete list of PDTF credential types and their subjects"
 
 ## Overview
 
-PDTF 2.0 uses the W3C Verifiable Credentials v2.0 data model. Every credential MUST include:
+PDTF2 uses the W3C Verifiable Credentials v2.0 data model. Every credential MUST include:
 
 - `@context` (the W3C VCDM 2.0 context, then the PDTF context)
 - `id` (`urn:pdtf:vc:{uuid}`; it may not be omitted)

@@ -1,9 +1,9 @@
 ---
 title: Contribute
-description: How to contribute to the PDTF 2.0 specifications and reference implementations.
+description: How to contribute to the PDTF2 specifications and reference implementations.
 ---
 
-PDTF 2.0 is developed in the open. Contributions are welcome across specifications, reference implementations, test vectors, and documentation.
+PDTF2 is developed in the open. Contributions are welcome across specifications, reference implementations, test vectors, and documentation.
 
 ## Where to contribute
 

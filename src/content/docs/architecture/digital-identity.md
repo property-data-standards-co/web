@@ -1,9 +1,9 @@
 ---
 title: Digital Identity
-description: How PDTF 2.0 integrates with GOV.UK Wallet and national digital identity infrastructure.
+description: How PDTF2 integrates with GOV.UK Wallet and national digital identity infrastructure.
 ---
 
-PDTF 2.0 is designed to interoperate with the UK's emerging national digital identity infrastructure — specifically **GOV.UK Wallet** and **GOV.UK One Login**. This page explains how verified digital identities flow through property transactions, eliminating redundant checks and establishing cryptographic proof of who people are and what they're authorised to do.
+PDTF2 is designed to interoperate with the UK's emerging national digital identity infrastructure — specifically **GOV.UK Wallet** and **GOV.UK One Login**. This page explains how verified digital identities flow through property transactions, eliminating redundant checks and establishing cryptographic proof of who people are and what they're authorised to do.
 
 ## The Opportunity
 
@@ -19,13 +19,13 @@ Each check is independent. None trusts the others. The buyer provides the same p
 
 A **single verified digital identity** that travels with the person across the transaction eliminates this redundancy. The identity is verified once, at government-grade assurance, and presented cryptographically to each party that needs it. No rescanning. No duplication. No inconsistency.
 
-This isn't hypothetical. GOV.UK Wallet is being built on the OpenID credential exchange standards that PDTF 2.0 also uses.
+This isn't hypothetical. GOV.UK Wallet is being built on the OpenID credential exchange standards that PDTF2 also uses.
 
 ## GOV.UK Wallet Alignment
 
-GOV.UK Wallet and PDTF 2.0 share the exchange protocols but not the credential format:
+GOV.UK Wallet and PDTF2 share the exchange protocols but not the credential format:
 
-| Standard | GOV.UK Wallet | PDTF 2.0 |
+| Standard | GOV.UK Wallet | PDTF2 |
 |---|---|---|
 | **Credential format** | **mdoc** (ISO/IEC 18013-5) for new credentials | **W3C VC Data Model 2.0** in JSON-LD, secured as `vc+jwt`, for PDTF's own credentials (provisional). mdoc and SD-JWT VC credentials accepted as first-class in their own formats |
 | **OID4VCI** (OpenID for Verifiable Credential Issuance) | How credentials are issued to the wallet | How PDTF credentials are issued |
@@ -73,7 +73,7 @@ This means a buyer who verifies their identity once with GOV.UK One Login carrie
 
 Consumer identity is only half the picture. Property transactions involve **professionals** — conveyancers, mortgage advisers, estate agents — who also need verified identities linked to their firm and their regulatory status.
 
-PDTF 2.0 supports a **credential chain** for professional identity:
+PDTF2 supports a **credential chain** for professional identity:
 
 ```
 GOV.UK Wallet (Person)
@@ -126,7 +126,7 @@ A conveyancer opening a transaction file doesn't log in with a username and pass
 
 ## Phase 1 vs Phase 2
 
-GOV.UK Wallet is not yet widely deployed. PDTF 2.0 is designed to work **today** while being ready for **tomorrow**.
+GOV.UK Wallet is not yet widely deployed. PDTF2 is designed to work **today** while being ready for **tomorrow**.
 
 | | Phase 1 (Now) | Phase 2 (Wallet Era) |
 |---|---|---|
@@ -141,11 +141,11 @@ This gradual migration path means the ecosystem doesn't need to wait for univers
 
 ## Questions for OfDIA / DSIT
 
-As PDTF 2.0 develops its digital identity integration, we'd welcome engagement with the Office for Digital Identities and Attributes (OfDIA) and DSIT on the following:
+As PDTF2 develops its digital identity integration, we'd welcome engagement with the Office for Digital Identities and Attributes (OfDIA) and DSIT on the following:
 
 1. **Third-party issuer support:** Will GOV.UK Wallet support credentials issued by third parties (sector-specific schemes like PDTF, professional regulators like SRA/CLC), or only government-issued credentials? The interoperability value multiplies dramatically when the wallet holds both identity credentials *and* sector-specific credentials.
 
-2. **DID methods:** Which DID method(s) will GOV.UK Wallet use for holder DIDs? This affects how PDTF 2.0 records identity bindings and resolves DIDs for verification. We currently plan for `did:key` (Phase 1) and `did:jwk` or `did:web` (Phase 2) — alignment here avoids unnecessary bridging.
+2. **DID methods:** Which DID method(s) will GOV.UK Wallet use for holder DIDs? This affects how PDTF2 records identity bindings and resolves DIDs for verification. We currently plan for `did:key` (Phase 1) and `did:jwk` or `did:web` (Phase 2) — alignment here avoids unnecessary bridging.
 
 3. **Asynchronous verification:** Property transactions involve offline processes (e.g., signing a transfer deed, exchanging contracts by phone). Can GOV.UK Wallet identity VCs be verified asynchronously — that is, can a verifier check a previously-presented credential's status without requiring the holder to be online? Bitstring Status List supports this, but we'd like to confirm the intended verification model.
 
@@ -153,4 +153,4 @@ As PDTF 2.0 develops its digital identity integration, we'd welcome engagement w
 
 ---
 
-PDTF 2.0's alignment with GOV.UK Wallet is a concrete example of how **Smart Data interoperability** works in practice. The same person, verified once, trusted everywhere — across a property transaction and beyond.
+PDTF2's alignment with GOV.UK Wallet is a concrete example of how **Smart Data interoperability** works in practice. The same person, verified once, trusted everywhere — across a property transaction and beyond.

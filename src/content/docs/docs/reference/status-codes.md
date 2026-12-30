@@ -5,7 +5,7 @@ description: "API status codes and error responses"
 
 ## Overview
 
-Every credential issued within the PDTF 2.0 ecosystem MUST carry a revocation reference. Credentials without one MUST be rejected.
+Every credential issued within the PDTF2 ecosystem MUST carry a revocation reference. Credentials without one MUST be rejected.
 
 The reference is a W3C Bitstring Status List `credentialStatus` entry, pointing to a status list credential signed by the issuer. This is the spec's provisional mechanism, and the one the current libraries implement.
 
