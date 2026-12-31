@@ -488,11 +488,11 @@ Adapters should self-validate what they issue.
 A good adapter is mostly disciplined plumbing:
 
 - keep the source fetch, mapping, signing, and publishing steps separate
-- issue for the exact paths your `pdtf-verified-issuer` Trust Mark authorises in `delegation.authorised_paths`, no more
+- issue only the instruments your `pdtf-verified-issuer` Trust Mark names in `delegation.authorised_instruments`. If your source has no instrument yet, issue only for the paths in `delegation.authorised_paths` ([04 §6.6](/specs/04-openid-federation/#66-transitional-a-source-with-no-instrument-yet))
 - set `termsOfUse.confidentiality` for each credential: `public` for EPC or flood risk, `transactionParticipants` for a title register extract ([02 §7.3](/specs/02-vc-data-model/#73-confidentiality-levels))
 - treat source metadata as evidence, not as issuer identity
 - revoke old credentials when source data changes
 - publish status lists at stable HTTPS URLs
 - keep signing keys out of code, ideally in KMS
 
-The trust model matters here. The credential is signed by the adapter DID, not by the underlying source authority. The reason verifiers can trust it is that the adapter's OpenID Federation Trust Mark (`pdtf-verified-issuer`, with `delegation.trust_level: "trusted_proxy"` and `proxy_for` naming the source authority) authorises it for the relevant `entity:path` combinations ([04 §5](/specs/04-openid-federation/#5-trust-marks)). If that trust resolution fails, verifiers exclude the credential.
+The trust model matters here. The credential is signed by the adapter DID, not by the underlying source authority. The reason verifiers can trust it is that the adapter's OpenID Federation Trust Mark (`pdtf-verified-issuer`) names the instrument, with `trust_level: "trusted_proxy"` and `proxy_for` naming the source authority ([04 §6.1](/specs/04-openid-federation/#61-authorisation-by-instrument)). If that trust resolution fails, verifiers exclude the credential.

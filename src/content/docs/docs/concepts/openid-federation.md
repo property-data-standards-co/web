@@ -62,7 +62,7 @@ An entity statement is a signed JWT published at `{entity_url}/.well-known/openi
 
 ## Property Trust Marks
 
-A **Trust Mark** is a signed JWT issued by the Trust Anchor that declares an entity's authorisation. Think of it like a digital badge — *"this adapter is authorised to issue these title data paths"*.
+A **Trust Mark** is a signed JWT issued by the Trust Anchor that declares an entity's authorisation. Think of it like a digital badge — *"this adapter is authorised to issue title registers"*.
 
 Each Property Trust Mark contains:
 
@@ -72,8 +72,7 @@ Each Property Trust Mark contains:
 | `iss` | The Trust Anchor that issued it | `https://propdata.org.uk` |
 | `sub` | The entity it's issued to | `https://adapters.propdata.org.uk/hmlr` |
 | `iat` / `exp` | When issued and when it expires | Short-lived: days, not years (examples use 7 days) |
-| `delegation.trust_level` | The issuer's trust level | `trusted_proxy` (or `root_issuer`, `account_provider`) |
-| `delegation.authorised_paths` | Which entity:path combos the entity can issue credentials for | `["Title:/registerExtract/*", "Title:/ownership/*"]` |
+| `delegation.authorised_instruments` | Which instruments the entity may issue, each with its `trust_level` and, for a proxy, its source in `proxy_for` | The title register, as `trusted_proxy` for HMLR |
 
 ### Current Property Trust Marks
 
@@ -83,24 +82,29 @@ The trust mark catalogue is stated in [04 §5](/specs/04-openid-federation/#5-tr
 
 | Trust Mark ID | Purpose |
 |---|---|
-| `pdtf-verified-issuer` | Authorised to issue PDTF credentials for specific entity:path combinations (adapters, root issuers) |
+| `pdtf-verified-issuer` | Authorised to issue responses to the instruments it names (adapters, search and report providers, root issuers) |
 | `account-provider` | Authorised to issue user and organisation DIDs |
 | `regulated-conveyancer` | An SRA/CLC regulated conveyancing firm |
 
-Authority over a data category is **scoped** by `delegation.authorised_paths` inside the `pdtf-verified-issuer` mark, not by a separate mark per category:
+Authority is **scoped** by the instruments named inside the `pdtf-verified-issuer` mark, not by a separate mark per category. An instrument is one edition of a form, or one kind of certificate, register entry, search or report:
 
 ```json
 {
   "id": "https://propdata.org.uk/trust-marks/pdtf-verified-issuer",
   "sub": "https://adapters.propdata.org.uk/epc",
   "delegation": {
-    "trust_level": "trusted_proxy",
-    "authorised_paths": ["Property:/energyEfficiency/*"]
+    "authorised_instruments": [
+      {
+        "instrument": "https://trust.propdata.org.uk/schemas/instruments/energyPerformanceCertificate.json",
+        "trust_level": "trusted_proxy",
+        "proxy_for": "https://www.gov.uk/government/organisations/ministry-of-housing-communities-local-government"
+      }
+    ]
   }
 }
 ```
 
-This adapter is trusted only for EPC data — not flood, not council tax, not anything else on the Property entity.
+This adapter is trusted only for energy performance certificates, and for nothing else about the property. A source with no instrument yet can be authorised by entity:path in `delegation.authorised_paths` instead ([04 §6.6](/specs/04-openid-federation/#66-transitional-a-source-with-no-instrument-yet)).
 
 ## How verification works
 
@@ -110,10 +114,12 @@ When a verifier receives a credential, the trust check follows this sequence:
 2. **Build the trust chain** — follow the chain of subordinate statements up to the Trust Anchor
 3. **Validate signatures** — every statement in the chain must be properly signed
 4. **Check the Trust Mark** — find the relevant trust mark for the credential type
-5. **Verify path authorisation** — confirm the trust mark's `delegation.authorised_paths` cover the credential's data paths. A credential recording a person's own statement, issued under the person's DID, is the exception: it is authorised by the person's relationship credential on the transaction, not by a path list ([04 §6.5](/specs/04-openid-federation/#65-authorisation-of-an-assertion)).
+5. **Verify the instrument** — confirm the trust mark's `delegation.authorised_instruments` names the instrument the credential responds to or, for a source with no instrument yet, that `delegation.authorised_paths` covers its data paths. A credential recording a person's own statement, issued under the person's DID, is the exception: it is authorised by the person's relationship credential on the transaction, not by the trust mark ([04 §6.5](/specs/04-openid-federation/#65-authorisation-of-an-assertion)).
 6. **Check status** — ensure the trust mark hasn't expired or been revoked
 
 If trust resolution fails, the credential is excluded; there is no fallback trust level.
+
+The library call below checks authority by path. The specification now authorises an issuer for named instruments, and keeps paths only for a source that has no instrument yet ([04 §6.6](/specs/04-openid-federation/#66-transitional-a-source-with-no-instrument-yet)). To check a response to an instrument, also confirm that the Trust Mark names that instrument ([04 §6.1](/specs/04-openid-federation/#61-authorisation-by-instrument)).
 
 ```typescript
 import { FederationRegistryResolver } from '@pdtf/core';

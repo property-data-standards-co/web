@@ -65,7 +65,7 @@ A verifier checks a PDTF credential in roughly this order:
 4. canonicalise the credential payload the same way
 5. verify the Ed25519 signature in `proofValue`
 6. confirm the key is authorised for `assertionMethod`
-7. check revocation status and the issuer's OpenID Federation authorisation (trust mark `delegation.authorised_paths`)
+7. check revocation status and the issuer's OpenID Federation authorisation (the trust mark names the credential's instrument)
 
 If any of those steps fail, the credential should not be trusted.
 

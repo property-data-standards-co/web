@@ -21,7 +21,7 @@ In an agentic workflow, an AI model reads the data. If that data is pulled from 
 
 By representing every property fact as a W3C Verifiable Credential:
 1. **Provenance is mathematically proven:** The AI can verify the `Ed25519` signature to know exactly who issued the credential.
-2. **Authority is governed:** The AI can perform an OpenID Federation trust chain resolution to ensure the issuer is authorised to provide that specific data path.
+2. **Authority is governed:** The AI can perform an OpenID Federation trust chain resolution to ensure the issuer is authorised to issue that specific certificate, register entry or report.
 3. **Revocation is instant:** The AI can check the issuer's signed status list to ensure the credential hasn't been revoked since issuance.
 
 When an AI model operates on PDTF2 credentials, it is operating on verified facts, drastically reducing the risk of confident but incorrect outputs.

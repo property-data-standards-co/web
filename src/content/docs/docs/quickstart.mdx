@@ -232,10 +232,10 @@ This example is in the Data Integrity representation (an embedded `proof` using 
 
 1. **Structure** — validates the `credentialSubject` against the PDTF v4 JSON schema.
 2. **Signature** — resolves the issuer's DID document, extracts the verification method, and validates the `eddsa-jcs-2022` proof.
-3. **Trust** — resolves the issuer's trust chain to the Trust Anchor (`https://propdata.org.uk`), verifies its Trust Mark, and confirms `delegation.authorised_paths` covers this entity type and data path. If trust resolution fails, the credential is rejected; there is no fallback trust level.
+3. **Trust** — resolves the issuer's trust chain to the Trust Anchor (`https://propdata.org.uk`), verifies its Trust Mark, and confirms `delegation.authorised_paths` covers this entity type and data path. The specification now authorises issuers for named instruments and keeps paths only for a source with no instrument yet, so for a response to an instrument also confirm that the Trust Mark names it ([04 §6.1](/specs/04-openid-federation/#61-authorisation-by-instrument)). If trust resolution fails, the credential is rejected; there is no fallback trust level.
 4. **Status** — fetches the issuer's signed Bitstring Status List and checks the credential's revocation (and any suspension) bit.
 
-The issuer trust level is one of `root_issuer`, `trusted_proxy` or `account_provider`, read from the Trust Mark's `delegation.trust_level`. A fourth level, `assertion`, applies to a person's own statements, issued under the person's DID, and is never returned by federation resolution ([04 §8](/specs/04-openid-federation/#8-trust-levels)).
+The issuer trust level is one of `root_issuer`, `trusted_proxy` or `account_provider`, read from the Trust Mark. A fourth level, `assertion`, applies to a person's own statements, issued under the person's DID, and is never returned by federation resolution ([04 §8](/specs/04-openid-federation/#8-trust-levels)).
 
 ## 2. Verify OpenID Federation Trust Marks
 
