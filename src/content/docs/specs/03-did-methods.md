@@ -4,11 +4,13 @@ description: "PDTF 2.0 specification document."
 ---
 
 
-**Version:** 0.11 (Draft)
-**Date:** 9 December 2026
+**Version:** 0.12 (Draft)
+**Date:** 30 December 2026
 **Author:** Ed Molyneux
 **Status:** Draft
 **Parent:** [00 — Architecture Overview](/specs/00-architecture-overview/)
+
+**Changes in v0.12:** A Trusted Adapter's Trust Mark names the instruments it may issue ([04 §6](/specs/04-openid-federation/)).
 
 **Changes in v0.11:** §2.2, §4.3 and §6.5 use the ecosystem roles of [00 §6.6](/specs/00-architecture-overview/): a transaction DID is hosted by its orchestrator, and the systems answering subject queries are repositories, identified by the proposed `repository` Trust Mark.
 
@@ -945,7 +947,7 @@ However, Trusted Adapter hosts (e.g., `adapters.propdata.org.uk`) **SHOULD** dep
 | Organisation (`did:web`, provider-managed) | Account provider verifies the org's identity (SRA number, Companies House, etc.), generates a key pair on its behalf and publishes the DID document under a prefix its Trust Mark declares. No self-hosting required. |
 | Organisation (`did:web`) | Generate Ed25519 key pair. Create DID document with regulatory metadata. Host at firm's domain. Apply to the Trust Anchor for a `regulated-conveyancer` Trust Mark. |
 | Transaction (`did:web`) | Platform generates transaction ID. Creates DID document with service endpoints. Hosts at platform domain. |
-| Trusted Adapter (`did:web`) | Adapter operator generates key pair. Creates DID document with issuance endpoint. Publishes Entity Configuration referencing the Trust Anchor via `authority_hints`; receives a `pdtf-verified-issuer` Trust Mark with `delegation.authorised_paths`. |
+| Trusted Adapter (`did:web`) | Adapter operator generates key pair. Creates DID document with issuance endpoint. Publishes Entity Configuration referencing the Trust Anchor via `authority_hints`; receives a `pdtf-verified-issuer` Trust Mark naming the instruments it may issue. |
 | Property (`urn:pdtf:uprn:*`) | Derived from UPRN. No creation step — the identifier exists as long as the UPRN exists. |
 | Title (`urn:pdtf:titleNumber:*`) | Derived from HMLR title number. No creation step. |
 | Unregistered Title (`urn:pdtf:unregisteredTitle:*`) | Platform generates UUID v4 when a transaction involves unregistered land. |

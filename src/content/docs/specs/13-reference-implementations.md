@@ -4,11 +4,13 @@ description: "PDTF 2.0 specification document."
 ---
 
 
-**Version:** 0.8 (Draft)
-**Date:** 9 December 2026
+**Version:** 0.9 (Draft)
+**Date:** 30 December 2026
 **Author:** Ed Molyneux
 **Status:** Draft
 **Parent:** [00 — Architecture Overview](/specs/00-architecture-overview/)
+
+**Changes in v0.9:** Federation lookup checks the credential's instrument, and paths only for a source with no instrument yet ([04 §6](/specs/04-openid-federation/)).
 
 **Changes in v0.8:** Consultation questions are cited by identifier (for example Q-CREDENTIAL-FORMAT) rather than by number.
 
@@ -129,7 +131,7 @@ The pipeline below describes what `@pdtf/vc-validator` implements today: Data In
 
 **Stage 3 — Signature Verification.** Canonicalises the credential using JCS (RFC 8785), then verifies the `eddsa-jcs-2022` proof against the resolved public key.
 
-**Stage 4 — Federation Lookup.** Resolves the issuer's trust chain via OpenID Federation to the PDTF Trust Anchor, verifies the `pdtf-verified-issuer` Trust Mark, and confirms its `delegation.authorised_paths` covers the specific `entity:path` combination claimed by the credential. An `assertion`-level credential is checked instead against the attesting person's relationship to the subject ([04 §6.5](/specs/04-openid-federation/)). When the issuer is a DID hosted by an account provider, the validator MUST confirm that it falls under a prefix in that provider's `account-provider` Trust Mark `delegation.hosted_dids` and that its DID document names the provider as `controller` ([04 §5.4](/specs/04-openid-federation/)).
+**Stage 4 — Federation Lookup.** Resolves the issuer's trust chain via OpenID Federation to the PDTF Trust Anchor, verifies the `pdtf-verified-issuer` Trust Mark, and confirms that it names the credential's instrument ([04 §6.1](/specs/04-openid-federation/)), or, for a source with no instrument yet, that its `delegation.authorised_paths` covers each path claimed ([04 §6.6](/specs/04-openid-federation/)). An `assertion`-level credential is checked instead against the attesting person's relationship to the subject ([04 §6.5](/specs/04-openid-federation/)). When the issuer is a DID hosted by an account provider, the validator MUST confirm that it falls under a prefix in that provider's `account-provider` Trust Mark `delegation.hosted_dids` and that its DID document names the provider as `controller` ([04 §5.4](/specs/04-openid-federation/)).
 
 **Stage 5 — Expiry Check.** Validates `validFrom` ≤ now ≤ `validUntil` (if present). Configurable clock skew tolerance (default: 60 seconds).
 
@@ -164,7 +166,8 @@ interface ResolvedIssuer {
   did: string;
   name?: string;
   verificationMethodId: string;
-  authorisedPaths: string[];
+  authorisedInstruments: string[];
+  authorisedPaths: string[]; // transitional, 04 §6.6
 }
 
 interface ValidationError {
@@ -624,7 +627,7 @@ Algorithm:
 
 ### 6.4 Conflict Resolution
 
-When multiple credentials assert claims for the same `entity:path`:
+When multiple credentials state the same fact, whichever instrument or path each used:
 
 - **`trust-then-recency`** (default): Compare trust levels (`root` > `delegated` > `proxy` > `self-asserted` > `unknown`). If tied, prefer more recently issued credential. Record decision in `ClaimProvenance`.
 - **`recency-only`**: Always prefer the most recently issued credential.

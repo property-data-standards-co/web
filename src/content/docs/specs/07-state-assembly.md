@@ -4,11 +4,17 @@ description: "PDTF 2.0 specification document."
 ---
 
 
-**Version:** 0.9 (Draft)
-**Date:** 9 December 2026
+**Version:** 0.12 (Draft)
+**Date:** 30 December 2026
 **Author:** Ed Molyneux
 **Status:** Draft
 **Parent:** [00 — Architecture Overview](/specs/00-architecture-overview/)
+
+**Changes in v0.12:** §3.3 check 4 and §7.4 follow [04 §6](/specs/04-openid-federation/): an instrument response is accepted or excluded whole by whether its issuer is authorised for that instrument, and path-by-path checking is left for sources with no instrument yet. A fact from a compiled response is never above `assertion`. Joint buyers share one offer, stated by a credential from each.
+
+**Changes in v0.11:** §3.6 gains rule 8 (provisional): where a seller has no capacity credential yet, the capacity they state on a form is shown as a declared capacity, marked unproven. §3.3 check 4 refers to it.
+
+**Changes in v0.10:** New §3.6 (provisional, consultation Q-GROUNDING) states how an instrument response ([02 §4.4](/specs/02-vc-data-model/)) is composed: its facts are derived through the grounding and composed, and the response is kept whole. The §3.3 trust check covers authorisation by instrument.
 
 **Changes in v0.9:** §4.5 provenance records each path's capture date and, given an acceptance policy, whether it is within the window (14 §16.4).
 
@@ -202,7 +208,7 @@ Before composition begins, credentials are filtered:
 1. **Signature verification** — invalid signatures are rejected
 2. **Revocation check** — revoked credentials are excluded (status list, [14 §9](/specs/14-credential-revocation/)). A credential whose status cannot be checked is handled as 14 §13 specifies: fail-closed for relationship credentials, and a bounded grace period on a cached status list for property data
 3. **Expiry check** — credentials past `validUntil` are excluded
-4. **OpenID Federation trust resolution** — the issuer must hold a Trust Mark whose `delegation.authorised_paths` covers the entity:path combinations it claims. Claims at paths outside them are excluded from composition (§7.4), and a credential with no authorised path is excluded entirely. An `assertion`-level credential is authorised instead by the attesting person's relationship to the subject ([04 §6.5](/specs/04-openid-federation/))
+4. **OpenID Federation trust resolution** — the issuer must be authorised for what the credential carries. An instrument response is authorised by a Trust Mark that names its instrument ([04 §6.1](/specs/04-openid-federation/)), and is otherwise excluded whole. An entity-shaped credential from a source with no instrument yet is checked path by path against `delegation.authorised_paths` ([04 §6.6](/specs/04-openid-federation/)): claims at paths outside them are excluded from composition (§7.4), and a credential with no authorised path is excluded entirely. An `assertion`-level credential is authorised instead by the attesting person's relationship to the subject ([04 §6.5](/specs/04-openid-federation/)); a form response that fails only for want of a capacity credential is handled by §3.6 rule 8
 5. **Access policy** — credentials the requester may not see under their `termsOfUse` are excluded ([02 §7.5](/specs/02-vc-data-model/), including `recipients`, 02 §7.7). This is the step that makes composition per requester (§4.5): it runs before composition, never as a filter on composed state
 
 Only credentials passing all five checks enter the composition pipeline.
@@ -248,6 +254,26 @@ A credential whose `credentialSchema` is not a PDTF entity schema still targets 
 Trust resolution (§3.3, check 4) applies to the PDTF paths a credential's fields translate to, so an issuer authorised for a path is authorised for it whichever schema carries the claim. How Trust Marks should express authorisation over terms rather than paths is an open question ([04](/specs/04-openid-federation/)).
 
 The translation depends on a mapping release, and a mapping can change when a term is harmonised ([02 §10.5](/specs/02-vc-data-model/)). Composed state therefore records the mapping release it used, and cached state is invalidated when the release changes (§11.3).
+
+### 3.6 Instrument Responses
+
+:::caution[Provisional: consultation Q-GROUNDING]
+What an instrument response is, and the rules for issuing one, are stated in [02 §4.4](/specs/02-vc-data-model/). This section covers only what the composer does with one.
+:::
+
+1. **Check it as one thing.** The response is validated against its instrument's schema, its type and `credentialSubject.id` against the instrument's main entity, and its issuer against [04 §6.1 or §6.5](/specs/04-openid-federation/). A response that fails is excluded whole, apart from the declaration rule 8 allows.
+2. **Combine the responses one issuer has given.** Each response stands alone, so a form saved a section at a time arrives as several. From one issuer, responses to the same instrument about the same main entity are one answered form: in order of issue, each section a later response covers replaces that section, whole, so an answer the later one omits is gone. Responses about different entities, such as two titles, stay apart. So do those of different issuers.
+3. **Derive its facts.** Each grounded answer gives facts about the entity its role names, which need not be the credential's subject. The composer identifies any other entity from the transaction: the sale is the Transaction, and the seller is the issuer's own SellerCapacity on it. Where more than one entity could be meant, none is chosen (rule 6). An answer the grounding does not map gives none.
+4. **Compose the facts** as §3.5 rules 2 to 4 state: a fact whose term is bound to a PDTF path is written there, on the entity it is about, and any other goes to the `_grounded` sidecar. Facts then compete with entity-shaped claims under the ordinary rules (§7). A fact is never written to a path whose meaning is narrower than the fact's.
+5. **Keep the response.** The composer keeps each combined response whole in an `_instruments` sidecar on the subject entity, keyed by instrument identifier, each a list because there can be several. A reader that needs the form or certificate as it was completed, including its free text, reads it there.
+6. **Facts with no identified entity** stay with their response. They are not joined to another source's facts until the entity is identified.
+7. **Provenance** records, for each value derived this way, the credential, the instrument, the question and the grounding release.
+8. **Declared capacity.** Where a response is excluded only because its issuer, a person on the Transaction's roster, has never held a SellerCapacity on it, the composer MAY read one thing from it: the capacity that person says they sell in, and since when. It goes in a `_declaredCapacities` sidecar on the Transaction, keyed by the person's DID, with `"status": "unproven"` and the provenance of rule 7.
+   - It is never written to a SellerCapacity entity, gives no `Seller` role, access or authority to state anything else, and does not enter the v3 recomposition.
+   - Once the person holds a valid SellerCapacityCredential, the sidecar entry is dropped. If the credential states a different capacity from the one declared, the difference is raised as a conflict (§7.6).
+   - A capacity credential that has been revoked or suspended, or whose status cannot be checked, is not a missing one. No declaration is read in its place.
+
+Access is decided for the response as a whole before any of this (§3.3, check 5), and each derived fact carries the response's access policy onto whichever entity it lands on (§4.5).
 
 ---
 
@@ -580,7 +606,7 @@ The composed v4 state follows the structure defined in [Sub-spec 01 §6](/specs/
 
   "offerCredentials": {
     "urn:pdtf:offer:off-1": {
-      "buyer": "did:key:z6Mkh...buyer",
+      "buyers": ["did:key:z6Mkh...buyer"],
       "transaction": "did:web:platform.example.com:transactions:tx-789",
       "offerId": "o1",
       "amount": 450000,
@@ -699,21 +725,23 @@ V4 decomposes v3's `participants[]` array into the Transaction roster, the Perso
 - `participants[]` — the ordered roster: `participant` DID, `participantId`, `organisation`, `organisationReference`. No role.
 - `persons{}` — identity data (name, contact, address, verification)
 - `sellerCapacities{}` — `seller` → role `Seller`, `sellersCapacity`, `dateBecameOwnerOrAuthority`
-- `offerCredentials{}` — `buyer` → role `Buyer` / `Prospective Buyer`, `offerId`
+- `offerCredentials{}` — each of `buyers[]` → role `Buyer` / `Prospective Buyer`, `offerId`
 - `gifts{}` — `donor` → role `Giftor`, `offerId`, `giftDetails`
 - `representations{}` — `representative` → `role`, `actingFor` (the represented parties' `participantId`s)
 - `transactionRoles{}` — `participant` → `role`
+
+**Joint buyers.** Each joint buyer issues their own OfferCredential about the same offer ([02 §3.7a](/specs/02-vc-data-model/)), so an offer may be stated by several credentials with one subject. The composer includes the offer once, under its subject identifier, with the provenance of every credential that states it. It reports an offer that some named buyer has not signed for, or on which the credentials differ, and does not resolve either by taking the latest.
 
 **Reconstruction algorithm:**
 
 ```typescript
 function reconstructParticipants(v4State: ComposedStateV4): Participant[] {
   const byDid = (coll: Record<string, any>, key: string) =>
-    Object.values(coll).filter((c) => c[key] !== undefined)
-      .reduce((m, c) => ((m[c[key]] ??= []).push(c), m), {} as Record<string, any[]>);
+    Object.values(coll).flatMap((c) => [c[key] ?? []].flat().map((did: string) => [did, c]))
+      .reduce((m, [did, c]) => ((m[did] ??= []).push(c), m), {} as Record<string, any[]>);
 
   const capacities = byDid(v4State.sellerCapacities, "seller");
-  const offers     = byDid(v4State.offerCredentials, "buyer");
+  const offers     = byDid(v4State.offerCredentials, "buyers");
   const gifts      = byDid(v4State.gifts, "donor");
   const reps       = byDid(v4State.representations, "representative");
   const roles      = byDid(v4State.transactionRoles, "participant");
@@ -1161,7 +1189,7 @@ The composer must decide which value wins.
 
 ### 7.2 Trust Level Ordering
 
-The primary resolution mechanism is trust level. The taxonomy is defined in [04 §8](/specs/04-openid-federation/): three issuer levels resolved through OpenID Federation (`delegation.trust_level`), and the credential-level `assertion`, read from `UserAttestation` evidence:
+The primary resolution mechanism is trust level. The taxonomy is defined in [04 §8](/specs/04-openid-federation/): three issuer levels resolved through OpenID Federation (from the Trust Mark's entry for the credential's instrument), and the credential-level `assertion`, read from `UserAttestation` evidence:
 
 ```
 root_issuer > trusted_proxy > account_provider > assertion
@@ -1199,7 +1227,7 @@ function resolveConflict(vc1: VC, vc2: VC, federation: FederationResolver): VC {
 
 // 04 §8.4: a credential issued under a person's DID (hosted by an account
 // provider, 04 §5.4, or a self-custody did:key) is an assertion; otherwise
-// use the issuer's delegation.trust_level.
+// use the trust level of the Trust Mark entry for the credential's instrument.
 function effectiveTrustLevel(vc: VC, federation: FederationResolver): string {
   if (federation.isPersonDid(vc.issuer)) return 'assertion';
   return federation.getTrustLevel(vc.issuer);
@@ -1230,7 +1258,7 @@ VC from seller (assertion):
   address.postcode = "EH45 8AB"                             ← wins (authorised by the seller's capacity, 04 §6.5; no higher-level claim)
 ```
 
-The Trust Mark's `delegation.authorised_paths` determines whether an issuer is even *permitted* to claim a given path. Claims outside an issuer's authorised paths are ignored during assembly (they can still be stored for audit, but don't contribute to composed state).
+The issuer's authority decides whether it is even *permitted* to make a claim. The example shows the transitional route of [04 §6.6](/specs/04-openid-federation/), where claims outside an issuer's authorised paths are ignored during assembly (they can still be stored for audit, but don't contribute to composed state). For an instrument response the question is settled once, for the whole response, and what follows is a comparison of facts: a fact keeps the trust level of the response that stated it, and one taken from a compiled response is never above `assertion` ([04 §6.2](/specs/04-openid-federation/)).
 
 ### 7.5 Provenance Tracking
 
@@ -1266,7 +1294,7 @@ Some conflicts should be flagged rather than silently resolved:
 
 - **Trust level conflicts** — a seller claims a different EPC rating than the EPC adapter. The adapter wins, but the discrepancy should be logged.
 - **Stale data** — a VC with `validFrom` more than N days old is superseded by a much newer VC. May indicate the old data was never updated.
-- **Multi-issuer conflicts** — two different issuers at the same trust level claim the same path with different values. Overlapping authorised paths are permitted ([04 §6.4](/specs/04-openid-federation/)), for example competing search providers, so this is expected rather than an error; the discrepancy is surfaced, not silently resolved.
+- **Multi-issuer conflicts** — two different issuers at the same trust level claim the same path with different values. Several issuers may be authorised for the same data ([04 §6.4](/specs/04-openid-federation/)), for example competing search providers, so this is expected rather than an error; the discrepancy is surfaced, not silently resolved.
 
 These alerts feed into the diligence engine's quality assessment layer.
 
@@ -1483,8 +1511,10 @@ function decomposeParticipants(tx: V3Transaction, ids: IdFactory) {
     } else if (p.giftDetails || p.role === "Giftor") {
       result.gifts[ids.gift(p)] = { donor: did, transaction, offerId: p.offerId, giftDetails: p.giftDetails };
     } else if (p.offerId) {
-      result.offerCredentials[ids.offer(p)] = { buyer: did, transaction, offerId: p.offerId,
-        ...tx.offers?.[p.offerId] };
+      // One Offer per offerId: joint buyers are added to the one already there
+      const offer = (result.offerCredentials[ids.offer(p.offerId)] ??= { buyers: [], transaction,
+        offerId: p.offerId, ...tx.offers?.[p.offerId] });
+      offer.buyers.push(did);
     } else if (p.actingFor?.length) {
       // One Representation per represented party
       for (const target of p.actingFor) {
@@ -1808,7 +1838,7 @@ State assembly is a critical path. Every composition should log:
 | D5 — Sparse objects + pruning | §6 (pruning algorithm), §8 (migration) | ✅ Decided ([02 §5.7](/specs/02-vc-data-model/)) |
 | D10 — Dual state assembly | §2 (three composers), §8 (migration phases) | ✅ Confirmed |
 | D15 — ID-keyed collections | §10 (conversion rules), §4.4 (v4 output shape) | ✅ Confirmed |
-| D20 — Trust Mark entity:path combos | §7 (conflict resolution), §3.3 (pre-assembly filtering) | ✅ Confirmed |
+| D36 — Trust Marks name instruments (replaces D20) | §7 (conflict resolution), §3.3 (pre-assembly filtering) | Working assumption |
 | D27 — Logbook test | §5.4 (field reassignment) | ✅ Confirmed |
 
 ---

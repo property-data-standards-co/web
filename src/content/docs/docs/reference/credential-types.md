@@ -31,7 +31,7 @@ PDTF credentials use a single `credentialSubject`, never an array.
 | `PropertyCredential` | Property | `urn:pdtf:uprn:{uprn}` | trusted proxy, root issuer, platform | Property facts and logbook data |
 | `TitleCredential` | Title | `urn:pdtf:titleNumber:{n}` or `urn:pdtf:unregisteredTitle:{uuid}` | HMLR proxy or root issuer | Register extract, title extents, legal title details |
 | `SellerCapacityCredential` | SellerCapacity | `urn:pdtf:capacity:{uuid}` | account provider / platform | The capacity in which a party sells; implies Seller |
-| `OfferCredential` | Offer | `urn:pdtf:offer:{uuid}` | platform on behalf of buyer | Buyer linkage, amount, conditions, status; implies Buyer |
+| `OfferCredential` | Offer | `urn:pdtf:offer:{uuid}` | each buyer, under their own DID | The buyer or joint buyers, amount, conditions, status; implies Buyer for each buyer who has issued it |
 | `GiftCredential` | Gift | `urn:pdtf:gift:{uuid}` | platform on behalf of giftor | Gift of funds towards an offer; implies Giftor |
 | `RepresentationCredential` | Representation | `urn:pdtf:representation:{uuid}` | platform on behalf of instructing party | One party instructed by another, with the kind of representation |
 | `TransactionRoleCredential` | TransactionRole | `urn:pdtf:role:{uuid}` | platform | A role with no more specific relationship (lender, landlord, tenant, surveyor) |
@@ -193,13 +193,21 @@ The envelope below carries an embedded Data Integrity `proof`, the optional addi
 
 **Subject:** `urn:pdtf:offer:{uuid}`
 
-**Rule:** an Offer always identifies a buyer. A giftor contributing towards an offer is linked to it through `GiftCredential`, not here.
+**Rule:** everyone an Offer names is a buyer. A giftor contributing towards an offer is linked to it through `GiftCredential`, not here.
+
+**Joint buyers** share one offer, which names all of them in `buyers`. Each buyer issues their own `OfferCredential` about it, with the same `credentialSubject`:
+
+- a buyer named in `buyers` does not hold the Buyer role until they have issued one themselves
+- until every buyer named has issued one, the offer is incomplete
+- when any buyer withdraws, the offer ends for all of them, and those who still want to buy make a new offer
+
+The full rules are in [02 §3.7a](/specs/02-vc-data-model/#37a-offercredential).
 
 **Fields:**
 
 | Field | Required | Notes |
 |---|---|---|
-| `buyer` | yes | DID of the Person or Organisation making the offer |
+| `buyers` | yes | list of DIDs, one for each Person or Organisation making the offer; at least one, no repeats |
 | `transaction` | yes | transaction DID |
 | `offerId` | no | the key of this offer in `Transaction.offers` |
 | `amount` | no | numeric offer amount |
@@ -215,7 +223,10 @@ The envelope below carries an embedded Data Integrity `proof`, the optional addi
   "type": ["VerifiableCredential", "OfferCredential"],
   "credentialSubject": {
     "id": "urn:pdtf:offer:c3d4e5f6-a7b8-4c9d-8e1f-2a3b4c5d6e7f",
-    "buyer": "did:web:platform.example.com:people:9b3e6d20",
+    "buyers": [
+      "did:web:platform.example.com:people:9b3e6d20",
+      "did:web:platform.example.com:people:5d18c7f4"
+    ],
     "transaction": "did:web:platform.example.com:transactions:tx-789",
     "offerId": "o1",
     "amount": 450000,
@@ -223,9 +234,8 @@ The envelope below carries an embedded Data Integrity `proof`, the optional addi
     "status": "Accepted",
     "conditions": ["Subject to survey"],
     "buyerCircumstances": {
-      "isFirstTimeBuyer": true,
-      "mortgageRequired": true,
-      "mortgageAgreedInPrinciple": true
+      "firstTimeBuyer": true,
+      "requiresMortgage": "Yes"
     }
   }
 }
@@ -423,7 +433,7 @@ See [02 §2.4](/specs/02-vc-data-model/#24-credential-format--securing-mechanism
 | `PropertyCredential` | contributes sparse property state |
 | `TitleCredential` | contributes sparse title state |
 | `SellerCapacityCredential` | links a seller to the transaction; embodies the Seller role |
-| `OfferCredential` | links a buyer to the transaction; embodies the Buyer role |
+| `OfferCredential` | links a buyer or joint buyers to the transaction; embodies the Buyer role |
 | `GiftCredential` | links a giftor to an offer; embodies the Giftor role |
 | `RepresentationCredential` | links a representative to the party who instructed them |
 | `TransactionRoleCredential` | links a party to the transaction in a named role |

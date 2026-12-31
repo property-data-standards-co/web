@@ -4,11 +4,17 @@ description: "PDTF 2.0 specification document."
 ---
 
 
-**Version:** 0.10 (Draft)
-**Date:** 10 December 2026
+**Version:** 0.13 (Draft)
+**Date:** 30 December 2026
 **Author:** Ed Molyneux
 **Status:** Draft
 **Parent:** [00 — Architecture Overview](/specs/00-architecture-overview/)
+
+**Changes in v0.13:** §6 is rewritten: an issuer is authorised for named **instruments** ([02 §4.4](/specs/02-vc-data-model/)), each with its own trust level and source, in place of entity types and paths. This follows from who issues what: a source issues a certificate, a register entry or a search, not a set of paths. §6.2 states what each instrument declares about how it is issued, and §6.3 when something should be an instrument. Authorisation by path stays only for a source with no instrument yet (§6.6). D36 replaces D20. §13 Q1 is resolved, Q3 and Q6 are narrowed, and Q8 and Q9 are new. §8.2 proposes the evidence for an intermediary that reads a document, and the leasehold pack is in Appendix A as an instrument in review.
+
+**Changes in v0.12:** §6.5 says what may be read from a seller's form response before their capacity credential exists: the capacity they declare, as unproven, and nothing else.
+
+**Changes in v0.11:** New §6.6 (provisional, consultation Q-GROUNDING): a Trust Mark can authorise an issuer for named instruments ([02 §4.4](/specs/02-vc-data-model/)). §6.5 covers a form that also asks about the sale and the seller's own capacity. §13 Q6 notes the position.
 
 **Changes in v0.10:** §3 and §10 name the Phase 1 operator in place of "the platform operator" ([00 §6.5](/specs/00-architecture-overview/)). §10.1 lists the issuers of the proposed `orchestrator` and `repository` marks, and states which other roles the Phase 1 operator holds.
 
@@ -33,7 +39,7 @@ description: "PDTF 2.0 specification document."
 3. [Trust Anchor](#3-trust-anchor)
 4. [Entity Statements](#4-entity-statements)
 5. [Trust Marks](#5-trust-marks)
-6. [Entity:Path Authorisation (delegation claim)](#6-entitypath-authorisation-delegation-claim)
+6. [Authority to Issue](#6-authority-to-issue)
 7. [Trust Resolution](#7-trust-resolution)
 8. [Trust Levels](#8-trust-levels)
 9. [Federation Metadata Cache](#9-federation-metadata-cache)
@@ -51,7 +57,7 @@ PDTF 2.0 replaces the single-platform trust model of v1 with a federated archite
 
 A Verifiable Credential's cryptographic signature proves that the credential has not been tampered with and was issued by the entity controlling the signing key. But it does *not* prove that the issuer had the **authority** to make those claims. Anyone can mint a VC claiming a property has an EPC rating of A — the question is whether the issuer is recognised as a legitimate source for EPC data.
 
-PDTF 2.0 answers this question using **[OpenID Federation 1.0](https://openid.net/specs/openid-federation-1_0.html)**. A federation Trust Anchor publishes signed Entity Statements about subordinate entities, and issues signed **Trust Marks** that carry a PDTF-specific `delegation` claim describing the exact entity:path combinations an issuer is authorised to populate.
+PDTF 2.0 answers this question using **[OpenID Federation 1.0](https://openid.net/specs/openid-federation-1_0.html)**. A federation Trust Anchor publishes signed Entity Statements about subordinate entities, and issues signed **Trust Marks** that carry a PDTF-specific `delegation` claim naming the instruments an issuer is authorised to issue: which certificates, register entries, searches or reports, at what trust level and on whose behalf.
 
 Verifiers establish trust by:
 
@@ -59,7 +65,7 @@ Verifiers establish trust by:
 - Walking the `authority_hints` chain to a recognised Trust Anchor
 - Verifying the Trust Anchor's signed Entity Statement about the issuer
 - Verifying the Trust Mark JWT(s) the issuer presents
-- Checking the `delegation.authorised_paths` claim against the claims inside the VC
+- Checking that the `delegation` claim names the instrument the VC responds to (§6.1)
 
 ### 1.1 Why OpenID Federation
 
@@ -91,11 +97,13 @@ Everything is an OpenID Federation standard construct where one exists: Entity C
 
 Every level of the trust chain is a signed JWT. A verifier never has to "trust GitHub" or any HTTP endpoint as a source of authority — it only has to trust the Trust Anchor's public key (pinned out-of-band).
 
-### 2.3 Entity:Path Granularity
+### 2.3 Authority Follows the Instrument
 
-Trust is not binary. The Trust Mark's `delegation.authorised_paths` claim specifies exactly which entity types and JSON paths an issuer is authorised for. An issuer trusted for EPC data is not automatically trusted for title register data.
+Trust is not binary. An issuer trusted for energy performance certificates is not thereby trusted for title registers. The Trust Mark says which **instruments** its holder may issue ([02 §4.4](/specs/02-vc-data-model/)): the certificates, register entries, searches, reports and forms that sources and professionals already produce.
 
-> **Decision D20:** Authorisation is expressed as entity:path combinations (e.g. `Property:/energyEfficiency/certificate`), not issuer-level trust.
+An instrument is the unit because it is what an issuer answers for. A search provider does not vouch for a path in a schema. It vouches for a search, made on a date, that asked a known set of questions. Naming the search in the Trust Mark says what the issuer is accredited for in terms the issuer, its insurer and the person relying on it all recognise.
+
+> **Decision D36:** Authority to issue data about assets is expressed as named instruments, each with its trust level and source, and not as issuer-level trust. It replaces **D20**, which expressed it as entity:path combinations.
 
 ### 2.4 Federation Topology Can Grow
 
@@ -250,14 +258,14 @@ The `jwks` in the subordinate statement pins the keys the Trust Anchor has witne
 A **Trust Mark** is a signed JWT asserting that a subject entity meets a named policy.
 
 :::caution[Catalogue: provisional, consultation Q-TRUST-MARKS]
-The table below is the single PDTF trust mark catalogue. 00 §6.2 and the documentation site defer to it. It is provisional pending consultation [Q-TRUST-MARKS](/consultation/#q-trust-marks), which asks how granular trust must be. The working assumption is that authority over data categories is expressed by `delegation.authorised_paths` (§6) inside one `pdtf-verified-issuer` mark, not by a mark per category. Earlier drafts listed per-category marks such as `title-data-provider`, `property-data-provider`, `search-provider`, `energy-data-provider` and `environmental-data-provider`. Those marks are withdrawn.
+The table below is the single PDTF trust mark catalogue. 00 §6.2 and the documentation site defer to it. It is provisional pending consultation [Q-TRUST-MARKS](/consultation/#q-trust-marks), which asks how granular trust must be. The working assumption is that authority over kinds of data is expressed by the instruments named in `delegation.authorised_instruments` (§6) inside one `pdtf-verified-issuer` mark, not by a mark per category. Earlier drafts listed per-category marks such as `title-data-provider`, `property-data-provider`, `search-provider`, `energy-data-provider` and `environmental-data-provider`. Those marks are withdrawn.
 :::
 
 PDTF defines the following trust marks:
 
 | Trust Mark ID | Meaning | Typical Subject |
 |---------------|---------|-----------------|
-| `https://propdata.org.uk/trust-marks/pdtf-verified-issuer` | Authorised to issue PDTF VCs for specific entity:path combinations | Adapters, root issuers |
+| `https://propdata.org.uk/trust-marks/pdtf-verified-issuer` | Authorised to issue responses to the instruments it names | Adapters, search and report providers, root issuers |
 | `https://propdata.org.uk/trust-marks/account-provider` | Authorised to issue user/organisation DIDs on behalf of people | Platforms that manage accounts for people and firms, wallet providers |
 | `https://propdata.org.uk/trust-marks/regulated-conveyancer` | SRA/CLC regulated conveyancing firm | Conveyancer organisations |
 | `https://propdata.org.uk/trust-marks/orchestrator` | *Proposed.* Authorised to host Transaction DIDs and to issue Transaction and TransactionRole credentials ([00 §6.6](/specs/00-architecture-overview/)) | Conveyancing and agency platforms, transaction management services |
@@ -276,19 +284,18 @@ The last two rows follow the ecosystem roles of [00 §6.6](/specs/00-architectur
   "exp": 1776643200,
   "ref": "https://propdata.org.uk/trust-marks/pdtf-verified-issuer/policy",
   "delegation": {
-    "trust_level": "trusted_proxy",
-    "proxy_for": "https://hmlr.gov.uk",
-    "authorised_paths": [
-      "Title:/titleNumber",
-      "Title:/titleExtents",
-      "Title:/registerExtract/*",
-      "Title:/ownership/*"
+    "authorised_instruments": [
+      {
+        "instrument": "https://trust.propdata.org.uk/schemas/instruments/titleRegister.json",
+        "trust_level": "trusted_proxy",
+        "proxy_for": "https://hmlr.gov.uk"
+      }
     ]
   }
 }
 ```
 
-The `delegation` claim is the PDTF-specific extension. Everything else is vanilla OpenID Federation.
+The `delegation` claim is the PDTF-specific extension, and §6 defines it. Everything else is vanilla OpenID Federation.
 
 ### 5.2 `account-provider` Structure
 
@@ -337,31 +344,153 @@ A DID that is not hosted, such as a self-custody `did:key` or a firm's own `did:
 
 ---
 
-## 6. Entity:Path Authorisation (delegation claim)
+## 6. Authority to Issue
 
-The `delegation.authorised_paths` array inside a `pdtf-verified-issuer` Trust Mark carries the entity:path authorisation that was, in earlier drafts, expressed as the `authorisedPaths` field of a TIR entry.
+:::caution[Working assumption: provisional, consultation Q-TRUST-MARKS and Q-GROUNDING]
+This is the single statement of how an issuer's authority is expressed. [02 §4.4](/specs/02-vc-data-model/), [07 §3.3](/specs/07-state-assembly/) and [16 §9](/specs/16-framework-ontology/) defer to it. It answers how granular a Trust Mark is ([Q-TRUST-MARKS](/consultation/#q-trust-marks)), and rests on responses to instruments being how such data is carried ([Q-GROUNDING](/consultation/#q-grounding)).
+:::
 
-### 6.1 Format
+Authority to issue comes in four forms, and each credential falls under exactly one.
+
+| What is issued | Authority | Stated in |
+|---|---|---|
+| A response to an instrument, by a source, a proxy for one, or a professional | A Trust Mark naming the instrument | §6.1 |
+| A person's own statement, such as an answered property information form | The relationship that person holds in the sale | §6.5 |
+| Answers compiled from several sources, such as a material information summary | The relationship the compiler holds in the sale | §6.2 |
+| A relationship, such as a seller's capacity or an instruction to act | The issuer rule of that credential type | [16 §9](/specs/16-framework-ontology/) |
+
+A source for which no instrument has been published yet has a transitional route (§6.6).
+
+### 6.1 Authorisation by Instrument
+
+The `delegation` claim of a `pdtf-verified-issuer` Trust Mark carries `authorised_instruments`, a list with one entry for each instrument the holder may issue:
+
+| Field | Required | Meaning |
+|---|---|---|
+| `instrument` | Required | The identifier of one edition of one instrument |
+| `trust_level` | Required | `root_issuer` or `trusted_proxy` (§8), for this instrument |
+| `proxy_for` | Where `trust_level` is `trusted_proxy`, and only there | The entity identifier of the source whose record is reproduced |
+
+The level and the source belong to the entry and not to the issuer, because one organisation can stand in different places for different instruments. A search provider may write its own environmental report and also fetch energy performance certificates from a public register:
+
+```json
+{
+  "delegation": {
+    "authorised_instruments": [
+      {
+        "instrument": "https://trust.propdata.org.uk/schemas/instruments/environmentalReport.json",
+        "trust_level": "root_issuer"
+      },
+      {
+        "instrument": "https://trust.propdata.org.uk/schemas/instruments/energyPerformanceCertificate.json",
+        "trust_level": "trusted_proxy",
+        "proxy_for": "https://www.gov.uk/government/organisations/ministry-of-housing-communities-local-government"
+      }
+    ]
+  }
+}
+```
+
+The environmental report is an illustration: no such instrument is published.
+
+A verifier finds a credential's instrument from its `credentialSchema`: it is the instrument whose response schema that names. The rules are:
+
+1. An issuer listed for an instrument is authorised for every answer to it, and for the facts those answers state, whichever entity each is about.
+2. A response to an instrument the issuer is not listed for is excluded from composition as a whole. No part of it is accepted because the issuer is trusted for something similar.
+3. Identifiers match exactly. There are no wildcards, so a new edition needs its own entry. An issuer accredited for one edition has not been shown to answer the questions of the next.
+4. An entry gives no authority over anything else: not over another instrument that states the same facts, and not over paths (§6.6).
+5. A mark MUST NOT hold two entries for one instrument at the same trust level and for the same source.
+6. A person's response to a form is an assertion, and is authorised under §6.5, not by this list.
 
 ```
-Entity:/json/pointer/path
+function authorisationFor(credential, trustMark):
+    instrument = instrumentOf(credential.credentialSchema)
+    for each entry in trustMark.delegation.authorised_instruments:
+        if entry.instrument != instrument: continue
+        if entry.trust_level == "trusted_proxy"
+           and not evidenceNamesSource(credential, entry.proxy_for): continue
+        return entry        // its trust_level is the credential's level
+    return none             // excluded whole
 ```
 
-Where **Entity** is the PDTF entity type name, capitalised as per the entity graph (`Property`, `Title`, `Person`, `Organisation`, `SellerCapacity`, `Representation`, `Transaction`). The colon `:` separates entity from path. **Path** is a JSON Pointer (RFC 6901) prefixed with `/`.
+`evidenceNamesSource` is the check in §8.2: the credential's evidence records the call to the source the entry names.
 
-### 6.2 Wildcards
+### 6.2 What an Instrument Declares
 
-A final path segment of `*` matches any subtree beneath the preceding path:
+An instrument says how it is issued as well as what it asks. Its published definition carries an **issuance profile**, so that an accreditor knows what to test, a verifier what to expect, and an implementer what to build:
 
-| Pattern | Matches |
-|---------|---------|
-| `Title:/registerExtract/*` | Any path under `/registerExtract` |
-| `Property:/energyEfficiency/*` | Any path under `/energyEfficiency` |
-| `Property:/*` | Any path on the Property entity |
+| Part | States |
+|---|---|
+| Route | Which kind of issuer answers it (below) |
+| Source | Whose record or knowledge the answers are |
+| Relationship | For the party and compiled routes, which relationship credential entitles someone to issue it |
+| Evidence | Which kinds of evidence ([02 §6](/specs/02-vc-data-model/)) a response must carry |
+| Classification | The default confidentiality, and whether it holds personal data ([02 §7](/specs/02-vc-data-model/)) |
 
-The wildcard `*` MUST appear only as the **final** path segment. Mid-path wildcards (e.g. `Property:/*/certificate`) are not supported.
+| Route | Who issues | Authority | Examples |
+|---|---|---|---|
+| Source | The body that keeps the record, or a proxy that fetches it | Trust Mark (§6.1) | Title register, energy performance certificate |
+| Professional | Whoever did the work or keeps the account, about that work or account | Trust Mark (§6.1), at `root_issuer` for what is their own, or a proxy for them | A survey, a commissioned report, a managing agent's leasehold pack |
+| Party | A person in the sale, from their own knowledge | Their relationship (§6.5) | The property information forms |
+| Compiled | Someone with a duty to gather answers that several sources hold | The relationship they hold | A material information summary |
 
-### 6.3 Path Matching Algorithm
+The profile states the default. A Trust Mark's policy (§10.5) MAY ask for more evidence than the profile and never for less.
+
+A **compiled** response is authorised by relationship. Its issuer, a person or a firm, MUST have held a relationship the profile names when it issued the response, such as an estate agent's Representation of the seller. Its level is `assertion` (§8.4). It is not a source for the facts in it. Each answer is only as strong as its own evidence, and where the credential for the underlying fact is available a reader SHOULD use that. A composer MUST NOT raise a fact taken from a compiled response above that level because of what the answer says about its source.
+
+### 6.3 When Something Should Be an Instrument
+
+The library of instruments grows with the kinds of issuer it has to serve. Four tests decide whether something is one instrument:
+
+1. **One kind of issuer can answer all of it.** Where a form mixes the seller's knowledge with a landlord's records, it is two instruments, or it is compiled. Where a form is made for one kind of issuer and one firm lacks authority for part of it, as with a leasehold pack shared between a landlord and a managing agent, it stays one instrument and each issues the sections it can answer ([02 §4.4](/specs/02-vc-data-model/)). This is the test that matters most: an instrument that fails it cannot be the unit of trust, because nobody can be accredited for the whole.
+2. **It is already produced, or asked for, as one thing.** A certificate, a register extract, a search result or a form has an edition, an owner and a date. Those give the instrument its identifier and its capture date.
+3. **Someone relies on it as a whole.** What is relied on is that these questions were asked, of this source, on this date, including those answered "nothing found". A path holds the finding and loses the question.
+4. **Its content does not depend on who delivers it.** Two proxies for one register issue the same instrument. A provider's own report is its own instrument, unless providers have agreed a common one.
+
+Splitting a source's data into several instruments, or joining two sources' data in one, changes who can be accredited for what. It is a question about authority first and about schema design second.
+
+### 6.4 Several Issuers for One Instrument
+
+Several issuers may be authorised for the same instrument, for example competing search providers, or two proxies for one register. The federation does not enforce exclusivity. Two different instruments may also state the same fact, as a form and a register do. State assembly ([Sub-spec 07](/specs/07-state-assembly/)) works on the facts, whichever instrument each came from. How a conflict between them is resolved is not prescribed; the reference composer's default is stated in [07 §7](/specs/07-state-assembly/).
+
+### 6.5 Authorisation of an Assertion
+
+This is the single statement of how a credential at the `assertion` level (§8.4) is authorised. Other sub-specs ([02 §3.2.1](/specs/02-vc-data-model/), [07 §3.3](/specs/07-state-assembly/), [13 §3.1](/specs/13-reference-implementations/), [16 §9](/specs/16-framework-ontology/)) defer to it.
+
+An assertion is not authorised by a Trust Mark. Its issuer is a person, who holds none; the account provider that hosts the person's DID holds an `account-provider` Trust Mark, which names no instrument; and the statement is the person's, not the provider's. It is authorised instead by the **relationship** of the person who made the statement. A verifier accepts an assertion-level credential when all of the following hold:
+
+1. The issuer is the person's own DID ([02 §3.2.1](/specs/02-vc-data-model/)). Where that DID is hosted, it is hosted by a provider holding a valid `account-provider` Trust Mark (§5.4). A self-custody `did:key` is accepted on the strength of condition 3 alone.
+2. The credential is signed with a key listed under `assertionMethod` in that DID's document.
+3. When the credential was issued, that person held a relationship credential entitling them to make statements about the credential's subject:
+   - a seller holding a SellerCapacity on a Transaction, about the Property and Titles of that Transaction, such as the answers to the property information forms ([02 §3.4](/specs/02-vc-data-model/)). Where the statement is a response to a form ([02 §4.4](/specs/02-vc-data-model/)), its answers may also be about that Transaction and the seller's own SellerCapacity, but about no other entity;
+   - a buyer on an Offer, about their own circumstances on that Offer ([02 §3.7a](/specs/02-vc-data-model/));
+   - a giftor, about their own Gift ([02 §3.6](/specs/02-vc-data-model/)).
+4. That relationship credential is itself valid under its own issuer rule ([16 §9](/specs/16-framework-ontology/)).
+
+**Before the capacity credential exists** (provisional, consultation Q-GROUNDING). A response to a form that meets conditions 1 and 2, from a person on the Transaction's roster who holds no SellerCapacity on it, fails condition 3 and is not accepted. One thing may still be read from it: the capacity in which that person says they sell, as an unproven declaration ([02 §4.4](/specs/02-vc-data-model/) rule 3, [07 §3.6](/specs/07-state-assembly/) rule 8). A declared capacity never satisfies condition 3, because a statement cannot be the authority for itself. For the other answers to be accepted, the person issues the response again once they hold the credential.
+
+Where the statement is a response to an instrument, that instrument's issuance profile (§6.2) MUST have the party or the compiled route, and MUST name a relationship the person holds. Nobody answers a register's instrument from their own knowledge.
+
+No further list limits what a seller may state. A seller's statement on a path that an authorised issuer also populates is recorded, attributed to the seller, and at the `assertion` level. Under the reference composer's default it gives way to the higher trust level ([07 §7.2](/specs/07-state-assembly/)). A relationship that ends later does not withdraw a statement made while it held: the statement remains an attributable record of what the person said at the time.
+
+### 6.6 Transitional: a Source With No Instrument Yet
+
+A credential that answers no instrument is the entity-shaped credential of [02 §3](/specs/02-vc-data-model/). Until an instrument is published for a source, its Trust Mark MAY carry `authorised_paths` in place of an instrument entry, with `trust_level` and `proxy_for` beside the list:
+
+```json
+{
+  "delegation": {
+    "trust_level": "trusted_proxy",
+    "proxy_for": "https://www.gov.uk/government/organisations/valuation-office-agency",
+    "authorised_paths": ["Property:/councilTax/*"]
+  }
+}
+```
+
+1. **Format.** `Entity:/json/pointer/path`: an entity type of the entity graph, a colon, and a JSON Pointer (RFC 6901). `*` MAY appear as the final segment only, and matches the path before it and everything beneath.
+2. **Checked path by path.** A claim at a path that is not listed is excluded, and a credential with no listed path is excluded entirely ([07 §3.3](/specs/07-state-assembly/)).
+3. **It ends when the instrument arrives.** Once an instrument is published for a source, new and renewed Trust Marks MUST name the instrument and MUST NOT list the paths it covers. Trust Marks are short-lived (§5.3), so the change completes within one renewal. Credentials already issued stay valid (§11.3).
+4. **It never widens.** Paths give no authority for an instrument.
 
 ```
 function isPathAuthorised(entityType, dataPath, authorisedPaths):
@@ -376,25 +505,7 @@ function isPathAuthorised(entityType, dataPath, authorisedPaths):
     return false
 ```
 
-### 6.4 Multiple Issuers Per Path
-
-Multiple issuers are permitted for the same entity:path — for example, competing search providers or valuers. The federation does not enforce exclusivity; state assembly (see [Sub-spec 07](/specs/07-state-assembly/)) merges credentials from multiple issuers for the same path. How a conflict between them is resolved is not prescribed; the reference composer's default is stated in [07 §7](/specs/07-state-assembly/).
-
-### 6.5 Authorisation of an Assertion
-
-This is the single statement of how a credential at the `assertion` level (§8.4) is authorised. Other sub-specs ([02 §3.2.1](/specs/02-vc-data-model/), [07 §3.3](/specs/07-state-assembly/), [13 §3.1](/specs/13-reference-implementations/), [16 §9](/specs/16-framework-ontology/)) defer to it.
-
-An assertion is not authorised by `delegation.authorised_paths`. Its issuer is a person, who holds no Trust Mark; the account provider that hosts the person's DID holds an `account-provider` Trust Mark, which carries no paths; and the statement is the person's, not the provider's. It is authorised instead by the **relationship** of the person who made the statement. A verifier accepts an assertion-level credential when all of the following hold:
-
-1. The issuer is the person's own DID ([02 §3.2.1](/specs/02-vc-data-model/)). Where that DID is hosted, it is hosted by a provider holding a valid `account-provider` Trust Mark (§5.4). A self-custody `did:key` is accepted on the strength of condition 3 alone.
-2. The credential is signed with a key listed under `assertionMethod` in that DID's document.
-3. When the credential was issued, that person held a relationship credential entitling them to make statements about the credential's subject:
-   - a seller holding a SellerCapacity on a Transaction, about the Property and Titles of that Transaction, such as the answers to the property information forms ([02 §3.4](/specs/02-vc-data-model/));
-   - a buyer on an Offer, about their own circumstances on that Offer ([02 §3.7a](/specs/02-vc-data-model/));
-   - a giftor, about their own Gift ([02 §3.6](/specs/02-vc-data-model/)).
-4. That relationship credential is itself valid under its own issuer rule ([16 §9](/specs/16-framework-ontology/)).
-
-No list of paths limits what a seller may state. A seller's statement on a path that an authorised issuer also populates is recorded, attributed to the seller, and at the `assertion` level. Under the reference composer's default it gives way to the higher trust level ([07 §7.2](/specs/07-state-assembly/)). A relationship that ends later does not withdraw a statement made while it held: the statement remains an attributable record of what the person said at the time.
+**What the change costs.** Every source needs a published instrument before it leaves this route, which is work that a list of paths does not ask for. A new edition of a form needs every issuer's Trust Mark renewed, where a path would have carried on matching. And an issuer that can answer only part of an instrument cannot be authorised for that part: either the instrument is wrong under §6.3, or it answers "Not known" to the rest.
 
 ---
 
@@ -405,7 +516,7 @@ When a verifier receives a VC, trust resolution proceeds as follows:
 ```
 ┌────────────────────────────────────────────┐
 │ 1. Parse VC; extract issuer identifier    │
-│    (DID or HTTPS URL) and entity:paths    │
+│    (DID or HTTPS URL) and instrument      │
 └───────────────┬────────────────────────────┘
                 │
                 ▼
@@ -439,10 +550,10 @@ When a verifier receives a VC, trust resolution proceeds as follows:
                 │
                 ▼
 ┌────────────────────────────────────────────┐
-│ 6. Check delegation.authorised_paths       │
-│    For each entity:path in the VC, run     │
-│    the path matching algorithm against the │
-│    Trust Mark's delegation claim.          │
+│ 6. Check delegation.authorised_instruments │
+│    Find the entry for the VC's instrument  │
+│    (§6.1). Its trust level is the VC's.    │
+│    No instrument: match paths (§6.6).      │
 └───────────────┬────────────────────────────┘
                 │
                 ▼
@@ -455,7 +566,7 @@ When a verifier receives a VC, trust resolution proceeds as follows:
 
 ```typescript
 interface TrustResolutionResult {
-  /** Whether the issuer is trusted for the claimed paths */
+  /** Whether the issuer is authorised for what this credential carries */
   trusted: boolean;
 
   /** The issuer's federation entity identifier */
@@ -464,15 +575,21 @@ interface TrustResolutionResult {
   /** Trust chain: [leaf, ..., trust anchor] */
   trustChain: string[];
 
-  /** Issuer trust level from the delegation claim (§8.1–8.3). Federation
+  /** The authorised_instruments entry that covers this credential (§6.1),
+   *  or null where none does or the credential answers no instrument */
+  authorisation: {
+    instrument: string;
+    trustLevel: "root_issuer" | "trusted_proxy";
+    proxyFor?: string;
+  } | null;
+
+  /** Trust level from that entry, or from the delegation claim (§8.1–8.3). Federation
    *  resolution never returns "assertion": that level is assigned per
    *  credential from its evidence (§8.4). */
   trustLevel: "root_issuer" | "trusted_proxy" | "account_provider" | null;
 
-  /** Whether all entity:paths in the VC are covered by delegation.authorised_paths */
-  pathsCovered: boolean;
-
-  /** Paths not covered by the delegation claim */
+  /** Transitional (§6.6): paths not covered by delegation.authorised_paths.
+   *  Always empty for an instrument response, which is accepted or excluded whole */
   uncoveredPaths: string[];
 
   /** Non-fatal warnings */
@@ -486,18 +603,20 @@ interface TrustResolutionResult {
 
 This section is the canonical PDTF trust-level taxonomy. Sub-spec 07 §7.2, 00 and the documentation site use these identifiers and defer to it. There are **four** trust levels:
 
-- **Three issuer levels**, recorded in the federation as `delegation.trust_level` on the issuer's Trust Mark: `root_issuer`, `trusted_proxy` and `account_provider`.
+- **Three issuer levels**, recorded in the federation on the issuer's Trust Mark: `root_issuer` and `trusted_proxy`, for each instrument the mark names (§6.1), and `account_provider`, for the mark as a whole.
 - **One credential level**, `assertion`. The federation does not record it. It applies to a credential whose evidence is a person's own statement (§8.4).
 
-The federation therefore records the trust level of each **issuer**. A verifier reads the level of an individual **credential** from the issuer's level together with the credential's `evidence`.
+The federation therefore records the level at which each issuer stands **for each instrument**. A verifier reads the level of an individual **credential** from the entry for its instrument, together with the credential's `evidence`. One issuer's credentials can be at different levels.
 
 ### 8.1 `root_issuer`
 
-The primary authoritative source for the data. Issues VCs directly from its own canonical dataset. Examples: HM Land Registry (title data), MHCLG EPC Register, Valuation Office Agency. `delegation.proxy_for` is omitted.
+The primary authoritative source for the data. Issues VCs directly from its own canonical dataset. Examples: HM Land Registry (title data), MHCLG EPC Register, Valuation Office Agency. A professional is the root issuer of their own work, such as a surveyor of their survey: the level says that the content is theirs, not that it is a public record. `proxy_for` is omitted.
 
 ### 8.2 `trusted_proxy`
 
-An authorised intermediary that fetches data from a primary source's API and repackages it as signed VCs. `delegation.proxy_for` is REQUIRED and references the root issuer's entity identifier. The VC's `evidence` MUST include an `ElectronicRecord` for the source call it was built from, carrying the source in `source` and the time of the call in `retrievedAt`, and SHOULD carry `apiEndpoint` and `requestId` ([02 §6.4](/specs/02-vc-data-model/)), so that each claim can be traced back to the primary source.
+An authorised intermediary that fetches data from a primary source's API and repackages it as signed VCs. `proxy_for` is REQUIRED and references the root issuer's entity identifier. The VC's `evidence` MUST include an `ElectronicRecord` for the source call it was built from, carrying the source in `source` and the time of the call in `retrievedAt`, and SHOULD carry `apiEndpoint` and `requestId` ([02 §6.4](/specs/02-vc-data-model/)), so that each claim can be traced back to the primary source.
+
+**Proposed (§13 Q8):** where the intermediary reads a document that the source produced, and calls no service of the source's, a `DocumentExtraction` takes the place of the `ElectronicRecord`. It MUST name whoever produced the document as `documentIssuer` and MUST carry the digest of the document read. A managing agent's completed leasehold pack is the usual case. The answers are the source's; the intermediary vouches for the reading. Words that do not fit an answer are kept as [02 §6.4.2](/specs/02-vc-data-model/) sets out.
 
 ### 8.3 `account_provider`
 
@@ -507,19 +626,19 @@ A platform that issues user or organisation DIDs and is responsible for identity
 
 A person stating something as true, recorded against their verified identity. The TA6 / BASPI answers are the canonical case: whether the boiler has been serviced, whether there has been a boundary dispute. No registry holds these facts. Only the person can state them, and they carry liability for what they say.
 
-- **How it is identified.** A credential is at the `assertion` level when its issuer is a person's DID ([02 §3.2.1](/specs/02-vc-data-model/)): one hosted by an account provider (§5.4), whose key the provider holds, or a `did:key` the person holds in their own wallet. A person's DID never holds a Trust Mark of its own, so federation trust resolution cannot place it at any other level.
-- **How it is authorised.** By the person's relationship to the subject, not by authorised paths (§6.5).
+- **How it is identified.** A credential is at the `assertion` level when its issuer is a person's DID ([02 §3.2.1](/specs/02-vc-data-model/)): one hosted by an account provider (§5.4), whose key the provider holds, or a `did:key` the person holds in their own wallet. The one other case is a response to an instrument on the compiled route, which a firm may issue under its own DID (§6.2). A person's DID never holds a Trust Mark of its own, so federation trust resolution cannot place it at any other level.
+- **How it is authorised.** By the person's relationship to the subject, not by a Trust Mark (§6.5).
 - **What it means.** It is a signed, attributable statement, not independent confirmation. Verifiers MUST NOT treat it as registry data.
 - **Why it is a level.** It is traceable to an identified individual and the liability that attaches to them. A physically signed form is not.
-- **Not a federation level.** It never appears as `delegation.trust_level`, and federation trust resolution never returns it (§7.1).
+- **Not a federation level.** It never appears as a `trust_level` in a Trust Mark, and federation trust resolution never returns it (§7.1).
 
 ### 8.5 Comparison
 
 | Aspect | root_issuer | trusted_proxy | account_provider | assertion |
 |--------|-------------|---------------|------------------|-----------|
-| Applies to | Issuer | Issuer | Issuer | Credential |
-| Recorded in | `delegation.trust_level` | `delegation.trust_level` | `delegation.trust_level` | Issuer is a person's DID |
-| Data source | Own canonical dataset | Primary source API | User onboarding / identity verification | The person's own statement |
+| Applies to | Issuer, for an instrument | Issuer, for an instrument | Issuer | Credential |
+| Recorded in | `authorised_instruments[]` | `authorised_instruments[]` | `delegation.trust_level` | Issuer is a person's DID |
+| Data source | Own canonical dataset or own work | Primary source API | User onboarding / identity verification | The person's own statement |
 | VC content | Authoritative assertion | Faithful reproduction | Identity binding | Attributable statement |
 | `proxy_for` required | No | Yes | No | — |
 | Trust mark ID | `pdtf-verified-issuer` | `pdtf-verified-issuer` | `account-provider` | — (issuer holds `account-provider`) |
@@ -605,7 +724,7 @@ This section states what must be published and recorded for admission to the fed
 
 **Published criteria.** Each Trust Mark type has a published policy, at the URL in its `ref` claim (§5). The policy MUST state:
 
-- the eligibility criteria, each testable against evidence the applicant can supply;
+- the eligibility criteria, each testable against evidence the applicant can supply, and for `pdtf-verified-issuer` stated for each instrument, starting from its issuance profile (§6.2);
 - the evidence required for each criterion;
 - the conformance level the applicant must pass ([15](/specs/15-conformance-testing/));
 - the time within which a decision is made;
@@ -636,9 +755,9 @@ A Trust Mark is granted on the published criteria and on nothing else. A policy 
 When a primary source (e.g. HMLR) begins issuing PDTF-compliant VCs directly:
 
 1. HMLR publishes its own Entity Configuration, optionally as a subordinate of the PDTF Trust Anchor, or as its own Trust Anchor that PDTF verifiers pin alongside `https://propdata.org.uk`
-2. The Trust Anchor issues a `pdtf-verified-issuer` Trust Mark to HMLR with `trust_level: root_issuer`
-3. The corresponding proxy's Trust Mark is allowed to expire / marked revoked
-4. Verifiers begin preferring the root issuer's credentials
+2. The Trust Anchor issues a `pdtf-verified-issuer` Trust Mark to HMLR naming the title register instrument at `root_issuer`
+3. The corresponding entry is dropped from the proxy's next Trust Mark, or the mark is revoked if it holds nothing else
+4. Verifiers begin preferring the root issuer's credentials. The instrument does not change, so nothing that reads it does either
 
 ### 11.3 Backward Compatibility
 
@@ -686,13 +805,15 @@ The federation endpoints are public. They reveal which organisations participate
 
 | # | Question | Status |
 |---|----------|--------|
-| Q1 | Should `pdtf-verified-issuer` Trust Marks support multiple `authorised_paths` arrays (to distinguish paths by trust level)? | Open |
+| Q1 | Should `pdtf-verified-issuer` Trust Marks distinguish what an issuer may issue by trust level? | Resolved: each instrument entry has its own level and source (§6.1) |
 | Q2 | Should the Trust Anchor also publish a signed aggregate list for verifiers that want to pre-load the whole federation? | Open |
-| Q3 | How should "multi-path" credentials be handled when some paths are covered and some are not? | Leaning: ALL paths must be covered |
+| Q3 | How should a credential be handled when its issuer is authorised for part of it? | Does not arise for an instrument response, which is accepted or excluded whole (§6.1). On the transitional route the claims at uncovered paths are excluded (§6.6, [07 §3.3](/specs/07-state-assembly/)) |
 | Q4 | Separate Trust Anchor for test/staging, or a `test` marker on trust marks? | Open |
 | Q5 | Should the federation publish a separate `proxy_for` trust mark for proxies of non-root data? | Open |
-| Q6 | When a credential is built to another grounded schema ([02 §15.1](/specs/02-vc-data-model/)), `authorised_paths` is applied to the PDTF paths its fields translate to ([07 §3.5](/specs/07-state-assembly/)). Should Trust Marks instead, or also, authorise grounded terms, so that authorisation does not depend on a translation to PDTF paths? | Open (consultation Q-GROUNDING) |
+| Q6 | When a credential is built to another grounded schema ([02 §15.1](/specs/02-vc-data-model/)), `authorised_paths` is applied to the PDTF paths its fields translate to ([07 §3.5](/specs/07-state-assembly/)). Should Trust Marks instead, or also, authorise grounded terms, so that authorisation does not depend on a translation to PDTF paths? | Working assumption for instrument responses: authorised by instrument (§6.1), and nothing in that depends on PDTF paths. Another organisation's form or schema can be an instrument if it is published as one. Open for a grounded schema that is not (consultation Q-GROUNDING) |
 | Q7 | How does a verifier establish trust in issuers of credentials in other formats that sit outside this federation, such as a mobile driving licence issued under an ISO/IEC 18013-5 trust list ([02 §15.2](/specs/02-vc-data-model/))? Does the Trust Anchor publish which external trust frameworks it recognises, and for which purposes? | Open (consultation Q-OTHER-FORMATS) |
+| Q8 | Some proxies read documents that many sources produce, such as managing agents' packs or lenders' offers. No Trust Mark can list every source by identifier. May `proxy_for` name a kind of source? | Proposed: yes. The entry names the kind, and each credential's evidence names the actual source and carries a digest of the document it was read from ([02 §6.4](/specs/02-vc-data-model/)). Whether reading a document deserves the same level as calling a register is open |
+| Q9 | Who decides that something is an instrument (§6.3), and who publishes its next edition when its owner takes no part? | Open: a question for governance |
 
 ---
 
@@ -710,7 +831,7 @@ property-data-standards-co/core
 │   │   ├── cache.ts              # Federation metadata cache
 │   │   ├── resolve.ts            # Trust chain resolution
 │   │   ├── trustMark.ts          # Trust Mark JWT verification
-│   │   ├── pathMatch.ts          # Entity:path matching
+│   │   ├── authorise.ts          # Instrument authorisation; path matching (transitional)
 │   │   └── types.ts
 │   └── ...
 ```
@@ -738,25 +859,28 @@ const result = await verifyCredential(credential, {
 | Decision | Summary | Status |
 |----------|---------|--------|
 | **D8** | Trust infrastructure is OpenID Federation with the PDTF Trust Anchor at `https://propdata.org.uk` (interim operator; governance held open, consultation Q-TRUST-ANCHOR) | ✅ Confirmed (supersedes earlier GitHub-TIR decision) |
-| **D20** | Authorisation expressed as entity:path combinations inside the Trust Mark `delegation` claim | ✅ Confirmed |
+| **D20** | Authorisation expressed as entity:path combinations inside the Trust Mark `delegation` claim | Superseded by D36. Kept as a transitional route (§6.6) |
+| **D36** | Authorisation expressed as named instruments inside the Trust Mark `delegation` claim, each with its trust level and source | Working assumption (consultation Q-TRUST-MARKS, Q-GROUNDING) |
 | **D21** | Account providers carry an `account-provider` Trust Mark; hosted user and organisation DIDs traced via `delegation.hosted_dids` and the DID document's `controller` (§5.4) | ✅ Confirmed (mechanism revised in v0.5) |
 | **D24** | 3-phase evolution: platform proxies → independently hosted adapters → primary-source root issuers | ✅ Confirmed |
 
 ---
 
-## Appendix A: Entity:Path Quick Reference
+## Appendix A: Who Issues What
 
-| Entity:Path | Description | Typical Issuer |
-|-------------|-------------|----------------|
-| `Title:/titleNumber` | Title number | HMLR (via proxy) |
-| `Title:/titleExtents` | Boundary geometry (GeoJSON) | HMLR (via proxy) |
-| `Title:/registerExtract/*` | Full register extract | HMLR (via proxy) |
-| `Title:/ownership/*` | Ownership assertions | HMLR (via proxy) |
-| `Property:/energyEfficiency/certificate` | EPC certificate | MHCLG (via proxy) |
-| `Property:/environmentalIssues/flooding/*` | Flood risk data | EA (via proxy) |
-| `Property:/councilTax/*` | Council tax band + valuation | VOA (via proxy) |
-| `SellerCapacity:/status` | SellerCapacity claim status | Account provider |
-| `Representation:/role` | Representation role | Account provider |
+Illustrative, and not a list of what exists. Instruments marked † are in review in the schemas repository; none has been published at its address.
+
+| Issued | Instrument | Route | Typical issuer | Authority |
+|---|---|---|---|---|
+| Title register | † | Source | HMLR, or a proxy for it | Trust Mark |
+| Energy performance certificate | † | Source | The EPC register, or a proxy for it | Trust Mark |
+| Local land charges and local authority search | To be written | Source | The registry or the authority, or a search provider for them | Trust Mark |
+| Council tax band | To be written; paths until then | Source | VOA, or a proxy for it | Trust Mark |
+| Environmental report | To be written | Professional | The report's provider | Trust Mark |
+| Leasehold pack | † | Professional | The landlord, management company or managing agent, each for the sections it can answer, or a proxy that reads a completed pack (§13 Q8) | Trust Mark |
+| Property information, leasehold information, fittings and contents forms | † | Party | The seller | SellerCapacity |
+| Material information | † | Compiled | Whoever markets the property | Representation |
+| SellerCapacity, Representation and the other relationships | None: entity credentials | — | As [16 §9](/specs/16-framework-ontology/) | The rule for each type |
 
 ---
 
@@ -768,9 +892,11 @@ const result = await verifyCredential(credential, {
 | **Entity Configuration** | A self-signed JWT an entity publishes at `.well-known/openid-federation` describing itself |
 | **Subordinate Entity Statement** | A JWT signed by a superior entity describing a subordinate |
 | **Trust Mark** | A signed JWT asserting a subject meets a named policy |
-| **`delegation` claim** | PDTF extension to the Trust Mark carrying `trust_level`, `authorised_paths`, `proxy_for` |
+| **`delegation` claim** | PDTF extension to the Trust Mark carrying `authorised_instruments`, or `authorised_paths` on the transitional route |
+| **Instrument** | One edition of a form, or one kind of certificate, register entry, search or report ([02 §4.4](/specs/02-vc-data-model/)). The unit an issuer is authorised for |
+| **Issuance profile** | An instrument's statement of who issues it, by which route and on what evidence (§6.2) |
 | **Trust Chain** | The sequence of Entity Statements from leaf issuer back to the Trust Anchor |
-| **Entity:path** | `Entity:/json/pointer/path` — a location in the PDTF entity graph |
+| **Entity:path** | `Entity:/json/pointer/path` — a location in the PDTF entity graph. Used for authorisation only on the transitional route (§6.6) |
 | **Root issuer** | Primary authoritative data source (e.g. HMLR) |
 | **Trusted proxy** | Authorised intermediary that repackages source data as VCs |
 | **Account provider** | Platform that issues user/org DIDs with identity verification |

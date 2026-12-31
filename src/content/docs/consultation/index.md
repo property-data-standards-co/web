@@ -146,15 +146,16 @@ Trust is rarely binary. A provider authorised to issue an EPC credential is not 
 
 **The Options:**
 - **Option A:** Blanket trust. If an issuer is in the federation, they can issue any property credential.
-- **Option B (Path Delegation):** Trust Marks include a `delegation` claim that explicitly authorises the issuer for specific data paths (e.g., `Property:/energyPerformanceCertificate`). Validators reject credentials issued outside this scope.
+- **Option B (Path Delegation):** Trust Marks include a `delegation` claim that explicitly authorises the issuer for specific data paths (e.g., `Property:/energyEfficiency/*`). Validators reject credentials issued outside this scope.
+- **Option C (Instrument Delegation):** Trust Marks name the **instruments** the issuer may issue: which certificates, register entries, searches or reports, each with its own trust level and the source it stands in for. Validators reject a response to an instrument the mark does not name.
 
-**Our Recommendation (Option B):** 
-Granular, path-based delegation is essential for a diverse ecosystem containing specialist data providers.
+**Our Recommendation (Option C):** 
+Granular delegation is essential for a diverse ecosystem containing specialist data providers. An instrument is the unit an issuer answers for: a search provider vouches for a search, made on a date, that asked a known set of questions, not for a path in a schema. The cost is that each source needs an instrument written and kept up to date. Authority by path remains for a source that has no instrument yet.
 
-**Working assumption in the spec:** [Sub-spec 04 §5](/specs/04-openid-federation/#5-trust-marks) is the single trust mark catalogue: `pdtf-verified-issuer`, `account-provider` and `regulated-conveyancer`. Data-category authority is carried by `delegation.authorised_paths` inside `pdtf-verified-issuer`. See [Property Trust Marks](/trust-marks/).
+**Working assumption in the spec:** [Sub-spec 04 §5](/specs/04-openid-federation/#5-trust-marks) is the single trust mark catalogue: `pdtf-verified-issuer`, `account-provider` and `regulated-conveyancer`. Authority to issue is carried by the instruments named in `delegation.authorised_instruments` inside `pdtf-verified-issuer`, stated in [04 §6](/specs/04-openid-federation/#6-authority-to-issue). See [Property Trust Marks](/trust-marks/).
 
 **Consultation Question:**
-> *Do you agree that Trust Marks must explicitly declare the data paths an issuer is authorised to populate?*
+> *Do you agree that Trust Marks must explicitly name the instruments an issuer is authorised to issue?*
 
 ---
 

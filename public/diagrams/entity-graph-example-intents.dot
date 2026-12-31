@@ -77,7 +77,7 @@ digraph pdtf {
 
   // ══ Who each credential names ══
   capacity  -> john         [label="seller",            color="#1a8a5c"];
-  offer     -> sarah        [label="buyer",             color="#1a8a5c", penwidth=2];
+  offer     -> sarah        [label="buyers[]",          color="#1a8a5c", penwidth=2];
   gift      -> priya        [label="donor",             color="#1a8a5c"];
   gift      -> offer        [label="offerId",           color="#d4ac0d", constraint=false, style=dashed];
   repSeller -> smithco      [label="representative",    color="#148f77"];

@@ -4,11 +4,13 @@ description: "PDTF 2.0 specification document."
 ---
 
 
-**Version:** 0.8 (Draft)
-**Date:** 9 December 2026
+**Version:** 0.9 (Draft)
+**Date:** 30 December 2026
 **Author:** Ed Molyneux
 **Status:** Draft for review
 **Parent:** [00 — Architecture Overview](/specs/00-architecture-overview/)
+
+**Changes in v0.9:** §3.1.1 records both candidate anchors for the Transaction ([16 §5.3](/specs/16-framework-ontology/)). §4.7: joint buyers share one Offer, which names all of them (`buyers[]`). §4.3: the Transaction records the registration of the transfer.
 
 **Changes in v0.8:** Consultation questions are cited by identifier (for example Q-CREDENTIAL-FORMAT) rather than by number.
 
@@ -111,7 +113,7 @@ Five entities carry data. Six are **relationship credentials**, which are thin, 
 | **Person** | data | `did:key` | `v4/Person.json` | Natural person: name, contact, address, verification status. Role-free — role is contextual via relationship credentials. The `did:key` is stable across transactions. |
 | **Organisation** | data | `did:web` | `v4/Organisation.json` | Legal entity: law firm, estate agency, lender. The one entity outside the v3 round trip: the roster records a participant's firm by name and reference, and resolving the participant's DID gives the Organisation. |
 | **SellerCapacity** | credential | `urn:pdtf:capacity:{id}` | `v4/SellerCapacity.json` | The capacity in which a Person/Org sells (legal owner, personal representative, attorney, mortgagee in possession…). Issued for every seller. **Implies the Seller role.** Revocable. |
-| **Offer** | credential | `urn:pdtf:offer:{id}` | `v4/Offer.json` | An offer to buy: buyer, amount, status, conditions, buyer circumstances. **Implies the Buyer role.** |
+| **Offer** | credential | `urn:pdtf:offer:{id}` | `v4/Offer.json` | An offer to buy: its buyer or joint buyers, amount, status, conditions, buyer circumstances. **Implies the Buyer role** for each buyer. |
 | **Gift** | credential | `urn:pdtf:gift:{id}` | `v4/Gift.json` | A gift of funds towards an offer, with the terms a conveyancer must resolve before reporting to a lender. **Implies the Giftor role.** |
 | **Representation** | credential | `urn:pdtf:representation:{id}` | `v4/Representation.json` | One party instructed by another: one credential per (representative, represented party) pair. Carries the kind of representation as its `role`. Revocable. |
 | **TransactionRole** | credential | `urn:pdtf:role:{id}` | `v4/TransactionRole.json` | A party's role where no more specific relationship credential applies (Lender, Landlord, Tenant, Surveyor, Platform Support), or where the specific relationship is not yet established. |
@@ -125,7 +127,7 @@ Every v4 entity schema is being grounded field by field in existing ontologies, 
 
 | Entity | Candidate anchors for the entity (provisional) | Status |
 |---|---|---|
-| Transaction | `schema:Offer` (close match: the seller's standing offer of the property for sale), with the transfer that fulfils it as a `schema:SellAction`. Reasoning in [16 §5.3](/specs/16-framework-ontology/) | In progress |
+| Transaction | `schema:SellAction` in the terms release in review, or `schema:Offer` (the seller's standing offer of the property for sale). Neither is exact. Reasoning in [16 §5.3](/specs/16-framework-ontology/) | In progress |
 | Property | `schema:Accommodation`; W3C BOT (`bot:Building`, `bot:Storey`, `bot:Space`, `bot:Element`) for its parts; the UPRN as identifier | In progress |
 | Title | ISO 19152 LADM basic administrative unit (`LA_BAUnit`) with its rights, restrictions and responsibilities; the HM Land Registry register structure | In progress |
 | Person | `schema:Person`; identity attributes mapped to the data elements of identity credentials such as the ISO/IEC 18013-5 mobile driving licence ([02 §15.2](/specs/02-vc-data-model/)) | In progress |
@@ -183,7 +185,7 @@ Transaction (did:web:platform.example.com:transactions:{id})
     │       sellersCapacity: { capacity: "Legal Owner" } }                    ⇒ Seller
     │
     ├── Offer            "urn:pdtf:offer:{id}"
-    │     { buyer: "did:key:z6Mkh...xyz", transaction: <did>, offerId: "o1",
+    │     { buyers: ["did:key:z6Mkh...xyz"], transaction: <did>, offerId: "o1",
     │       amount: 450000, status: "Accepted", buyerCircumstances: {…} }     ⇒ Buyer
     │
     ├── Gift             "urn:pdtf:gift:{id}"
@@ -203,7 +205,7 @@ Transaction (did:web:platform.example.com:transactions:{id})
 | Credential | Asserts | Role |
 |---|---|---|
 | `SellerCapacity` | this person sells, in this capacity | **implied**: Seller |
-| `Offer` | this person made this offer | **implied**: Buyer |
+| `Offer` | these people made this offer, one or more of them jointly | **implied**: Buyer, for each |
 | `Gift` | this person gifts funds towards a purchase | **implied**: Giftor |
 | `Representation` | this party is instructed by that party | explicit — which kind |
 | `TransactionRole` | this party takes this role | explicit — which role |
@@ -407,9 +409,9 @@ The Transaction is the root entity and container for sale-specific data.
 | Source | v4 Location | Notes |
 |--------|-------------|-------|
 | `transactionId` | Transaction DID (`did:web`) | Becomes the entity identifier |
-| `status` | `status` | Transaction lifecycle status |
+| `status` | `status` | Transaction lifecycle status. `Registered` is the last: the transfer is registered and the sale has ended ([16 §5.3](/specs/16-framework-ontology/)) |
 | `externalIds` | `externalIds` | Cross-system references |
-| `milestones` | `milestones` | Listed, SSTC, searches, exchange, completion |
+| `milestones` | `milestones` | Listed, SSTC, searches, exchange, completion, registration. For registration, `started` is the date of the application, from which a completed registration has effect (Land Registration Act 2002, s.74), and `completed` is the date HM Land Registry completed it |
 | `contracts` | `contracts` | Contract templates, terms, signatures |
 | `chain` | `chain` | Onward purchase chain links |
 | `valuationComparisonData` | `valuationComparisonData` | Comparable properties data |
@@ -487,12 +489,12 @@ The capacity in which a party sells. Projected from `participants[]` on the Sell
 
 ### 4.7 Offer Entity
 
-An offer made by a prospective buyer. Projected from `participants[]` carrying an `offerId`, merged with that offer's terms from `Transaction.offers[offerId]`. **Implies the Buyer role.**
+An offer to buy, made by one buyer or by joint buyers together. Projected once per `offerId`: the `participants[]` who carry it, merged with that offer's terms from `Transaction.offers[offerId]`. **Implies the Buyer role** for each buyer.
 
 | Field | Source | Description |
 |-------|--------|-------------|
 | `id` | generated | `urn:pdtf:offer:{id}` |
-| `buyer` | `participants[].participant` | DID of the Person or Organisation making the offer |
+| `buyers[]` | `participants[].participant` | DIDs of the Persons or Organisations making the offer, at least one, in roster order |
 | `transaction` | `Transaction.id` | Transaction DID |
 | `offerId` | `participants[].offerId` | The key of this offer in `Transaction.offers` |
 | `amount`, `currency`, `status` | `offers[offerId].*` | Status: `Pending`, `Accepted`, `Withdrawn`, `Rejected`, `Note of Interest` |
@@ -500,7 +502,7 @@ An offer made by a prospective buyer. Projected from `participants[]` carrying a
 | `buyerCircumstances` | `offers[offerId].buyerCircumstances` | First-time buyer, chain, mortgage requirement |
 | `metadata` | `offers[offerId].metadata` | Vendor-namespaced |
 
-An Offer always identifies exactly one buyer. Joint purchasers each hold an Offer credential with the same `offerId`.
+**Joint buyers share one Offer.** An offer is one thing however many people make it, so there is one Offer entity per `offerId`, and it names every buyer. Each buyer signs for it separately ([02 §3.7a](/specs/02-vc-data-model/)). A change in who the buyers are is a new offer: the old one is withdrawn and a new one made, because the funding, and usually the lender's position, change with them.
 
 ### 4.8 Gift Entity
 
@@ -511,7 +513,7 @@ A gift of funds towards a purchase. Projected from `participants[]` on the Gifto
 | `id` | generated | `urn:pdtf:gift:{id}` |
 | `donor` | `participants[].participant` | DID of the Person or Organisation making the gift |
 | `transaction` | `Transaction.id` | Transaction DID |
-| `offerId` | `participants[].offerId` | The offer this gift contributes towards. Held here rather than on Offer so that an Offer credential always identifies a buyer. |
+| `offerId` | `participants[].offerId` | The offer this gift contributes towards. Held here rather than on Offer, so that everyone an Offer names is a buyer. |
 | `giftDetails` | `participants[].giftDetails` | `amount`, `currency`, `relationshipToBuyer`, `fundsTransferred` (`None`/`Part`/`All`), `repayable`, `confersBeneficialInterest`, `willOccupyProperty` |
 
 ### 4.9 Representation Entity
@@ -669,7 +671,7 @@ Composed v4 state keeps the Transaction's own fields at the top level, with ID-k
   },
   "offerCredentials": {
     "urn:pdtf:offer:off-1": {
-      "buyer": "did:key:z6Mkh...xyz",
+      "buyers": ["did:key:z6Mkh...xyz"],
       "transaction": "did:web:platform.example.com:transactions:abc123",
       "offerId": "o1",
       "amount": 450000, "currency": "GBP", "status": "Accepted"
@@ -708,7 +710,7 @@ Composed v4 state keeps the Transaction's own fields at the top level, with ID-k
 | Titles | `propertyPack.titlesToBeSold[]` and `propertyPack.ownership.ownershipsToBeTransferred[]` | `titles{}` (ID-keyed), correlated by `titleNumber`; order on `Transaction.titlesToBeSold[]` | Yes — merged + restructured |
 | Property pack | `propertyPack` | `properties{}` (ID-keyed by UPRN) | Yes — wrapped in map |
 | Residual ownership | `propertyPack.ownership.*` (except `ownershipsToBeTransferred`), `propertyPack.legalOwners` | `Transaction.saleContext` | Yes — moved |
-| Offers | `offers{}` (ID-keyed) + `participants[].offerId` | `offers{}` unchanged; one `Offer` credential per buyer, `Gift` credential per giftor | Minor — additive |
+| Offers | `offers{}` (ID-keyed) + `participants[].offerId` | `offers{}` unchanged; one `Offer` entity per `offerId`, naming its buyers; `Gift` credential per giftor | Minor — additive |
 | Role | `participants[].role` | Only on the relationship credential that embodies it (D32) | Yes — moved |
 | Representation | underivable (role only) | `Representation` per (representative, represented party) pair, from new optional `participantId` / `actingFor` | Additive on v3 |
 | Property–Title relationship | implicit: one `propertyPack` and the titles being sold | Standing `PropertyTitleLink` per (UPRN, title), with `titlesToBeSold` selecting from it (D34) | Additive — outside the v3 round trip |
@@ -899,7 +901,7 @@ Every role a participant carries is embodied by one kind of role-bearing credent
 |---------|------------------------|---------------------|-------|
 | `Seller` | SellerCapacity | implied | Emitted for every seller, capacity declared or not |
 | `Prospective Buyer` | Offer (status: Pending / Note of Interest) | implied | Or TransactionRole until an `offerId` exists |
-| `Buyer` | Offer (status: Accepted) | implied | One per buyer; joint purchasers share an `offerId` |
+| `Buyer` | Offer (status: Accepted) | implied | One per offer; joint buyers share it |
 | `Giftor` | Gift | implied | Carries the giftor's `offerId` |
 | `Seller's Conveyancer` | Representation | explicit `role` | `representedParty` = the seller(s) in `actingFor`; one credential per seller |
 | `Buyer's Conveyancer` | Representation | explicit `role` | `representedParty` = the buyer |

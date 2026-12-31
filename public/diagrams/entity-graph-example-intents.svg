@@ -182,7 +182,7 @@
 <title>offer&#45;&gt;sarah</title>
 <path fill="none" stroke="#1a8a5c" stroke-width="2" d="M406.21,-628.66C374.24,-655.49 317.91,-702.76 284.41,-730.87"/>
 <polygon fill="#1a8a5c" stroke="#1a8a5c" stroke-width="2" points="282.62,-729.17 278.83,-735.55 285.77,-732.93 282.62,-729.17"/>
-<text text-anchor="middle" x="328.49" y="-685.13" font-family="Helvetica,sans-Serif" font-size="10.00" fill="#566573">buyer</text>
+<text text-anchor="middle" x="321.99" y="-685.13" font-family="Helvetica,sans-Serif" font-size="10.00" fill="#566573">buyers[]</text>
 </g>
 <!-- gift&#45;&gt;offer -->
 <g id="edge15" class="edge">

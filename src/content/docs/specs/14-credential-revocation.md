@@ -4,11 +4,13 @@ description: "PDTF 2.0 specification document."
 ---
 
 
-**Version:** 0.10 (Draft)
-**Date:** 10 December 2026
+**Version:** 0.11 (Draft)
+**Date:** 16 December 2026
 **Author:** Ed Molyneux
 **Status:** Draft
 **Parent:** [00 — Architecture Overview](/specs/00-architecture-overview/)
+
+**Changes in v0.11:** §16.1 withdraws the proposed `replaces` link and its reasons: each credential stands alone, and an issuer revokes an earlier one where it should no longer be accepted. §1, §7.2, §16.5 and §16.6 follow.
 
 **Changes in v0.10:** §1, §5, §7.5, §7.6 and open question Q2 name the ecosystem role of [00 §6.6](/specs/00-architecture-overview/) (orchestrator, account provider or the Phase 1 operator) in place of "the platform".
 
@@ -63,7 +65,7 @@ Credential revocation is the mechanism by which an issuer declares that a creden
 
 **Mandate withdrawal.** A seller may change conveyancer mid-transaction, or revoke a conveyancer's authority to act on their behalf. The representation credential linking conveyancer to seller MUST be revocable independently of the transaction lifecycle.
 
-**Data superseded.** Property data changes over time. A new EPC is issued, a local authority search is refreshed, a lease is varied. When an issuer replaces its own credential with a newer one covering the same data, it MUST revoke the old one, so verifiers do not rely on it. This is distinct from pruning in state assembly, where another credential makes earlier data inapplicable: the earlier credential remains valid and is not revoked, because it still records accurately what was asserted at the time ([02 §5.5](/specs/02-vc-data-model/)).
+**Data superseded.** Property data changes over time. A new EPC is issued, a local authority search is refreshed, a lease is varied. When an issuer has issued a newer credential covering the same data, it MAY revoke the old one, and SHOULD where a verifier that saw only the old one would be misled. The newer credential does not refer to the old one (§16.1). This is distinct from pruning in state assembly, where another credential makes earlier data inapplicable: the earlier credential remains valid and is not revoked, because it still records accurately what was asserted at the time ([02 §5.5](/specs/02-vc-data-model/)).
 
 **Account disabled.** If a user's account is suspended or terminated — for fraud, compliance reasons, or at the user's request — all credentials asserting that user's identity or roles MUST be revocable.
 
@@ -693,8 +695,7 @@ Property data VCs wrap data from external sources (EPC, title register, local se
        │
 4. Adapter issues new credential with current data
    │  a. Allocate new index in status list
-   │  b. Set `replaces` to the old credential, reason `updated` (§16.1)
-   │  c. Sign new credential
+   │  b. Sign new credential
        │
 4a. Adapter notifies subscribers, if it offers notification (§16.6)
        │
@@ -1322,28 +1323,15 @@ PDTF v1/v3 does not have credential revocation (claims are asserted through OIDC
 This section is a proposal in this draft. It is the single statement of how a change to credentialed data is recorded, how its age is judged and how parties learn of it. 02 §2.3, §6.4 and §13.2 Q7, 07 §4.5, 16 §8.4 and §14 Q3 above defer to it. Acceptance windows and the currency classes of data types are not chosen here: the section defines where they are stated, not what they are.
 :::
 
-Revocation says a credential must no longer be accepted (§1). It does not say what replaced it, how old the data was when it was captured, how old is too old for a given use, or how a party that already holds the credential learns that it changed. This section covers those four things. Nothing in it changes revocation: the status list remains the only source of truth for whether a credential may be accepted.
+Revocation says a credential must no longer be accepted (§1). It does not say how newer data relates to it, how old the data was when it was captured, how old is too old for a given use, or how a party that already holds the credential learns that it changed. This section covers those four things. Nothing in it changes revocation: the status list remains the only source of truth for whether a credential may be accepted.
 
 ### 16.1 Supersession
 
-When an issuer issues a credential to replace one it issued earlier, for the same subject and the same data, the new credential MUST carry `replaces`, naming the earlier credential and the reason:
+Every credential stands alone. A credential issued in place of an earlier one does not name it or say why it was issued, and an issuer need not know whether an earlier one exists. Which of several credentials gives the current value is worked out when state is composed ([07 §7](/specs/07-state-assembly/)), from what each says and when it was issued.
 
-```json
-{
-  "replaces": {
-    "id": "urn:pdtf:vc:7c1e9a2b-4f0d-4c3e-9b8a-1d2e3f4a5b6c",
-    "reason": "updated"
-  }
-}
-```
+Where an earlier credential should no longer be accepted, its issuer revokes it (§1, "data superseded"). That is a separate act on the status list, and nothing in the new credential records it. An issuer revokes only its own credentials. Where another issuer's credential makes earlier data inapplicable, that is pruning in state assembly, not supersession ([02 §5.5](/specs/02-vc-data-model/)), and nothing is revoked.
 
-| `reason` | Meaning |
-|---|---|
-| `updated` | The source's data changed: a new EPC, a refreshed search, a varied lease |
-| `corrected` | The earlier credential was wrong when issued |
-| `renewed` | The data is unchanged, and has been fetched or confirmed again |
-
-The issuer revokes the earlier credential (§1, "data superseded"). `replaces` does not make the earlier credential invalid: revocation does. It records the relationship, so a holder or verifier can follow the chain from either end, and it records the reason, so a party can tell a correction (the earlier data should not have been relied on) from an update (the earlier data was right at the time). An issuer replaces only its own credentials. Where another issuer's credential makes earlier data inapplicable, that is pruning in state assembly, not supersession ([02 §5.5](/specs/02-vc-data-model/)), and nothing is revoked.
+The cost is that a credential cannot show whether it corrects an error, updates a fact or renews an unchanged one. A party that needs to know compares the two credentials, or asks the issuer.
 
 ### 16.2 Capture Date
 
@@ -1380,19 +1368,19 @@ A credential is refreshed by issuing a new one under §16.1. Credentials are not
 
 | Trigger | Who acts | What happens |
 |---|---|---|
-| **Source-driven** | The issuer, on learning that its source changed | Issue with `replaces` and reason `updated`, revoke the earlier credential, notify (§16.6) |
+| **Source-driven** | The issuer, on learning that its source changed | Issue a new credential, revoke the earlier one where it should no longer be accepted, notify (§16.6) |
 | **Time-driven** | Whoever orchestrates the Transaction, ahead of a milestone at which a credential will fall outside a party's window (§16.4) | Ask the issuer for a new credential before the milestone |
-| **Party-driven** | A relying party | Ask the issuer for a new credential. The issuer fetches or confirms the data again and issues with `replaces` and reason `updated` or `renewed`, or answers that its source has nothing newer |
+| **Party-driven** | A relying party | Ask the issuer for a new credential. The issuer fetches or confirms the data again and issues a new credential, or answers that its source has nothing newer |
 
 A request for a new credential uses the exchange interface of sub-spec 11, which is not yet written. Whether an issuer must honour a request, and at whose cost, is a matter for its terms, not for this specification.
 
 ### 16.6 Change Notification
 
-The status list is polled, so a revocation is seen at the next fetch: within the list's cache lifetime (§5, five minutes by default) when the list is reachable, and within the 24-hour grace of §13 for property data when it is not. A party that needs to know sooner, or needs to know what replaced a credential and why, can subscribe.
+The status list is polled, so a revocation is seen at the next fetch: within the list's cache lifetime (§5, five minutes by default) when the list is reachable, and within the 24-hour grace of §13 for property data when it is not. A party that needs to know sooner can subscribe.
 
 - **Offer.** An issuer MAY offer change notification. It advertises the endpoint as a `PdtfChangeNotification` service in its DID document.
 - **Subscription.** A party subscribes to a credential, or to every credential about a subject, after proving control of its DID. An issuer MUST accept a subscription only from a party that may read the credential under its `termsOfUse` ([02 §7.5](/specs/02-vc-data-model/)), and MUST end it when that stops being true.
-- **Event.** On revoking, suspending or replacing a credential, the issuer sends each subscriber the credential's `id`, the new status, the `id` of any replacement, the §16.1 reason, and the time. The event carries no claims. The subscriber fetches the replacement through the normal route, under its access policy.
+- **Event.** On revoking or suspending a credential, the issuer sends each subscriber the credential's `id`, the new status and the time. On issuing one about a subject, it sends each subscriber to that subject the new credential's `id` and the time. An event carries no claims and links no credential to another. The subscriber fetches a new credential through the normal route, under its access policy.
 - **Not a source of truth.** A subscriber MUST NOT treat an event as a status. Before acting on it, it checks the status list, as for any credential. A lost event therefore delays knowledge of a change but never changes what is accepted.
 - **Timeliness.** An issuer that offers notification states, in its federation metadata ([04](/specs/04-openid-federation/)), the maximum time between a change and the event, and between a change and the updated status list. Together with the list's cache lifetime, these bound how long a change can go unseen.
 

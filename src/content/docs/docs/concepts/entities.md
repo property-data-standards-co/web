@@ -33,7 +33,7 @@ The graph is **transaction-centric**. A transaction references exactly one prope
 Each embodies a party's role. Role is stored nowhere else.
 
 - **SellerCapacity**: the capacity in which a person or organisation sells. Implies Seller.
-- **Offer**: an offer to buy, with amount, status and conditions. Implies Buyer.
+- **Offer**: an offer to buy, made by one buyer or by joint buyers together, with amount, status and conditions. Implies Buyer for each.
 - **Gift**: a gift of funds towards a purchase. Implies Giftor.
 - **Representation**: one party instructed by another, carrying the kind of representation as its role
 - **TransactionRole**: a role with no more specific relationship, such as lender, landlord, tenant or surveyor
@@ -62,7 +62,7 @@ A **thin claim**: a person or organisation asserts the capacity in which they se
 
 ### Offer
 
-Buyers enter the transaction through offers. This matches the real-world process better than treating every potential buyer as a generic participant. An Offer always identifies a buyer.
+Buyers enter the transaction through offers. This matches the real-world process better than treating every potential buyer as a generic participant. An Offer names every buyer who makes it: joint buyers share one Offer, and each issues their own credential for it.
 
 ### Gift
 
