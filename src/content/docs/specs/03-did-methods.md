@@ -4,11 +4,13 @@ description: "PDTF 2.0 specification document."
 ---
 
 
-**Version:** 0.12 (Draft)
-**Date:** 30 December 2026
+**Version:** 0.13 (Draft)
+**Date:** 31 December 2026
 **Author:** Ed Molyneux
 **Status:** Draft
 **Parent:** [00 — Architecture Overview](/specs/00-architecture-overview/)
+
+**Changes in v0.13:** §4 names the PersonCredential among the ways a verifier learns who a person is ([02 §3.10](/specs/02-vc-data-model/)).
 
 **Changes in v0.12:** A Trusted Adapter's Trust Mark names the instruments it may issue ([04 §6](/specs/04-openid-federation/)).
 
@@ -373,7 +375,7 @@ For a seller whose account provider is `platform.example.com`, the DID `did:web:
 
 - `controller` names the account provider. Custody is stated in the document, not inferred, so a verifier knows that the provider's key management signs for this person.
 - The final path segment is opaque. It MUST NOT be derived from the person's name, email address or any other attribute.
-- No service endpoints and no personal data. Who the person is, where a verifier is entitled to know, comes from an IdentityBindingCredential ([02 §3.9](/specs/02-vc-data-model/)) or from the transaction's participant records.
+- No service endpoints and no personal data. Who the person is, where a verifier is entitled to know, comes from a PersonCredential ([02 §3.10](/specs/02-vc-data-model/)), an IdentityBindingCredential ([02 §3.9](/specs/02-vc-data-model/)) or the transaction's participant records.
 - The provider rotates the key by updating the document (§8.2.2), so a hosted person DID does not change when its key does.
 
 #### 4.1.2 Self-custody (did:key)

@@ -159,6 +159,8 @@ A Person entity represents a natural person. Critically, it is **role-free**. A 
 
 A Person's DID is minted once and is stable **across** transactions. Someone selling one property and buying another appears in two transactions as the same subject: one wallet, accumulating credentials, not one identity per participation.
 
+A Person's details, such as their name and address, are their own statement until a check confirms them. Each is a credential about the Person: one the person issues, and one issued by the provider of the check ([02 §3.10](/specs/02-vc-data-model/#310-personcredential), proposed).
+
 ### Organisation
 
 An Organisation represents a legal entity — a law firm, estate agency, lender, or other corporate participant. Organisations use `did:web` identifiers, allowing them to host DID documents with service endpoints.

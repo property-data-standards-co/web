@@ -31,6 +31,7 @@ PDTF keeps the set of credential types small and aligned to the entity graph:
 - `GiftCredential`
 - `TransactionRoleCredential`
 - `TransactionCredential`
+- `PersonCredential` (proposed)
 
 A key design choice is that domain-specific datasets like EPCs or flood data are not separate credential types. They are `PropertyCredential`s asserting specific paths on the Property entity.
 

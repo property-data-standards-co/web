@@ -4,11 +4,13 @@ description: "PDTF 2.0 specification document."
 ---
 
 
-**Version:** 0.9 (Draft)
-**Date:** 30 December 2026
+**Version:** 0.10 (Draft)
+**Date:** 31 December 2026
 **Author:** Ed Molyneux
 **Status:** Draft for review
 **Parent:** [00 — Architecture Overview](/specs/00-architecture-overview/)
+
+**Changes in v0.10:** §4.4 says how a Person's fields are asserted and confirmed ([02 §3.10](/specs/02-vc-data-model/)).
 
 **Changes in v0.9:** §3.1.1 records both candidate anchors for the Transaction ([16 §5.3](/specs/16-framework-ontology/)). §4.7: joint buyers share one Offer, which names all of them (`buyers[]`). §4.3: the Transaction records the registration of the transfer.
 
@@ -457,6 +459,8 @@ Extracted from `participants[]`: the fields that describe the party, not their r
 | `participants[].verification` | `verification` | Identity, AML, source of funds |
 | `participants[].participantStatus` | `participantStatus` | |
 | `participants[].externalIds` | `externalIds` | |
+
+**Who asserts them:** the person, about themselves, until a check confirms them. A self-asserted PersonCredential carries the details, and a check credential carries the results that `verification` holds in v3 ([02 §3.10](/specs/02-vc-data-model/), proposed).
 
 **Not included:** `role`, `sellersCapacity`, `dateBecameOwnerOrAuthority`, `offerId`, `giftDetails`, `actingFor` — these describe the party's relationship to *this transaction* and move to the relationship credentials (§4.6–4.10). `organisation`, `organisationReference` and `participantId` move to the Transaction roster (§4.3).
 

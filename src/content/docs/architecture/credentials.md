@@ -24,6 +24,7 @@ Credential types align with the entity graph:
 - `PropertyCredential` and `TitleCredential` for facts about those entities.
 - Relationship credentials (`SellerCapacityCredential`, `OfferCredential`, `GiftCredential`, `RepresentationCredential`, `TransactionRoleCredential`) to express each party's role and authority.
 - `TransactionCredential` for sale-specific lifecycle state.
+- `PersonCredential` (proposed) for a person's own details, or the results of a check of them ([02 §3.10](/specs/02-vc-data-model/#310-personcredential)).
 
 ## Access control
 

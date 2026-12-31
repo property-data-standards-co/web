@@ -36,6 +36,7 @@ PDTF credentials use a single `credentialSubject`, never an array.
 | `RepresentationCredential` | Representation | `urn:pdtf:representation:{uuid}` | platform on behalf of instructing party | One party instructed by another, with the kind of representation |
 | `TransactionRoleCredential` | TransactionRole | `urn:pdtf:role:{uuid}` | platform | A role with no more specific relationship (lender, landlord, tenant, surveyor) |
 | `TransactionCredential` | Transaction | `did:web:{host}:transactions:{id}` | platform | Transaction lifecycle and sale context |
+| `PersonCredential` (proposed) | Person | the person's DID | the person, for their own details; the provider, for a check | A person's own details, unproven, or the results of a check of them |
 
 :::note[Provisional]
 When a person asserts something through a platform (a BASPI answer, an offer, an instruction to a conveyancer), the credential is issued under the person's own DID, by default a `did:web` their account provider hosts, and the provider signs with the key it holds for them. The same key is the `cnf` key where the credential is holder-bound, and signs presentations. SellerCapacity is the exception: the provider issues it under its own DID, because it records the provider's check against the register. See [02 §3.2.1](/specs/02-vc-data-model/#321-issuer-of-a-persons-assertion) (consultation [Q-CONSUMER-WALLET](/consultation/#q-consumer-wallet)).
@@ -372,6 +373,34 @@ The full rules are in [02 §3.7a](/specs/02-vc-data-model/#37a-offercredential).
       { "participant": "did:web:platform.example.com:people:4f7a2c91", "participantId": "s1" },
       { "participant": "did:web:platform.example.com:people:e18a5b37", "participantId": "c1", "organisation": "Smith & Co Law", "organisationReference": "SC/2026/118" }
     ]
+  }
+}
+```
+
+## PersonCredential
+
+:::note[Proposed]
+See [02 §3.10](/specs/02-vc-data-model/#310-personcredential).
+:::
+
+**Subject:** the person's DID
+
+It comes in two kinds, told apart by who issues it:
+
+- **The person's own details**, such as name, date of birth and contact details. The person issues it under their own DID, and the details are unproven until a check confirms them.
+- **A check**, such as an identity check or a source-of-funds check. The provider of the check issues it. It says which details it confirmed, by kind, and does not repeat them.
+
+It names no transaction. The person joins a sale through a relationship credential, such as `SellerCapacityCredential` or `OfferCredential`. A relying party follows the relationships it may read, and reaching a person does not open the credentials about them.
+
+**Example: a person's own details**
+
+```json
+{
+  "type": ["VerifiableCredential", "PersonCredential"],
+  "issuer": "did:web:platform.example.com:people:4f7a2c91",
+  "credentialSubject": {
+    "id": "did:web:platform.example.com:people:4f7a2c91",
+    "name": { "firstName": "Jane", "lastName": "Smith" }
   }
 }
 ```
