@@ -90,15 +90,14 @@ Each entity type has a specific identifier scheme:
 
 The OpenID Federation answers a critical question: **who is authorised to issue which types of credentials?**
 
-It's a public, version-controlled JSON file that maps issuer DIDs to the entity types and data paths they can credential. Each entry specifies:
+A Trust Anchor signs statements about the organisations in the federation and issues them [Trust Marks](/trust-marks/). An issuer's Trust Mark specifies:
 
-- The issuer's DID
-- Authorised entity:path combinations (e.g. `property:energyPerformance`, `title:registerExtract`)
-- Trust level (root issuer, accredited issuer, or trusted proxy)
-- Status (active, planned, deprecated, revoked)
-- Proxy relationships (which root issuer a proxy is acting on behalf of)
+- The instruments it may issue: which certificates, register entries, searches or reports
+- Its trust level for each (`root_issuer` or `trusted_proxy`)
+- For a proxy, the source it stands in for
+- When the mark expires, which is days after it is issued
 
-Verifiers check the OpenID Federation as part of credential verification — confirming not just that the signature is valid, but that the issuer is authorised for this specific type of data.
+Verifiers check the federation as part of credential verification, confirming not just that the signature is valid, but that the issuer is authorised for this specific instrument. A source with no instrument yet can be authorised by data path instead ([04 §6.6](/specs/04-openid-federation/#66-transitional-a-source-with-no-instrument-yet)).
 
 [Read the OpenID Federation specification →](/specs/04-openid-federation/)
 

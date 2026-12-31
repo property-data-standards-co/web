@@ -9,7 +9,7 @@ PDTF2 represents property data as **W3C Verifiable Credentials (VCs)**. Each cre
 
 A credential carries its own cryptographic proof. A recipient can verify integrity and issuer identity without trusting the API or database that delivered the JSON.
 
-In PDTF, signatures are necessary but not sufficient. Verifiers also consult the **OpenID Federation** (Trust Anchors, Entity Statements, and [Property Trust Marks](/trust-marks/) such as `pdtf-verified-issuer`) to confirm the issuer is authorised for the specific **entity:path** combinations being asserted.
+In PDTF, signatures are necessary but not sufficient. Verifiers also consult the **OpenID Federation** (Trust Anchors, Entity Statements, and [Property Trust Marks](/trust-marks/) such as `pdtf-verified-issuer`) to confirm the issuer is authorised for the **instrument** the credential responds to: the certificate, register entry, search or report.
 
 ## Sparse credentials
 

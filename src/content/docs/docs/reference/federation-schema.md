@@ -180,19 +180,18 @@ Trust marks are signed JWTs issued by the Trust Anchor.
   "exp": 1776643200,
   "ref": "https://propdata.org.uk/trust-marks/pdtf-verified-issuer/policy",
   "delegation": {
-    "trust_level": "trusted_proxy",
-    "proxy_for": "https://hmlr.gov.uk",
-    "authorised_paths": [
-      "Title:/titleNumber",
-      "Title:/titleExtents",
-      "Title:/registerExtract/*",
-      "Title:/ownership/*"
+    "authorised_instruments": [
+      {
+        "instrument": "https://trust.propdata.org.uk/schemas/instruments/titleRegister.json",
+        "trust_level": "trusted_proxy",
+        "proxy_for": "https://hmlr.gov.uk"
+      }
     ]
   }
 }
 ```
 
-Trust marks have short lifetimes (days, not years) and are re-issued before expiry. The example uses seven days (`exp - iat = 604800`). An `account-provider` mark carries `delegation.trust_level: "account_provider"` with `identity_verification` and `hosted_dids` instead of `authorised_paths` ([04 §5.2](/specs/04-openid-federation/#52-account-provider-structure)).
+Trust marks have short lifetimes (days, not years) and are re-issued before expiry. The example uses seven days (`exp - iat = 604800`). An `account-provider` mark carries `delegation.trust_level: "account_provider"` with `identity_verification` and `hosted_dids` instead of `authorised_instruments` ([04 §5.2](/specs/04-openid-federation/#52-account-provider-structure)).
 
 ### Trust mark fields
 
@@ -205,21 +204,25 @@ Trust marks have short lifetimes (days, not years) and are re-issued before expi
 | `exp` | number | ✓ | Expiration; short-lived (days), with live status from the status endpoint |
 | `ref` | string | — | Reference URI for the trust mark policy |
 | `delegation` | object | ✓* | PDTF extension; present on `pdtf-verified-issuer` and `account-provider` marks |
-| `delegation.trust_level` | string | ✓ | `root_issuer`, `trusted_proxy` or `account_provider` |
-| `delegation.proxy_for` | string | — | Required for `trusted_proxy`: the root issuer entity URL |
-| `delegation.authorised_paths` | string[] | ✓* | Entity:path combinations this entity is authorised for (`pdtf-verified-issuer`) |
+| `delegation.authorised_instruments` | object[] | ✓* | The instruments this entity may issue (`pdtf-verified-issuer`), one entry each |
+| `authorised_instruments[].instrument` | string | ✓ | Identifier of one edition of one instrument; matched exactly, with no wildcards |
+| `authorised_instruments[].trust_level` | string | ✓ | `root_issuer` or `trusted_proxy`, for this instrument |
+| `authorised_instruments[].proxy_for` | string | — | Required for `trusted_proxy`, and only there: the entity identifier of the source |
+| `delegation.authorised_paths` | string[] | — | Transitional: entity:path combinations, in place of `authorised_instruments`, for a source with no instrument yet ([04 §6.6](/specs/04-openid-federation/#66-transitional-a-source-with-no-instrument-yet)) |
+| `delegation.trust_level` | string | ✓* | `account_provider` on an `account-provider` mark. Beside `authorised_paths`, `root_issuer` or `trusted_proxy` |
+| `delegation.proxy_for` | string | — | Beside `authorised_paths`, required for `trusted_proxy`: the entity identifier of the source |
 | `delegation.identity_verification` | object | ✓* | Identity verification methods (`account-provider`) |
 | `delegation.hosted_dids` | string[] | — | `did:web` prefixes under which the provider hosts people's and organisations' DIDs (`account-provider`, [04 §5.4](/specs/04-openid-federation/#54-hosted-dids)) |
 
 ### Trust mark types
 
 :::note[Provisional]
-The trust mark catalogue is stated in [04 §5](/specs/04-openid-federation/#5-trust-marks) and is provisional pending consultation [Q-TRUST-MARKS](/consultation/#q-trust-marks). Authority over data categories is expressed by `delegation.authorised_paths` inside `pdtf-verified-issuer`, not by a mark per category.
+The trust mark catalogue is stated in [04 §5](/specs/04-openid-federation/#5-trust-marks) and is provisional pending consultation [Q-TRUST-MARKS](/consultation/#q-trust-marks). Authority over kinds of data is expressed by the instruments named in `delegation.authorised_instruments` inside `pdtf-verified-issuer`, not by a mark per category.
 :::
 
 | ID | Slug | Purpose |
 |---|---|---|
-| `https://propdata.org.uk/trust-marks/pdtf-verified-issuer` | `pdtf-verified-issuer` | Issue PDTF credentials for specific entity:path combinations (adapters, root issuers) |
+| `https://propdata.org.uk/trust-marks/pdtf-verified-issuer` | `pdtf-verified-issuer` | Issue responses to the instruments it names (adapters, search and report providers, root issuers) |
 | `https://propdata.org.uk/trust-marks/account-provider` | `account-provider` | Issue user/organisation DIDs |
 | `https://propdata.org.uk/trust-marks/regulated-conveyancer` | `regulated-conveyancer` | SRA/CLC regulated conveyancing firm |
 
@@ -236,9 +239,11 @@ Trust levels are canonical in [04 §8](/specs/04-openid-federation/#8-trust-leve
 | `account_provider` | Platform issuing user or organisation identifiers |
 | `assertion` | Credential level, not recorded in the federation: a credential issued under a person's DID |
 
-The first three are recorded as `delegation.trust_level`. The reference composer's default conflict ordering is `root_issuer` > `trusted_proxy` > `account_provider` > `assertion`, then the later `validFrom` ([07 §7](/specs/07-state-assembly/#7-conflict-resolution)); PDTF does not prescribe it for relying parties.
+`root_issuer` and `trusted_proxy` are recorded for each instrument a mark names, and `account_provider` for the mark as a whole. The reference composer's default conflict ordering is `root_issuer` > `trusted_proxy` > `account_provider` > `assertion`, then the later `validFrom` ([07 §7](/specs/07-state-assembly/#7-conflict-resolution)); PDTF does not prescribe it for relying parties.
 
 ## Entity:path format
+
+Paths are the transitional route, for a source with no instrument yet. They give no authority for an instrument ([04 §6.6](/specs/04-openid-federation/#66-transitional-a-source-with-no-instrument-yet)).
 
 Authorised paths follow the pattern `Entity:/json/pointer/path` using JSON Pointer (RFC 6901):
 

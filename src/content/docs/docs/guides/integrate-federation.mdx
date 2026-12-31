@@ -69,7 +69,11 @@ The PDTF Trust Anchor is `https://propdata.org.uk` (DID `did:web:propdata.org.uk
 
 ## 2. Verify an issuer's trust mark
 
-The primary operation is checking whether an issuer is authorised for specific credential paths:
+The primary operation is checking whether an issuer is authorised for what a credential carries.
+
+:::note[Instruments and paths]
+The library calls on this page check authority by path. The specification now authorises an issuer for named instruments, and keeps paths only for a source that has no instrument yet ([04 §6.6](/specs/04-openid-federation/#66-transitional-a-source-with-no-instrument-yet)). To check a response to an instrument, also confirm that the Trust Mark names that instrument ([04 §6.1](/specs/04-openid-federation/#61-authorisation-by-instrument)).
+:::
 
 <Tabs syncKey="language">
   <TabItem label="TypeScript">
@@ -149,10 +153,10 @@ The primary operation is checking whether an issuer is authorised for specific c
 
 If any step fails, the issuer is not trusted for those paths. Exclude the credential: there is no fallback trust level ([07 §3.3](/specs/07-state-assembly/#33-pre-assembly-filtering)).
 
-The trust level comes from the Trust Mark's `delegation.trust_level`: `root_issuer`, `trusted_proxy` or `account_provider`. Federation resolution never returns the fourth level, `assertion`, which applies to a credential issued under a person's DID ([04 §8](/specs/04-openid-federation/#8-trust-levels)).
+The trust level comes from the Trust Mark: `root_issuer` or `trusted_proxy`, recorded for each instrument it names or beside its paths, or `account_provider` for the mark as a whole. Federation resolution never returns the fourth level, `assertion`, which applies to a credential issued under a person's DID ([04 §8](/specs/04-openid-federation/#8-trust-levels)).
 
 :::note[Provisional]
-The trust mark catalogue is provisional, pending consultation [Q-TRUST-MARKS](/consultation/#q-trust-marks). It has three marks: `pdtf-verified-issuer`, `account-provider` and `regulated-conveyancer`. Data-category authority is expressed by `delegation.authorised_paths` inside `pdtf-verified-issuer`, not by a mark per category ([04 §5](/specs/04-openid-federation/#5-trust-marks)). Trust marks are short-lived (days, not years).
+The trust mark catalogue is provisional, pending consultation [Q-TRUST-MARKS](/consultation/#q-trust-marks). It has three marks: `pdtf-verified-issuer`, `account-provider` and `regulated-conveyancer`. Authority over kinds of data is expressed by the instruments named in `delegation.authorised_instruments` inside `pdtf-verified-issuer`, not by a mark per category ([04 §5](/specs/04-openid-federation/#5-trust-marks)). Trust marks are short-lived (days, not years).
 :::
 
 ## 3. Resolve a trust chain directly

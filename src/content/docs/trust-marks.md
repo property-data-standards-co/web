@@ -6,7 +6,7 @@ description: "The authorisation badges that declare what each organisation can d
 **Property Trust Marks** are signed tokens issued by the PDTF Trust Anchor (`https://propdata.org.uk`) that declare what an organisation is authorised to do within the federation. They are the PDTF-specific application of the [OpenID Federation trust mark](https://openid.net/specs/openid-federation-1_0.html#name-trust-marks) mechanism.
 
 :::note[Provisional catalogue]
-The trust mark catalogue is defined once, in [Sub-spec 04 §5](/specs/04-openid-federation/#5-trust-marks). It is provisional pending consultation [Q-TRUST-MARKS](/consultation/#q-trust-marks), and this page summarises it. Earlier drafts listed a mark per data category (`title-data-provider`, `property-data-provider` and others). Those marks are withdrawn: authority over a data category is now the `authorised_paths` inside a `pdtf-verified-issuer` mark.
+The trust mark catalogue is defined once, in [Sub-spec 04 §5](/specs/04-openid-federation/#5-trust-marks). It is provisional pending consultation [Q-TRUST-MARKS](/consultation/#q-trust-marks), and this page summarises it. Earlier drafts listed a mark per data category (`title-data-provider`, `property-data-provider` and others). Those marks are withdrawn: authority over a kind of data is now the instruments named inside a `pdtf-verified-issuer` mark.
 :::
 
 ## What trust marks do
@@ -21,13 +21,15 @@ Without trust marks, anyone could stand up an endpoint, sign credentials, and cl
 
 **URI:** `https://propdata.org.uk/trust-marks/pdtf-verified-issuer`
 
-Authorises the holder to issue PDTF credentials **for specific entity:path combinations**. What it may issue is set by the mark's `delegation.authorised_paths`, so one mark type covers title data, EPCs, flood risk, searches and so on.
+Authorises the holder to issue PDTF credentials **for the instruments it names**. An **instrument** is one edition of a form, or one kind of certificate, register entry, search or report. What the holder may issue is set by the mark's `delegation.authorised_instruments`, so one mark type covers title registers, EPCs, searches and so on.
 
-| Holder | `trust_level` | Typical `authorised_paths` |
-|--------|---------------|----------------------------|
-| PDTF HMLR Adapter | `trusted_proxy` (`proxy_for` HMLR) | `Title:/titleNumber`, `Title:/titleExtents`, `Title:/registerExtract/*`, `Title:/ownership/*` |
-| PDTF EPC Adapter | `trusted_proxy` (`proxy_for` MHCLG) | `Property:/energyEfficiency/*` |
-| Environment Agency, issuing directly | `root_issuer` | `Property:/environmentalIssues/flooding/*` |
+| Holder | Instrument | `trust_level` |
+|--------|------------|---------------|
+| PDTF HMLR Adapter | Title register | `trusted_proxy` (`proxy_for` HMLR) |
+| PDTF EPC Adapter | Energy performance certificate | `trusted_proxy` (`proxy_for` MHCLG) |
+| An environmental report provider | Its own environmental report | `root_issuer` |
+
+These are illustrations: the title register and EPC instruments are in review, and no environmental report instrument has been written. Until a source has an instrument, its mark can list entity:path combinations in `delegation.authorised_paths` instead ([04 §6.6](/specs/04-openid-federation/#66-transitional-a-source-with-no-instrument-yet)).
 
 ---
 
@@ -53,7 +55,7 @@ Marks the holder as a **conveyancing firm** regulated by the **SRA** (Solicitors
 
 ## Trust mark structure
 
-Each trust mark is a signed JWT. The PDTF-specific `delegation` claim carries the trust level and the authorised paths:
+Each trust mark is a signed JWT. The PDTF-specific `delegation` claim names each instrument the holder may issue, with its trust level and source:
 
 ```json
 {
@@ -64,17 +66,21 @@ Each trust mark is a signed JWT. The PDTF-specific `delegation` claim carries th
   "exp": 1776643200,
   "ref": "https://propdata.org.uk/trust-marks/pdtf-verified-issuer/policy",
   "delegation": {
-    "trust_level": "trusted_proxy",
-    "proxy_for": "https://epc.communities.gov.uk",
-    "authorised_paths": ["Property:/energyEfficiency/*"]
+    "authorised_instruments": [
+      {
+        "instrument": "https://trust.propdata.org.uk/schemas/instruments/energyPerformanceCertificate.json",
+        "trust_level": "trusted_proxy",
+        "proxy_for": "https://www.gov.uk/government/organisations/ministry-of-housing-communities-local-government"
+      }
+    ]
   }
 }
 ```
 
 Key points:
-- **`delegation.trust_level`** records the issuer's level: `root_issuer`, `trusted_proxy` or `account_provider`. The taxonomy, including the credential-level `assertion`, is defined in [Sub-spec 04 §8](/specs/04-openid-federation/#8-trust-levels).
-- **`delegation.authorised_paths`** uses entity:path notation with wildcard support. This is what makes trust **granular**, not all-or-nothing.
-- **`delegation.proxy_for`** links a proxy back to the root issuer it draws data from.
+- **`delegation.authorised_instruments`** lists the instruments the holder may issue. Identifiers match exactly, with no wildcards, so a new edition needs its own entry. This is what makes trust **granular**, not all-or-nothing.
+- **`trust_level`** is recorded for each instrument: `root_issuer` or `trusted_proxy`. One organisation can be the source of its own report and a proxy for a public register. An `account-provider` mark records `account_provider` for the mark as a whole. The taxonomy, including the credential-level `assertion`, is defined in [Sub-spec 04 §8](/specs/04-openid-federation/#8-trust-levels).
+- **`proxy_for`** names the source whose record a proxy reproduces.
 - **Short lifetimes.** Marks last days, not years: this example lasts seven days and is re-issued before it expires. The Trust Anchor's status endpoint gives faster revocation still.
 
 ## How trust marks are verified
@@ -82,7 +88,9 @@ Key points:
 1. Extract the trust mark JWT from the entity's federation statement
 2. Verify the JWT signature against the Trust Anchor's public key
 3. Check `exp` hasn't passed (or query the [trust mark status endpoint](/docs/reference/federation-schema/#trust-mark-status-endpoint))
-4. Confirm `delegation.authorised_paths` covers the credential paths being checked. A credential recording a person's own statement, issued under the person's DID, is the exception: it is authorised by the person's relationship credential on the transaction, not by a path list ([04 §6.5](/specs/04-openid-federation/#65-authorisation-of-an-assertion)).
+4. Confirm that `delegation.authorised_instruments` names the instrument the credential responds to. If it does not, the whole credential is excluded. For a source with no instrument yet, confirm that `delegation.authorised_paths` covers the credential's paths. A credential recording a person's own statement, issued under the person's DID, is the exception: it is authorised by the person's relationship credential on the transaction, not by the trust mark ([04 §6.5](/specs/04-openid-federation/#65-authorisation-of-an-assertion)).
+
+The library call below checks authority by path. The specification now authorises an issuer for named instruments, and keeps paths only for a source that has no instrument yet ([04 §6.6](/specs/04-openid-federation/#66-transitional-a-source-with-no-instrument-yet)). To check a response to an instrument, also confirm that the Trust Mark names that instrument ([04 §6.1](/specs/04-openid-federation/#61-authorisation-by-instrument)).
 
 ```typescript
 import { FederationRegistryResolver } from '@pdtf/core';
@@ -106,7 +114,7 @@ const result = await resolver.verifyIssuer({
 To receive a Property Trust Mark, an organisation must:
 
 1. **Register as a federation entity** — publish an entity statement at `/.well-known/openid-federation`
-2. **Apply to the Trust Anchor** — submit a request specifying which trust mark and which `authorised_paths`
+2. **Apply to the Trust Anchor** — submit a request specifying which trust mark and which instruments
 3. **Pass review** — the Trust Anchor verifies the organisation's authority (e.g. regulatory status, API access agreements)
 4. **Receive the signed trust mark** — the Trust Anchor issues a trust mark JWT and publishes a subordinate statement
 

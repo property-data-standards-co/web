@@ -10,7 +10,7 @@ This service implements the Data Integrity representation (`DataIntegrityProof`,
 :::
 
 :::caution[Legacy trust stage]
-The service's trust stage is still named `tir` and checks a Trusted Issuer Registry. PDTF2 replaced the TIR with OpenID Federation ([04 §1.1](/specs/04-openid-federation/#11-why-openid-federation)): a conformant verifier resolves the issuer's trust chain to the Trust Anchor `https://propdata.org.uk` and checks the Trust Mark's `delegation.authorised_paths`, and excludes the credential if that fails. Do not rely on the `tir` stage alone for trust decisions.
+The service's trust stage is still named `tir` and checks a Trusted Issuer Registry. PDTF2 replaced the TIR with OpenID Federation ([04 §1.1](/specs/04-openid-federation/#11-why-openid-federation)): a conformant verifier resolves the issuer's trust chain to the Trust Anchor `https://propdata.org.uk` and checks that the Trust Mark names the credential's instrument ([04 §6.1](/specs/04-openid-federation/#61-authorisation-by-instrument)), or covers its paths where the source has no instrument yet, and excludes the credential if that fails. Do not rely on the `tir` stage alone for trust decisions.
 :::
 
 **DID:** `did:web:validate.propdata.org.uk`

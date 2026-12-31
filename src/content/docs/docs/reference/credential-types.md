@@ -447,5 +447,5 @@ A validator should check:
 2. `credentialSubject.id` format matches the declared credential type.
 3. Signature (JWS or Data Integrity proof) verifies against the issuer's DID document.
 4. Credential is not revoked or suspended.
-5. Issuer is authorised for the asserted entity:path combinations through OpenID Federation (Trust Mark `delegation.authorised_paths`). If trust resolution fails, the credential is excluded. A credential recording a person's own statement, issued under the person's DID, is the exception: it is authorised by the person's relationship credential on the transaction, not by a path list ([04 §6.5](/specs/04-openid-federation/#65-authorisation-of-an-assertion)).
+5. Issuer is authorised through OpenID Federation: its Trust Mark names the instrument the credential responds to (`delegation.authorised_instruments`) or, for a source with no instrument yet, covers the asserted paths (`delegation.authorised_paths`). If trust resolution fails, the credential is excluded. A credential recording a person's own statement, issued under the person's DID, is the exception: it is authorised by the person's relationship credential on the transaction, not by the trust mark ([04 §6.5](/specs/04-openid-federation/#65-authorisation-of-an-assertion)).
 6. Sparse payload paths are valid against the corresponding entity schema.
