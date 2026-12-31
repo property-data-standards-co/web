@@ -4,11 +4,13 @@ description: "PDTF 2.0 specification document."
 ---
 
 
-**Version:** 0.12 (Draft)
-**Date:** 30 December 2026
+**Version:** 0.13 (Draft)
+**Date:** 31 December 2026
 **Author:** Ed Molyneux
 **Status:** Draft
 **Parent:** [00 — Architecture Overview](/specs/00-architecture-overview/)
+
+**Changes in v0.13:** In Appendix B the person issues the credential that carries their own details ([02 §3.10](/specs/02-vc-data-model/)).
 
 **Changes in v0.12:** §3.3 check 4 and §7.4 follow [04 §6](/specs/04-openid-federation/): an instrument response is accepted or excluded whole by whether its issuer is authorised for that instrument, and path-by-path checking is left for sources with no instrument yet. A fact from a compiled response is never above `assertion`. Joint buyers share one offer, stated by a credential from each.
 
@@ -2114,11 +2116,11 @@ A complete worked example showing composition of a realistic transaction from VC
 }
 ```
 
-**VC 5 — Person identity (the platform):**
+**VC 5 — Person's own details (the seller):**
 ```json
 {
   "type": ["VerifiableCredential", "PersonCredential"],
-  "issuer": "did:web:platform.example.com",
+  "issuer": "did:key:z6Mkh...seller",
   "validFrom": "2026-03-15T09:00:00Z",
   "credentialSubject": {
     "id": "did:key:z6Mkh...seller",

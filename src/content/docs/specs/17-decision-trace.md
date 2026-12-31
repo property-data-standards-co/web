@@ -4,10 +4,12 @@ description: "PDTF 2.0 specification document."
 ---
 
 
-**Version:** 0.5 (Draft)
-**Date:** 16 December 2026
+**Version:** 0.6 (Draft)
+**Date:** 31 December 2026
 **Author:** Ed Molyneux
 **Status:** Draft. The ten root decisions are traced, and twelve of the decisions within the strands
+
+**Changes in v0.6:** §5.5 counts the proposed PersonCredential.
 
 **Changes in v0.5:** The PDR-S3-9 entry records that an instrument response ([02 §4.4](/specs/02-vc-data-model/)) keeps the entity type, and gives a provisional position on facts that span entities (S3-9e). PDR-S7-5 moves from (d) to (b), and PDR-S7-4 follows, because the `replaces` link is withdrawn ([14 §16.1](/specs/14-credential-revocation/)).
 
@@ -336,7 +338,7 @@ When a design changes, the entry for each decision it bears on changes in the sa
 
 ### 5.5 PDR-S3-9: Credential typology
 
-**Reading: Options not lettered.** Yes: a fixed, flat set of ten named types, one for each entity and relationship, binding for the specification's own credentials. No type per category of data and no catch-all type. The sub-decisions: the axis is the entity (S3-9a); ten types, flat (S3-9b); binding (S3-9c); migration by parallel running (S3-9h). Facts spanning types (S3-9e): provisionally, a response to a form takes the type of its main entity, and the others are identified from the transaction when state is composed. Versioning (S3-9d) and composition invariance (S3-9f) have no position.
+**Reading: Options not lettered.** Yes: a fixed, flat set of eleven named types, one for each entity and relationship, and two about a person, of which one is proposed (02 §3.10), binding for the specification's own credentials. No type per category of data and no catch-all type. The sub-decisions: the axis is the entity (S3-9a); eleven types, flat (S3-9b); binding (S3-9c); migration by parallel running (S3-9h). Facts spanning types (S3-9e): provisionally, a response to a form takes the type of its main entity, and the others are identified from the transaction when state is composed. Versioning (S3-9d) and composition invariance (S3-9f) have no position.
 
 **Reasons.** Types follow subjects, so a credential has one subject and its kind is fixed by the type (R-SEMANTICS). Where the data is a form or a source record, the schema names the instrument, so the type set does not grow with the sources. Authority within a type is expressed by naming instruments, a finer unit than the type, as the decision map anticipates is needed for a type that spans authorities (R-INDEPENDENCE, R-LIABILITY). Without a catch-all type, every fact has a defined home, and grounded facts with no equivalent go to a marked sidecar rather than an untyped credential (R-EXTENSION).
 

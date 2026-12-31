@@ -4,11 +4,13 @@ description: "PDTF 2.0 specification document."
 ---
 
 
-**Version:** 0.9 (Draft)
-**Date:** 30 December 2026
+**Version:** 0.10 (Draft)
+**Date:** 31 December 2026
 **Author:** Ed Molyneux
 **Status:** Draft proposal. The artefacts of §11 are in review; nothing is published
 **Parent:** [00 — Architecture Overview](/specs/00-architecture-overview/)
+
+**Changes in v0.10:** §9 lists the issuer rule for the PersonCredential.
 
 **Changes in v0.9:** The model is now written out: §3 and §11 describe the artefacts in review. §9 states authority by instrument, following [04 §6](/specs/04-openid-federation/). §7 gains C17 and C18, §6 names the terms, §5.2 calls the second kind Participant, and §5.3 and Q3 record both candidate anchors for the sale. Writing the rules as shapes changed three of them: C7, C9 and C15. Joint buyers share one Offer, and each signs for it (§5.4). The Transaction records registration, so a fulfilled sale can be told from one awaiting it (§5.3). F1 to F3 are done and Q4 is answered.
 
@@ -451,6 +453,7 @@ A source with no instrument yet is authorised by path ([04 §6.6](/specs/04-open
 | Offer | [02 §3.7a](/specs/02-vc-data-model/) |
 | Transaction | [02 §3.8](/specs/02-vc-data-model/) |
 | IdentityBinding | [02 §3.9](/specs/02-vc-data-model/) |
+| Person | [02 §3.10](/specs/02-vc-data-model/) (proposed): the person for their own details, otherwise the provider of the check |
 | PropertyTitleLink | [01 §3.2](/specs/01-entity-graph/): one issuer per fact, decided by registration status |
 
 **Proposed:** each of these rules is published as a statement of the same form as a Trust Mark authorisation, so that a verifier answers "may this issuer assert this?" in one way for every credential type. A rule has four parts: the credential type; the kind of issuer (an account provider, the Transaction's orchestrator, the registry, the party itself; [00 §6.6](/specs/00-architecture-overview/)); on whose behalf it issues, if not its own; and the condition, such as a title's registration status.

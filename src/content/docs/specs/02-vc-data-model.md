@@ -4,11 +4,13 @@ description: "PDTF 2.0 specification document."
 ---
 
 
-**Version:** 0.19 (Draft)
-**Date:** 30 December 2026
+**Version:** 0.20 (Draft)
+**Date:** 31 December 2026
 **Author:** Ed Molyneux
 **Status:** Draft
 **Parent:** [00 — Architecture Overview](/specs/00-architecture-overview/)
+
+**Changes in v0.20:** New §3.10 (proposed): a PersonCredential carries a person's own statement of their details, or the results of a check that confirms them. It says how a person joins a sale and how a transaction's credentials are found by following relationships. §13.3 question 12 is answered for people, and §7.8 no longer says that a source-of-funds type is to come.
 
 **Changes in v0.19:** §4.4: where an instrument is published for a source, the source MUST use it, because its Trust Mark names it ([04 §6](/specs/04-openid-federation/)), and each instrument publishes who issues it. §10.6 has the current figures. §3.7a: joint buyers share one offer; each issues a credential about it, and holds the Buyer role only once they have. §6.4.2 (new) proposes how an issuer that reads a completed document keeps words that do not fit an answer.
 
@@ -190,6 +192,7 @@ Each entity type in the PDTF entity graph (see [01 — Entity Graph](/specs/01-e
 | `PropertyTitleLinkCredential` | PropertyTitleLink | `urn:pdtf:propertyTitleLink:{id}` | HMLR (registered title) / seller's conveyancer (unregistered land) | Standing UPRN↔title link with its basis (register dataset and as-of date, or epitome of title). References no Transaction; implies no role (01 D34, §4.2.1) |
 | `TransactionCredential` | Transaction | `did:web:...` | Platform | Transaction metadata, status, milestones, financial context |
 | `IdentityBindingCredential` | Person | The Person's DID (§3.2.1) | Account provider | Binds the Person's DID to an identity credential in another format, by reference, on the basis of an identity check the issuer procured (§3.9, §15.3) |
+| `PersonCredential` | Person | The Person's DID (§3.2.1) | The person, for their own details / the provider of a check | A person's own details, unproven, or the results of a check of them (§3.10, proposed) |
 
 ### 3.2 PropertyCredential
 
@@ -962,6 +965,44 @@ The binding mechanisms are stated in §15.3. This section defines the credential
 
 In state assembly the credential contributes an entry to the Person's identity bindings. It asserts no other Person facts. The `IdentityBinding` schema named in `credentialSchema` is not yet in the published entity schemas.
 
+### 3.10 PersonCredential
+
+:::caution[Proposed]
+This section is a proposal in this draft. It answers §13.3 question 12.
+:::
+
+**Purpose:** Carries attributes of a person, or the results of checks made of them. It comes in two kinds, told apart by who issues it:
+
+| Kind | Issuer | What it carries | Standing |
+|---|---|---|---|
+| **Self-asserted** | The person, under their own DID (§3.2.1) | Their own details: name, date of birth, contact details, home address | Unproven, until a check confirms it |
+| **Check** | The provider of the check, or a proxy for it | How each part of the check came out, and which of the person's details it confirmed | As good as the provider, and the standard named in its evidence |
+
+A person's name and address are attributes of the Person entity ([01 §4.4](/specs/01-entity-graph/)), and the person is the first source for them, as a seller is for the answers on a property information form. A check does not replace that statement. It is a second credential about the same subject.
+
+**Subject ID:** The Person's DID, normally the `did:web` the account provider hosts for them (§3.2.1). In a self-asserted credential the issuer and the subject are the same DID, and that is how a verifier recognises one.
+
+**Rules.**
+
+1. A verifier MUST NOT present a self-asserted detail as verified unless a check credential it accepts confirms that detail.
+2. A check credential names the details it confirmed by kind, such as name or date of birth, and SHOULD NOT repeat their values. The details are then held once, and shared only with those who need them.
+3. A confirmation covers what the person had stated when the check was made. A detail stated later is unproven until it is checked. The check's evidence SHOULD identify the statement it was made against, by the credential's `id`.
+4. No personal detail goes in an identifier or a DID document (§3.2.1).
+
+**How a person joins a sale.** A PersonCredential names no Transaction, because a person exists apart from any one sale. The person joins it through a relationship: a SellerCapacityCredential for a seller (§3.4), an OfferCredential for a buyer (§3.7a), a GiftCredential for a donor (§3.6), a RepresentationCredential or TransactionRoleCredential for anyone else. When a relying party asks for a transaction's credentials, the set is found by following those relationships from the Transaction to its people, its property and its titles.
+
+**What the relying party may read bounds what it reaches.** Each credential on the way is subject to its own access policy (§7.5). A relationship the requester may not read is not followed, and reaching a person does not open the credentials about them. The conveyancer for the buyer can follow the seller's capacity to the seller, and still not see the seller's date of birth or their checks.
+
+**Classification.** Both kinds are personal data (`pii: true`) and SHOULD be `roleRestricted`. The results of a check SHOULD go only to the estate agent and to the conveyancer on the person's own side. The result of screening SHOULD NOT be shown to the person without advice, because telling them of a suspicion can be an offence.
+
+**Difference from the IdentityBindingCredential (§3.9).** That credential says that a DID and an identity credential in another format belong to one person, and its issuer is the account provider. A check credential says how a check came out, and its issuer is whoever made the check. One check can give rise to both.
+
+**Source of funds.** A source-of-funds check is a check credential about the person whose funds were checked. It carries what was found and no overall verdict, which belongs to the regulated firm that reads it. What the person says about their own funds is a self-asserted credential, answered to an instrument of its own.
+
+**Not settled.** An amount of money to be shown belongs to one purchase, and a person can be in two sales at once. Following relationships from one sale could reach a source-of-funds check made for another. Until this is settled, a holder SHOULD share such a check only in the sale it was made for.
+
+**Costs, stated first.** Personal details enter the credential set, where earlier drafts kept them out, so they have to be protected at every step. A reader needs two credentials to know that a name is confirmed. A person who changes their details needs a new check.
+
 ---
 
 ## 4. Credential Subject
@@ -982,6 +1023,7 @@ The `credentialSubject.id` field identifies the entity the credential makes asse
 | PropertyTitleLinkCredential | `urn:pdtf:propertyTitleLink:{id}` | `urn:pdtf:propertyTitleLink:e5f6a7b8-c9d0-4e1f-8a2b-3c4d5e6f7a8b` |
 | TransactionCredential | `did:web:{host}:transactions:{id}` | `did:web:platform.example.com:transactions:tx-789` |
 | IdentityBindingCredential | the Person's DID | `did:web:platform.example.com:people:4f7a2c91` |
+| PersonCredential | the Person's DID | `did:web:platform.example.com:people:4f7a2c91` |
 
 ### 4.2 Sparse Object Model
 
@@ -1369,7 +1411,7 @@ The current v1 evidence model inherits from OpenID Connect's `verification.evide
 | `DocumentExtraction` | Data extracted from a document (PDF, scan, etc.) | `source`, `extractedAt`, `method`, `documentHash` | Title deeds PDF, search result documents, lease documents |
 | `UserAttestation` | Data declared by a user (seller, buyer) | `source`, `attestedAt`, `method` | BASPI form, TA6/TA7/TA10, fixtures & fittings form |
 | `ProfessionalVerification` | Data verified by a professional (conveyancer, surveyor) | `source`, `verifiedAt`, `method`, `professionalRole` | Conveyancer title review, surveyor inspection |
-| `IdentityCheck` | A person's identity verified from an identity credential or document by a digital verification service | `source`, `verifiedAt`, `method`, `trustFramework`, `assuranceLevel` | Evidence on an `IdentityBindingCredential` (§3.9) |
+| `IdentityCheck` | A person's identity verified from an identity credential or document by a digital verification service | `source`, `verifiedAt`, `method`, `trustFramework`, `assuranceLevel` | Evidence on an `IdentityBindingCredential` (§3.9), or on a PersonCredential that carries a check (§3.10) |
 
 ### 6.3 Common Fields
 
@@ -1872,7 +1914,7 @@ A verifier treats a credential as issued for its own reliance only if `relyingPa
 **Examples.**
 
 - *Identity.* An account provider's `IdentityBindingCredential` (§3.9) is shared for information with the parties to the transaction, so each can see that the seller's identity has been checked. A lender that must rely on the check for its own obligations requests a reliance credential from the provider, addressed to the lender's DID, under the provider's published terms.
-- *Source of funds.* A buyer's source-of-funds check can be shared in the same way, with the buyer's conveyancer and the lender each requesting their own reliance credential from the check provider. PDTF does not yet define a source-of-funds credential type; one will follow once its fields are agreed.
+- *Source of funds.* A buyer's source-of-funds check can be shared in the same way, with the buyer's conveyancer and the lender each requesting their own reliance credential from the check provider. The check is a PersonCredential (§3.10).
 
 **Example: a reliance credential.** The lender `did:web:bigbank.co.uk` has asked the account provider for reliance on the seller's identity check (§3.9). The claims and evidence are those of the shared credential; the identifier, dates, status entry and `termsOfUse` are its own:
 
@@ -2246,7 +2288,7 @@ The PDTF context is generated from the v4 entity schemas, as the entity schemas 
 
 ### 10.2 What the PDTF Context Defines
 
-**Credential types:** `PropertyCredential`, `TitleCredential`, `SellerCapacityCredential`, `OfferCredential`, `GiftCredential`, `RepresentationCredential`, `TransactionRoleCredential`, `TransactionCredential`, `PropertyTitleLinkCredential`, `IdentityBindingCredential`.
+**Credential types:** `PropertyCredential`, `TitleCredential`, `SellerCapacityCredential`, `OfferCredential`, `GiftCredential`, `RepresentationCredential`, `TransactionRoleCredential`, `TransactionCredential`, `PropertyTitleLinkCredential`, `IdentityBindingCredential`, `PersonCredential`.
 
 **Evidence types:** `ElectronicRecord`, `DocumentExtraction`, `UserAttestation`, `ProfessionalVerification`, `IdentityCheck`.
 
@@ -2384,6 +2426,7 @@ The mapping set, term releases, answer-name definitions and instrument contexts 
     "TransactionRoleCredential": "pdtf:TransactionRoleCredential",
     "TransactionCredential": "pdtf:TransactionCredential",
     "IdentityBindingCredential": "pdtf:IdentityBindingCredential",
+    "PersonCredential": "pdtf:PersonCredential",
     
     "ElectronicRecord": "pdtf:ElectronicRecord",
     "DocumentExtraction": "pdtf:DocumentExtraction",
@@ -2768,7 +2811,7 @@ This is more natural, more efficient (one signature instead of four), and preser
 
 11. **Adapter credential caching.** Should adapters cache issued credentials (return the same VC for repeated requests for the same data) or always issue fresh ones? Caching is efficient but means the adapter stores credentials. Fresh issuance is stateless but means multiple VCs for the same data.
 
-12. **Person/Organisation VCs.** This spec deliberately doesn't define PersonCredential or OrganisationCredential. Person and Organisation data is identity data, not property data. Should there be separate identity credentials, or are the entity records in the graph sufficient?
+12. **Person/Organisation VCs.** *Answered for people by §3.10 (proposed):* a PersonCredential carries a person's own statement of their details, or the results of a check of them. Earlier drafts left personal details out, as identity data. They are attributes of the Person entity, and until a check confirms them the person is their source. Still open for organisations: should an Organisation have a credential of its own, or is its DID and its entry in the graph enough?
 
 ### 13.4 Credential Format & Securing Mechanism
 

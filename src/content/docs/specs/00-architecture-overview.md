@@ -4,9 +4,11 @@ description: "PDTF 2.0 specification document."
 ---
 
 
-**Version:** 0.16 (Draft)
-**Date:** 30 December 2026
+**Version:** 0.17 (Draft)
+**Date:** 31 December 2026
 **Author:** Ed Molyneux
+
+**Changes in v0.17:** §3 lists the PersonCredential ([02 §3.10](/specs/02-vc-data-model/), proposed).
 
 **Changes in v0.16:** Issuers are authorised for named instruments and not for entity types and paths ([04 §6](/specs/04-openid-federation/), D36). §6.2, §6.6, §9 and the verification flow follow. §3.2 and §3.6: joint buyers share one Offer ([01 §4.7](/specs/01-entity-graph/)).
 
@@ -64,7 +66,7 @@ This section states what this specification covers. It is the scope of the speci
 
 **Data.** Whatever the PDTF schema carries: the fields of the v3 schema, about 4,000 paths covering the property information forms, searches, title, and identity and verification results, decomposed into entities ([01 §2.3](/specs/01-entity-graph/)). Credentials built to other grounded schemas are admissible as well ([02 §15.1](/specs/02-vc-data-model/); provisional, consultation Q-GROUNDING), so the set of fields is not closed. There is no separate list of data categories in or out of scope.
 
-**Credential types.** Ten named types, flat: one for each data entity (Property, Title, Transaction), one for each relationship (SellerCapacity, Offer, Gift, Representation, TransactionRole, PropertyTitleLink), and the IdentityBindingCredential ([02 §3](/specs/02-vc-data-model/)). Types do not nest or inherit, and there are no types per category of data: an EPC is a PropertyCredential ([02 §3.2](/specs/02-vc-data-model/), D4). Status list credentials are infrastructure, not a PDTF type. Person and Organisation have no credential type of their own; they are identified by DIDs.
+**Credential types.** Eleven named types, flat: one for each data entity (Property, Title, Transaction), one for each relationship (SellerCapacity, Offer, Gift, Representation, TransactionRole, PropertyTitleLink), and two about a person: the PersonCredential, which is proposed, and the IdentityBindingCredential ([02 §3](/specs/02-vc-data-model/)). Types do not nest or inherit, and there are no types per category of data: an EPC is a PropertyCredential ([02 §3.2](/specs/02-vc-data-model/), D4). Status list credentials are infrastructure, not a PDTF type. An Organisation has no credential type of its own; it is identified by its DID.
 
 **No catch-all type.** Every field of the v3 schema has a home in an entity, and the schema generator fails the build if one does not ([01 §2.3](/specs/01-entity-graph/)). A grounded fact with no PDTF equivalent is kept in a `_grounded` sidecar on its entity ([07 §3.5](/specs/07-state-assembly/)), not in a generic credential.
 

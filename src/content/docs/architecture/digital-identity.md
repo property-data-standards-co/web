@@ -50,12 +50,12 @@ When a consumer holds a verified identity in their GOV.UK Wallet, that identity 
 └─────────────┘               └────────┬─────────┘
                                        │
                               Records DID or hash
-                              in Person credential
+                              in a binding
                                        │
                                        ▼
                               ┌──────────────────┐
-                              │  PDTF Person     │
-                              │  Credential      │
+                              │  PDTF Identity   │
+                              │  Binding         │
                               │                  │
                               │  identityBinding:│
                               │    did:web:…     │
@@ -63,7 +63,7 @@ When a consumer holds a verified identity in their GOV.UK Wallet, that identity 
 ```
 
 1. **Presentation:** The consumer presents their GOV.UK Wallet identity credential via OID4VP to their conveyancer's platform.
-2. **Binding:** The platform records the wallet's DID (or a verifiable hash of the identity VC) in the Person credential's `identityBinding` claim.
+2. **Binding:** The platform records the wallet's DID (or a verifiable hash of the identity VC) in an `IdentityBindingCredential` about the person ([02 §3.9](/specs/02-vc-data-model/#39-identitybindingcredential)).
 3. **Linking:** From that point, all PDTF credentials associated with this person — `SellerCapacity`, `Offer`, `Representation` — are **cryptographically linked to a government-verified identity**.
 4. **Reuse:** The identity proof is reusable across the entire transaction. When the lender needs to verify the buyer's identity, they request it via OID4VP. The wallet presents the same credential. No separate ID check required.
 
@@ -133,7 +133,7 @@ GOV.UK Wallet is not yet widely deployed. PDTF2 is designed to work **today** wh
 | **Consumer identity** | Provider-hosted `did:web`, with the key held by the platform; identity verified by the platform via traditional KYC | Consumer holds their own DID in GOV.UK Wallet; identity VC presented via OID4VP |
 | **Professional identity** | Provider-hosted `did:web`; regulatory status checked via API lookups | Regulator-issued practising certificate VC; firm-issued EmployeeCredential |
 | **Authentication** | OAuth 2.0 / API keys with platform-managed DIDs | Wallet-based challenge-response with self-sovereign DIDs |
-| **Identity binding** | Platform attests identity internally | `identityBinding` references wallet DID with government-grade assurance |
+| **Identity binding** | Platform attests identity internally | `IdentityBindingCredential` refers to the identity credential, with government-grade assurance |
 
 The architecture supports **both phases simultaneously**. A transaction can have some participants using Phase 1 (platform-managed) identity and others using Phase 2 (wallet-based) identity. The credential format is identical — only the DID method and assurance level differ.
 

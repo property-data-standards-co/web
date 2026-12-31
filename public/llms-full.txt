@@ -49,9 +49,11 @@
 
 # 00 Architecture Overview
 
-**Version:** 0.16 (Draft)
-**Date:** 30 December 2026
+**Version:** 0.17 (Draft)
+**Date:** 31 December 2026
 **Author:** Ed Molyneux
+
+**Changes in v0.17:** §3 lists the PersonCredential ([02 §3.10](./02-vc-data-model.md), proposed).
 
 **Changes in v0.16:** Issuers are authorised for named instruments and not for entity types and paths ([04 §6](./04-openid-federation.md), D36). §6.2, §6.6, §9 and the verification flow follow. §3.2 and §3.6: joint buyers share one Offer ([01 §4.7](./01-entity-graph.md)).
 
@@ -109,7 +111,7 @@ This section states what this specification covers. It is the scope of the speci
 
 **Data.** Whatever the PDTF schema carries: the fields of the v3 schema, about 4,000 paths covering the property information forms, searches, title, and identity and verification results, decomposed into entities ([01 §2.3](./01-entity-graph.md)). Credentials built to other grounded schemas are admissible as well ([02 §15.1](./02-vc-data-model.md); provisional, consultation Q-GROUNDING), so the set of fields is not closed. There is no separate list of data categories in or out of scope.
 
-**Credential types.** Ten named types, flat: one for each data entity (Property, Title, Transaction), one for each relationship (SellerCapacity, Offer, Gift, Representation, TransactionRole, PropertyTitleLink), and the IdentityBindingCredential ([02 §3](./02-vc-data-model.md)). Types do not nest or inherit, and there are no types per category of data: an EPC is a PropertyCredential ([02 §3.2](./02-vc-data-model.md), D4). Status list credentials are infrastructure, not a PDTF type. Person and Organisation have no credential type of their own; they are identified by DIDs.
+**Credential types.** Eleven named types, flat: one for each data entity (Property, Title, Transaction), one for each relationship (SellerCapacity, Offer, Gift, Representation, TransactionRole, PropertyTitleLink), and two about a person: the PersonCredential, which is proposed, and the IdentityBindingCredential ([02 §3](./02-vc-data-model.md)). Types do not nest or inherit, and there are no types per category of data: an EPC is a PropertyCredential ([02 §3.2](./02-vc-data-model.md), D4). Status list credentials are infrastructure, not a PDTF type. An Organisation has no credential type of its own; it is identified by its DID.
 
 **No catch-all type.** Every field of the v3 schema has a home in an entity, and the schema generator fails the build if one does not ([01 §2.3](./01-entity-graph.md)). A grounded fact with no PDTF equivalent is kept in a `_grounded` sidecar on its entity ([07 §3.5](./07-state-assembly.md)), not in a generic credential.
 
@@ -1288,11 +1290,13 @@ Reordered to reflect the OpenID ecosystem alignment:
 
 # 01 Entity Graph & Schema
 
-**Version:** 0.9 (Draft)
-**Date:** 30 December 2026
+**Version:** 0.10 (Draft)
+**Date:** 31 December 2026
 **Author:** Ed Molyneux
 **Status:** Draft for review
 **Parent:** [00 — Architecture Overview](./00-architecture-overview.md)
+
+**Changes in v0.10:** §4.4 says how a Person's fields are asserted and confirmed ([02 §3.10](./02-vc-data-model.md)).
 
 **Changes in v0.9:** §3.1.1 records both candidate anchors for the Transaction ([16 §5.3](./16-framework-ontology.md)). §4.7: joint buyers share one Offer, which names all of them (`buyers[]`). §4.3: the Transaction records the registration of the transfer.
 
@@ -1741,6 +1745,8 @@ Extracted from `participants[]`: the fields that describe the party, not their r
 | `participants[].verification` | `verification` | Identity, AML, source of funds |
 | `participants[].participantStatus` | `participantStatus` | |
 | `participants[].externalIds` | `externalIds` | |
+
+**Who asserts them:** the person, about themselves, until a check confirms them. A self-asserted PersonCredential carries the details, and a check credential carries the results that `verification` holds in v3 ([02 §3.10](./02-vc-data-model.md), proposed).
 
 **Not included:** `role`, `sellersCapacity`, `dateBecameOwnerOrAuthority`, `offerId`, `giftDetails`, `actingFor` — these describe the party's relationship to *this transaction* and move to the relationship credentials (§4.6–4.10). `organisation`, `organisationReference` and `participantId` move to the Transaction roster (§4.3).
 
@@ -2208,11 +2214,13 @@ Any role with a non-empty `actingFor` yields Representation(s); any role with no
 
 # 02 Verifiable Credentials Data Model
 
-**Version:** 0.19 (Draft)
-**Date:** 30 December 2026
+**Version:** 0.20 (Draft)
+**Date:** 31 December 2026
 **Author:** Ed Molyneux
 **Status:** Draft
 **Parent:** [00 — Architecture Overview](./00-architecture-overview.md)
+
+**Changes in v0.20:** New §3.10 (proposed): a PersonCredential carries a person's own statement of their details, or the results of a check that confirms them. It says how a person joins a sale and how a transaction's credentials are found by following relationships. §13.3 question 12 is answered for people, and §7.8 no longer says that a source-of-funds type is to come.
 
 **Changes in v0.19:** §4.4: where an instrument is published for a source, the source MUST use it, because its Trust Mark names it ([04 §6](./04-openid-federation.md)), and each instrument publishes who issues it. §10.6 has the current figures. §3.7a: joint buyers share one offer; each issues a credential about it, and holds the Buyer role only once they have. §6.4.2 (new) proposes how an issuer that reads a completed document keeps words that do not fit an answer.
 
@@ -2394,6 +2402,7 @@ Each entity type in the PDTF entity graph (see [01 — Entity Graph](./01-entity
 | `PropertyTitleLinkCredential` | PropertyTitleLink | `urn:pdtf:propertyTitleLink:{id}` | HMLR (registered title) / seller's conveyancer (unregistered land) | Standing UPRN↔title link with its basis (register dataset and as-of date, or epitome of title). References no Transaction; implies no role (01 D34, §4.2.1) |
 | `TransactionCredential` | Transaction | `did:web:...` | Platform | Transaction metadata, status, milestones, financial context |
 | `IdentityBindingCredential` | Person | The Person's DID (§3.2.1) | Account provider | Binds the Person's DID to an identity credential in another format, by reference, on the basis of an identity check the issuer procured (§3.9, §15.3) |
+| `PersonCredential` | Person | The Person's DID (§3.2.1) | The person, for their own details / the provider of a check | A person's own details, unproven, or the results of a check of them (§3.10, proposed) |
 
 ### 3.2 PropertyCredential
 
@@ -3166,6 +3175,44 @@ The binding mechanisms are stated in §15.3. This section defines the credential
 
 In state assembly the credential contributes an entry to the Person's identity bindings. It asserts no other Person facts. The `IdentityBinding` schema named in `credentialSchema` is not yet in the published entity schemas.
 
+### 3.10 PersonCredential
+
+:::caution[Proposed]
+This section is a proposal in this draft. It answers §13.3 question 12.
+:::
+
+**Purpose:** Carries attributes of a person, or the results of checks made of them. It comes in two kinds, told apart by who issues it:
+
+| Kind | Issuer | What it carries | Standing |
+|---|---|---|---|
+| **Self-asserted** | The person, under their own DID (§3.2.1) | Their own details: name, date of birth, contact details, home address | Unproven, until a check confirms it |
+| **Check** | The provider of the check, or a proxy for it | How each part of the check came out, and which of the person's details it confirmed | As good as the provider, and the standard named in its evidence |
+
+A person's name and address are attributes of the Person entity ([01 §4.4](./01-entity-graph.md)), and the person is the first source for them, as a seller is for the answers on a property information form. A check does not replace that statement. It is a second credential about the same subject.
+
+**Subject ID:** The Person's DID, normally the `did:web` the account provider hosts for them (§3.2.1). In a self-asserted credential the issuer and the subject are the same DID, and that is how a verifier recognises one.
+
+**Rules.**
+
+1. A verifier MUST NOT present a self-asserted detail as verified unless a check credential it accepts confirms that detail.
+2. A check credential names the details it confirmed by kind, such as name or date of birth, and SHOULD NOT repeat their values. The details are then held once, and shared only with those who need them.
+3. A confirmation covers what the person had stated when the check was made. A detail stated later is unproven until it is checked. The check's evidence SHOULD identify the statement it was made against, by the credential's `id`.
+4. No personal detail goes in an identifier or a DID document (§3.2.1).
+
+**How a person joins a sale.** A PersonCredential names no Transaction, because a person exists apart from any one sale. The person joins it through a relationship: a SellerCapacityCredential for a seller (§3.4), an OfferCredential for a buyer (§3.7a), a GiftCredential for a donor (§3.6), a RepresentationCredential or TransactionRoleCredential for anyone else. When a relying party asks for a transaction's credentials, the set is found by following those relationships from the Transaction to its people, its property and its titles.
+
+**What the relying party may read bounds what it reaches.** Each credential on the way is subject to its own access policy (§7.5). A relationship the requester may not read is not followed, and reaching a person does not open the credentials about them. The conveyancer for the buyer can follow the seller's capacity to the seller, and still not see the seller's date of birth or their checks.
+
+**Classification.** Both kinds are personal data (`pii: true`) and SHOULD be `roleRestricted`. The results of a check SHOULD go only to the estate agent and to the conveyancer on the person's own side. The result of screening SHOULD NOT be shown to the person without advice, because telling them of a suspicion can be an offence.
+
+**Difference from the IdentityBindingCredential (§3.9).** That credential says that a DID and an identity credential in another format belong to one person, and its issuer is the account provider. A check credential says how a check came out, and its issuer is whoever made the check. One check can give rise to both.
+
+**Source of funds.** A source-of-funds check is a check credential about the person whose funds were checked. It carries what was found and no overall verdict, which belongs to the regulated firm that reads it. What the person says about their own funds is a self-asserted credential, answered to an instrument of its own.
+
+**Not settled.** An amount of money to be shown belongs to one purchase, and a person can be in two sales at once. Following relationships from one sale could reach a source-of-funds check made for another. Until this is settled, a holder SHOULD share such a check only in the sale it was made for.
+
+**Costs, stated first.** Personal details enter the credential set, where earlier drafts kept them out, so they have to be protected at every step. A reader needs two credentials to know that a name is confirmed. A person who changes their details needs a new check.
+
 ---
 
 ## 4. Credential Subject
@@ -3186,6 +3233,7 @@ The `credentialSubject.id` field identifies the entity the credential makes asse
 | PropertyTitleLinkCredential | `urn:pdtf:propertyTitleLink:{id}` | `urn:pdtf:propertyTitleLink:e5f6a7b8-c9d0-4e1f-8a2b-3c4d5e6f7a8b` |
 | TransactionCredential | `did:web:{host}:transactions:{id}` | `did:web:platform.example.com:transactions:tx-789` |
 | IdentityBindingCredential | the Person's DID | `did:web:platform.example.com:people:4f7a2c91` |
+| PersonCredential | the Person's DID | `did:web:platform.example.com:people:4f7a2c91` |
 
 ### 4.2 Sparse Object Model
 
@@ -3573,7 +3621,7 @@ The current v1 evidence model inherits from OpenID Connect's `verification.evide
 | `DocumentExtraction` | Data extracted from a document (PDF, scan, etc.) | `source`, `extractedAt`, `method`, `documentHash` | Title deeds PDF, search result documents, lease documents |
 | `UserAttestation` | Data declared by a user (seller, buyer) | `source`, `attestedAt`, `method` | BASPI form, TA6/TA7/TA10, fixtures & fittings form |
 | `ProfessionalVerification` | Data verified by a professional (conveyancer, surveyor) | `source`, `verifiedAt`, `method`, `professionalRole` | Conveyancer title review, surveyor inspection |
-| `IdentityCheck` | A person's identity verified from an identity credential or document by a digital verification service | `source`, `verifiedAt`, `method`, `trustFramework`, `assuranceLevel` | Evidence on an `IdentityBindingCredential` (§3.9) |
+| `IdentityCheck` | A person's identity verified from an identity credential or document by a digital verification service | `source`, `verifiedAt`, `method`, `trustFramework`, `assuranceLevel` | Evidence on an `IdentityBindingCredential` (§3.9), or on a PersonCredential that carries a check (§3.10) |
 
 ### 6.3 Common Fields
 
@@ -4076,7 +4124,7 @@ A verifier treats a credential as issued for its own reliance only if `relyingPa
 **Examples.**
 
 - *Identity.* An account provider's `IdentityBindingCredential` (§3.9) is shared for information with the parties to the transaction, so each can see that the seller's identity has been checked. A lender that must rely on the check for its own obligations requests a reliance credential from the provider, addressed to the lender's DID, under the provider's published terms.
-- *Source of funds.* A buyer's source-of-funds check can be shared in the same way, with the buyer's conveyancer and the lender each requesting their own reliance credential from the check provider. PDTF does not yet define a source-of-funds credential type; one will follow once its fields are agreed.
+- *Source of funds.* A buyer's source-of-funds check can be shared in the same way, with the buyer's conveyancer and the lender each requesting their own reliance credential from the check provider. The check is a PersonCredential (§3.10).
 
 **Example: a reliance credential.** The lender `did:web:bigbank.co.uk` has asked the account provider for reliance on the seller's identity check (§3.9). The claims and evidence are those of the shared credential; the identifier, dates, status entry and `termsOfUse` are its own:
 
@@ -4450,7 +4498,7 @@ The PDTF context is generated from the v4 entity schemas, as the entity schemas 
 
 ### 10.2 What the PDTF Context Defines
 
-**Credential types:** `PropertyCredential`, `TitleCredential`, `SellerCapacityCredential`, `OfferCredential`, `GiftCredential`, `RepresentationCredential`, `TransactionRoleCredential`, `TransactionCredential`, `PropertyTitleLinkCredential`, `IdentityBindingCredential`.
+**Credential types:** `PropertyCredential`, `TitleCredential`, `SellerCapacityCredential`, `OfferCredential`, `GiftCredential`, `RepresentationCredential`, `TransactionRoleCredential`, `TransactionCredential`, `PropertyTitleLinkCredential`, `IdentityBindingCredential`, `PersonCredential`.
 
 **Evidence types:** `ElectronicRecord`, `DocumentExtraction`, `UserAttestation`, `ProfessionalVerification`, `IdentityCheck`.
 
@@ -4588,6 +4636,7 @@ The mapping set, term releases, answer-name definitions and instrument contexts 
     "TransactionRoleCredential": "pdtf:TransactionRoleCredential",
     "TransactionCredential": "pdtf:TransactionCredential",
     "IdentityBindingCredential": "pdtf:IdentityBindingCredential",
+    "PersonCredential": "pdtf:PersonCredential",
     
     "ElectronicRecord": "pdtf:ElectronicRecord",
     "DocumentExtraction": "pdtf:DocumentExtraction",
@@ -4972,7 +5021,7 @@ This is more natural, more efficient (one signature instead of four), and preser
 
 11. **Adapter credential caching.** Should adapters cache issued credentials (return the same VC for repeated requests for the same data) or always issue fresh ones? Caching is efficient but means the adapter stores credentials. Fresh issuance is stateless but means multiple VCs for the same data.
 
-12. **Person/Organisation VCs.** This spec deliberately doesn't define PersonCredential or OrganisationCredential. Person and Organisation data is identity data, not property data. Should there be separate identity credentials, or are the entity records in the graph sufficient?
+12. **Person/Organisation VCs.** *Answered for people by §3.10 (proposed):* a PersonCredential carries a person's own statement of their details, or the results of a check of them. Earlier drafts left personal details out, as identity data. They are attributes of the Person entity, and until a check confirms them the person is their source. Still open for organisations: should an Organisation have a credential of its own, or is its DID and its entry in the graph enough?
 
 ### 13.4 Credential Format & Securing Mechanism
 
@@ -5286,11 +5335,13 @@ TransactionCredential
 
 # 03 DID Methods & Identifiers
 
-**Version:** 0.12 (Draft)
-**Date:** 30 December 2026
+**Version:** 0.13 (Draft)
+**Date:** 31 December 2026
 **Author:** Ed Molyneux
 **Status:** Draft
 **Parent:** [00 — Architecture Overview](./00-architecture-overview.md)
+
+**Changes in v0.13:** §4 names the PersonCredential among the ways a verifier learns who a person is ([02 §3.10](./02-vc-data-model.md)).
 
 **Changes in v0.12:** A Trusted Adapter's Trust Mark names the instruments it may issue ([04 §6](./04-openid-federation.md)).
 
@@ -5655,7 +5706,7 @@ For a seller whose account provider is `platform.example.com`, the DID `did:web:
 
 - `controller` names the account provider. Custody is stated in the document, not inferred, so a verifier knows that the provider's key management signs for this person.
 - The final path segment is opaque. It MUST NOT be derived from the person's name, email address or any other attribute.
-- No service endpoints and no personal data. Who the person is, where a verifier is entitled to know, comes from an IdentityBindingCredential ([02 §3.9](./02-vc-data-model.md)) or from the transaction's participant records.
+- No service endpoints and no personal data. Who the person is, where a verifier is entitled to know, comes from a PersonCredential ([02 §3.10](./02-vc-data-model.md)), an IdentityBindingCredential ([02 §3.9](./02-vc-data-model.md)) or the transaction's participant records.
 - The provider rotates the key by updating the document (§8.2.2), so a hosted person DID does not change when its key does.
 
 #### 4.1.2 Self-custody (did:key)
@@ -9165,11 +9216,13 @@ Costs depend on the service chosen and are deployment-specific; they are left to
 
 # 07 State Assembly
 
-**Version:** 0.12 (Draft)
-**Date:** 30 December 2026
+**Version:** 0.13 (Draft)
+**Date:** 31 December 2026
 **Author:** Ed Molyneux
 **Status:** Draft
 **Parent:** [00 — Architecture Overview](./00-architecture-overview.md)
+
+**Changes in v0.13:** In Appendix B the person issues the credential that carries their own details ([02 §3.10](./02-vc-data-model.md)).
 
 **Changes in v0.12:** §3.3 check 4 and §7.4 follow [04 §6](./04-openid-federation.md): an instrument response is accepted or excluded whole by whether its issuer is authorised for that instrument, and path-by-path checking is left for sources with no instrument yet. A fact from a compiled response is never above `assertion`. Joint buyers share one offer, stated by a credential from each.
 
@@ -11275,11 +11328,11 @@ A complete worked example showing composition of a realistic transaction from VC
 }
 ```
 
-**VC 5 — Person identity (the platform):**
+**VC 5 — Person's own details (the seller):**
 ```json
 {
   "type": ["VerifiableCredential", "PersonCredential"],
-  "issuer": "did:web:platform.example.com",
+  "issuer": "did:key:z6Mkh...seller",
   "validFrom": "2026-03-15T09:00:00Z",
   "credentialSubject": {
     "id": "did:key:z6Mkh...seller",
@@ -13889,11 +13942,13 @@ The interop protocol requires:
 
 # 16 Framework Ontology
 
-**Version:** 0.9 (Draft)
-**Date:** 30 December 2026
+**Version:** 0.10 (Draft)
+**Date:** 31 December 2026
 **Author:** Ed Molyneux
 **Status:** Draft proposal. The artefacts of §11 are in review; nothing is published
 **Parent:** [00 — Architecture Overview](./00-architecture-overview.md)
+
+**Changes in v0.10:** §9 lists the issuer rule for the PersonCredential.
 
 **Changes in v0.9:** The model is now written out: §3 and §11 describe the artefacts in review. §9 states authority by instrument, following [04 §6](./04-openid-federation.md). §7 gains C17 and C18, §6 names the terms, §5.2 calls the second kind Participant, and §5.3 and Q3 record both candidate anchors for the sale. Writing the rules as shapes changed three of them: C7, C9 and C15. Joint buyers share one Offer, and each signs for it (§5.4). The Transaction records registration, so a fulfilled sale can be told from one awaiting it (§5.3). F1 to F3 are done and Q4 is answered.
 
@@ -14336,6 +14391,7 @@ A source with no instrument yet is authorised by path ([04 §6.6](./04-openid-fe
 | Offer | [02 §3.7a](./02-vc-data-model.md) |
 | Transaction | [02 §3.8](./02-vc-data-model.md) |
 | IdentityBinding | [02 §3.9](./02-vc-data-model.md) |
+| Person | [02 §3.10](./02-vc-data-model.md) (proposed): the person for their own details, otherwise the provider of the check |
 | PropertyTitleLink | [01 §3.2](./01-entity-graph.md): one issuer per fact, decided by registration status |
 
 **Proposed:** each of these rules is published as a statement of the same form as a Trust Mark authorisation, so that a verifier answers "may this issuer assert this?" in one way for every credential type. A rule has four parts: the credential type; the kind of issuer (an account provider, the Transaction's orchestrator, the registry, the party itself; [00 §6.6](./00-architecture-overview.md)); on whose behalf it issues, if not its own; and the condition, such as a title's registration status.
@@ -14416,10 +14472,12 @@ Changes this draft calls for elsewhere. F1 to F3 are made in the schemas change 
 
 # 17 Decision Trace
 
-**Version:** 0.5 (Draft)
-**Date:** 16 December 2026
+**Version:** 0.6 (Draft)
+**Date:** 31 December 2026
 **Author:** Ed Molyneux
 **Status:** Draft. The ten root decisions are traced, and twelve of the decisions within the strands
+
+**Changes in v0.6:** §5.5 counts the proposed PersonCredential.
 
 **Changes in v0.5:** The PDR-S3-9 entry records that an instrument response ([02 §4.4](./02-vc-data-model.md)) keeps the entity type, and gives a provisional position on facts that span entities (S3-9e). PDR-S7-5 moves from (d) to (b), and PDR-S7-4 follows, because the `replaces` link is withdrawn ([14 §16.1](./14-credential-revocation.md)).
 
@@ -14748,7 +14806,7 @@ When a design changes, the entry for each decision it bears on changes in the sa
 
 ### 5.5 PDR-S3-9: Credential typology
 
-**Reading: Options not lettered.** Yes: a fixed, flat set of ten named types, one for each entity and relationship, binding for the specification's own credentials. No type per category of data and no catch-all type. The sub-decisions: the axis is the entity (S3-9a); ten types, flat (S3-9b); binding (S3-9c); migration by parallel running (S3-9h). Facts spanning types (S3-9e): provisionally, a response to a form takes the type of its main entity, and the others are identified from the transaction when state is composed. Versioning (S3-9d) and composition invariance (S3-9f) have no position.
+**Reading: Options not lettered.** Yes: a fixed, flat set of eleven named types, one for each entity and relationship, and two about a person, of which one is proposed (02 §3.10), binding for the specification's own credentials. No type per category of data and no catch-all type. The sub-decisions: the axis is the entity (S3-9a); eleven types, flat (S3-9b); binding (S3-9c); migration by parallel running (S3-9h). Facts spanning types (S3-9e): provisionally, a response to a form takes the type of its main entity, and the others are identified from the transaction when state is composed. Versioning (S3-9d) and composition invariance (S3-9f) have no position.
 
 **Reasons.** Types follow subjects, so a credential has one subject and its kind is fixed by the type (R-SEMANTICS). Where the data is a form or a source record, the schema names the instrument, so the type set does not grow with the sources. Authority within a type is expressed by naming instruments, a finer unit than the type, as the decision map anticipates is needed for a type that spans authorities (R-INDEPENDENCE, R-LIABILITY). Without a catch-all type, every fact has a defined home, and grounded facts with no equivalent go to a marked sidecar rather than an untyped credential (R-EXTENSION).
 
