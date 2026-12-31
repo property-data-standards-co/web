@@ -17,7 +17,7 @@ PDTF2 models transaction data as an entity graph. The development artifact is a 
 | `Person` | `did:web:{provider}:people:{id}` or `did:key:{...}` | Identity entity | Natural person, role-free, referenced by relationship entities |
 | `Organisation` | `did:web:{provider}:orgs:{id}` (provider-managed) or `did:web:{domain}` (self-hosted) | Identity entity | Law firm, estate agent, lender, surveyor, etc. Outside the v3 round trip |
 | `SellerCapacity` | `urn:pdtf:capacity:{uuid}` | Relationship credential | The capacity in which a party sells; implies Seller |
-| `Offer` | `urn:pdtf:offer:{uuid}` | Relationship credential | Buyer linkage to transaction, amount, status, conditions; implies Buyer |
+| `Offer` | `urn:pdtf:offer:{uuid}` | Relationship credential | Links a buyer or joint buyers to the transaction: amount, status, conditions; implies Buyer for each |
 | `Gift` | `urn:pdtf:gift:{uuid}` | Relationship credential | Gift of funds towards an offer; implies Giftor |
 | `Representation` | `urn:pdtf:representation:{uuid}` | Relationship credential | One party instructed by another, with the kind of representation |
 | `TransactionRole` | `urn:pdtf:role:{uuid}` | Relationship credential | A role with no more specific relationship |
@@ -211,12 +211,12 @@ The roster carries only what stays true of a party regardless of any relationshi
 
 **Identifier:** `urn:pdtf:offer:{uuid}`
 
-Implies the Buyer role. Always identifies exactly one buyer.
+Implies the Buyer role for each buyer. `buyers` lists every person or organisation making the offer, at least one. Joint buyers share one Offer, and each issues their own credential for it ([01 §4.7](/specs/01-entity-graph/#47-offer-entity)).
 
 ```json
 {
   "id": "urn:pdtf:offer:c3d4e5f6-a7b8-4c9d-8e1f-2a3b4c5d6e7f",
-  "buyer": "did:key:z6Mkh...",
+  "buyers": ["did:key:z6Mkh...", "did:key:z6Mkr..."],
   "transaction": "did:web:platform.example.com:transactions:tx-789",
   "offerId": "o1",
   "amount": 450000,
@@ -224,8 +224,8 @@ Implies the Buyer role. Always identifies exactly one buyer.
   "status": "Accepted",
   "conditions": ["Subject to survey"],
   "buyerCircumstances": {
-    "isFirstTimeBuyer": true,
-    "mortgageRequired": true
+    "firstTimeBuyer": true,
+    "requiresMortgage": "Yes"
   }
 }
 ```
@@ -234,7 +234,7 @@ Implies the Buyer role. Always identifies exactly one buyer.
 
 **Identifier:** `urn:pdtf:gift:{uuid}`
 
-Implies the Giftor role. Carries the giftor's link to the offer, so that `Offer` always means buyer.
+Implies the Giftor role. Carries the giftor's link to the offer, so that everyone an `Offer` names is a buyer.
 
 ```json
 {

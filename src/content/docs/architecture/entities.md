@@ -25,7 +25,7 @@ Five entities carry data. Five are **relationship credentials**: thin, signed as
 | **Person** | `did:web:platform.example.com:people:4f7a2c91` | A natural person: name, contact details, verification status. Role-free. |
 | **Organisation** | `did:web:smithandco.law` | A legal entity: law firm, estate agency, lender |
 | **SellerCapacity** | `urn:pdtf:capacity:{id}` | The capacity in which a person or organisation sells (legal owner, executor, attorney…). Implies the Seller role. |
-| **Offer** | `urn:pdtf:offer:{id}` | An offer to buy: amount, status, conditions, buyer circumstances. Implies the Buyer role. |
+| **Offer** | `urn:pdtf:offer:{id}` | An offer to buy, made by one buyer or by joint buyers together: amount, status, conditions, buyer circumstances. Implies the Buyer role for each buyer. |
 | **Gift** | `urn:pdtf:gift:{id}` | A gift of funds towards a purchase. Implies the Giftor role. |
 | **Representation** | `urn:pdtf:representation:{id}` | One party instructed by another: a conveyancer acting for a seller, an agent acting for a buyer. Carries the kind of representation as its role. |
 | **TransactionRole** | `urn:pdtf:role:{id}` | A party's role where no more specific relationship applies: lender, landlord, tenant, surveyor, platform support. |
@@ -39,7 +39,7 @@ In v1 every party sits in a flat `participants[]` array with a `role` string. PD
 | Credential | Asserts | Role |
 |---|---|---|
 | `SellerCapacity` | this person sells, in this capacity | implied: Seller |
-| `Offer` | this person made this offer | implied: Buyer |
+| `Offer` | these people made this offer, one or more of them jointly | implied: Buyer, for each |
 | `Gift` | this person gifts funds towards a purchase | implied: Giftor |
 | `Representation` | this party is instructed by that party | explicit: which kind of representation |
 | `TransactionRole` | this party takes this role | explicit: which role |
@@ -59,7 +59,7 @@ Dropping a credential from the graph therefore gives back a transaction in which
 A core design principle of the graph is that the two intents in a sale are expressed by different credentials:
 
 1. **Transaction = intent to sell.** The Transaction represents the seller's active intent to sell the referenced Property and Title(s). The seller's `SellerCapacity` embodies that.
-2. **Offer = intent to buy.** An `Offer` represents a buyer's intent to purchase. Buyers participate only through Offers; a transaction can carry several, reflecting the real process of accepting and rejecting them.
+2. **Offer = intent to buy.** An `Offer` represents the intent to purchase of one buyer, or of joint buyers together. Buyers participate only through Offers; a transaction can carry several, reflecting the real process of accepting and rejecting them.
 
 Everyone else is linked to the party they act for. A buyer's conveyancer holds a `Representation` whose represented party is the buyer; the buyer's link to their offer is the `Offer` credential itself. That keeps `Offer ⇒ Buyer` exact: a giftor contributing funds towards an offer is linked to it through `Gift`, not `Offer`.
 
@@ -99,7 +99,7 @@ Transaction (did:web)                          ← intent to sell
 │
 │   relationship credentials, each referencing the Transaction:
 ├── SellerCapacity   seller → Person            (implies Seller)
-├── Offer            buyer → Person, offerId    (implies Buyer)
+├── Offer            buyers[] → Person, offerId (implies Buyer, for each)
 ├── Gift             donor → Person, offerId    (implies Giftor)
 ├── Representation   representative → representedParty, role
 └── TransactionRole  participant, role
@@ -187,13 +187,16 @@ One SellerCapacity is issued for **every** seller, whether or not a capacity has
 
 ### Offer
 
-An Offer links a buyer to a Transaction. It captures offer amount, currency, status (pending, accepted, rejected, withdrawn), inclusions, exclusions, conditions, and buyer circumstances (first-time buyer, chain position, mortgage status).
+An Offer links a buyer, or joint buyers, to a Transaction. It captures offer amount, currency, status (pending, accepted, rejected, withdrawn), inclusions, exclusions, conditions, and buyer circumstances (first-time buyer, chain position, mortgage status).
 
 ```json
 {
   "credentialSubject": {
     "id": "urn:pdtf:offer:off-j1k2l3",
-    "buyer": "did:web:platform.example.com:people:9b3e6d20",
+    "buyers": [
+      "did:web:platform.example.com:people:9b3e6d20",
+      "did:web:platform.example.com:people:5d18c7f4"
+    ],
     "transaction": "did:web:platform.example.com:transactions:tx-789",
     "offerId": "o1",
     "amount": 450000,
@@ -202,6 +205,8 @@ An Offer links a buyer to a Transaction. It captures offer amount, currency, sta
   }
 }
 ```
+
+Joint buyers share one Offer, which names all of them. Each buyer issues their own credential for it, so nobody can be made a buyer by someone else, and the offer is incomplete until every buyer named has done so. If any buyer withdraws, the offer ends for all of them, and those who still want to buy make a new one.
 
 Buyers exist in the transaction graph only through Offers — there is no separate "buyer participation" entity. A prospective buyer who has not yet made an offer can still be represented, because Representation links to the person, not the offer.
 
@@ -221,7 +226,7 @@ A Gift records that a person is contributing funds towards a purchase: the terms
 }
 ```
 
-The link from giftor to offer lives here rather than on Offer, so that an Offer credential always identifies a buyer.
+The link from giftor to offer lives here rather than on Offer, so that everyone an Offer names is a buyer.
 
 ### Representation
 

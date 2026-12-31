@@ -4,11 +4,21 @@ description: "PDTF 2.0 specification document."
 ---
 
 
-**Version:** 0.14 (Draft)
-**Date:** 9 December 2026
+**Version:** 0.19 (Draft)
+**Date:** 30 December 2026
 **Author:** Ed Molyneux
 **Status:** Draft
 **Parent:** [00 — Architecture Overview](/specs/00-architecture-overview/)
+
+**Changes in v0.19:** §4.4: where an instrument is published for a source, the source MUST use it, because its Trust Mark names it ([04 §6](/specs/04-openid-federation/)), and each instrument publishes who issues it. §10.6 has the current figures. §3.7a: joint buyers share one offer; each issues a credential about it, and holds the Buyer role only once they have. §6.4.2 (new) proposes how an issuer that reads a completed document keeps words that do not fit an answer.
+
+**Changes in v0.18:** The grounded term is the definitive meaning of an answer, and the question is the record of what was asked and shown (§4.4). Every answer therefore states a term or gives a published reason why it states none. §10.3 rule 1 puts the law of England and Wales first for legal concepts, and says that LADM is used for its structure only. §10.4 adds the new statements to the published answer names. §10.6 gives the state of the grounding work on 30 December 2026.
+
+**Changes in v0.17:** §4.4 covers a repeating part of an instrument, whose rows can each name the entity they are about, and rule 2 allows for it. Its EPC example follows §6.4.1: the certificate's number and date are evidence, not answers. It also has sections. Rule 3 now lets a seller's answer about their capacity be read as an unproven declaration, never as proof. Answer names are now part of the published vocabulary: each has its own identifier and a plain-English definition, and an instrument's context carries the names into JSON-LD (§4.4, §10.1 to §10.4, §10.6, §10.7). §8.5 no longer says that a new EPC credential replaces the old one, following 14 §16.1.
+
+**Changes in v0.16:** §6.4.1 lets `ElectronicRecord` and `DocumentExtraction` say who produced the record or document (`documentIssuer`), under what reference (`documentReference`) and from which releases of which datasets (`datasets`). It also asks for `documentType` as a stable code rather than display text. A credential's `issuer` is whoever signs it, and `source` is where the issuer got the data. Neither one says who wrote a report the issuer read. These fields do, so a response to an instrument (§4.4) no longer needs to repeat a report's identity among its answers. §6.7 maps v1 `document_details` onto them; it previously made the producer's name the `source`. The context excerpt adds the new terms.
+
+**Changes in v0.15:** New §4.4 (provisional, consultation Q-GROUNDING): a credential can carry the response to an instrument, meaning one form edition or one kind of source record, in its own words. The credential type still follows the entity (D4) and `credentialSchema` names the instrument. §2.1, §2.5, §3.2 and §5.2 allow for it. §10.3 rules 2 and 3 now separate a term, which never names a form, from a response, which carries the answers the facts are derived from. `replaces` is withdrawn (§2.2, §10.8, §13.2 Q7), following 14 §16.1. The context excerpt adds `profile`.
 
 **Changes in v0.14:** §3.7 and §3.8 name the issuer of TransactionRole and Transaction credentials as the transaction's orchestrator ([00 §6.6](/specs/00-architecture-overview/)), in place of "the platform". §7.7 names a repository ([00 §6.6](/specs/00-architecture-overview/)) among the systems that MUST NOT serve a credential outside `recipients`.
 
@@ -80,7 +90,7 @@ Every PDTF credential MUST include:
 | `issuer` | Required | Required | DID string (not object form) |
 | `validFrom` | Optional in W3C | **Required** in PDTF | ISO 8601 datetime — when data was asserted/retrieved |
 | `credentialSubject` | Required | Required | Single subject (not array). `id` is always present. |
-| `credentialSchema` | Optional in W3C | **Required** in PDTF | A `JsonSchema` entry naming the v4 entity schema (or the other grounded schema, §15.1) the subject conforms to. Structure comes from the schema; meaning from the context |
+| `credentialSchema` | Optional in W3C | **Required** in PDTF | A `JsonSchema` entry naming the v4 entity schema, the instrument's response schema (§4.4) or the other grounded schema (§15.1) the subject conforms to. Structure comes from the schema; meaning from the context |
 | `credentialStatus` | Optional in W3C | **Required** in PDTF | A `BitstringStatusListEntry`. The mechanism is provisional and is stated in [14 §1](/specs/14-credential-revocation/); see §8 |
 | Securing | — | **Required** | An enveloping JOSE signature (`vc+jwt`, §9); an embedded Data Integrity `proof` MAY be added alongside it (§9.1) |
 
@@ -90,7 +100,6 @@ Every PDTF credential MUST include:
 |----------|-----------|-------|
 | `id` | Required | Credential identifier URI. REQUIRED for deduplication ([00 §14.1 Q3.3](/specs/00-architecture-overview/)). Format: `urn:pdtf:vc:{uuid}`. |
 | `validUntil` | Optional | Expiry datetime. Used for time-limited credentials (e.g. EPC with known expiry). |
-| `replaces` | Required on a replacement | The earlier credential this one replaces, with the reason (`updated`, `corrected` or `renewed`). Stated in [14 §16.1](/specs/14-credential-revocation/) (proposed) |
 | `evidence` | Used | Simplified evidence model — see §6 |
 | `termsOfUse` | Used | PdtfAccessPolicy — see §7 |
 | `relatedResource` | Recommended | Pins every non-W3C context and the `credentialSchema` with a `digestSRI`, so a changed context cannot change what a signed credential means (§10.7). A verifier MUST reject a credential whose pinned digest does not match |
@@ -159,6 +168,8 @@ Not:
 
 If a credential needs to make assertions about multiple entities, issue separate credentials. This keeps the trust chain clean: one issuer, one subject, one set of claims, one proof.
 
+An instrument response (§4.4) still has one subject, but its answers can also state facts about other entities in the transaction, such as the sale. A form is answered and signed as one document, and splitting it by entity would lose what was signed.
+
 ---
 
 ## 3. PDTF Credential Types
@@ -172,7 +183,7 @@ Each entity type in the PDTF entity graph (see [01 — Entity Graph](/specs/01-e
 | `PropertyCredential` | Property | `urn:pdtf:uprn:{uprn}` | Trusted proxy / root issuer / user | Property facts: EPC, flood, build info, legal questions, fixtures, searches |
 | `TitleCredential` | Title | `urn:pdtf:titleNumber:{n}` or `urn:pdtf:unregisteredTitle:{id}` | HMLR proxy / root issuer | Register extract, ownership type, leasehold terms, encumbrances |
 | `SellerCapacityCredential` | SellerCapacity | `urn:pdtf:capacity:{id}` | Account provider | The capacity in which a party sells. Implies Seller. |
-| `OfferCredential` | Offer | `urn:pdtf:offer:{id}` | Platform, for the buyer (§3.2) | Buyer DID, amount, status, conditions. Implies Buyer. |
+| `OfferCredential` | Offer | `urn:pdtf:offer:{id}` | Platform, for the buyer (§3.2) | Buyer DIDs, amount, status, conditions. Implies Buyer, for each buyer who has issued it. |
 | `GiftCredential` | Gift | `urn:pdtf:gift:{id}` | Platform, for the giftor (§3.2) | Donor DID, offer, gift terms. Implies Giftor. |
 | `RepresentationCredential` | Representation | `urn:pdtf:representation:{id}` | Platform, for the instructing party (§3.2) | Representative DID, represented party DID, kind of representation |
 | `TransactionRoleCredential` | TransactionRole | `urn:pdtf:role:{id}` | Platform | Participant DID, role, where no more specific relationship applies |
@@ -188,7 +199,7 @@ Each entity type in the PDTF entity graph (see [01 — Entity Graph](/specs/01-e
 
 **Credential subject shape:** Sparse subset of the Property entity schema. A single PropertyCredential covers one or more paths on the Property entity. It does NOT need to contain the full Property schema — only the paths the issuer is asserting.
 
-**Key design decision (D4):** EPC data, flood risk, searches, and other property facts are represented as PropertyCredentials with paths on the Property entity — not as separate first-class entity types. An EPC is a PropertyCredential with `credentialSubject.energyEfficiency`, not an "EPCCredential". This keeps the entity model clean and the credential type set small. Primary issuers (MHCLG, EA) will use the same paths when they adopt the standard.
+**Key design decision (D4):** EPC data, flood risk, searches, and other property facts are represented as PropertyCredentials with paths on the Property entity — not as separate first-class entity types. An EPC is a PropertyCredential, not an "EPCCredential", whether its subject is entity-shaped, with `credentialSubject.energyEfficiency`, or a response to the EPC instrument (§4.4). This keeps the entity model clean and the credential type set small. Primary issuers (MHCLG, EA) will use the same paths when they adopt the standard.
 
 **Example paths and typical issuers:**
 
@@ -342,7 +353,7 @@ A person who holds their own key, in a wallet they control, MAY use a `did:key` 
 - The `issuer` is the person's DID, and the credential is signed with the key in that DID's document. The issuer is the source of the claims, so `UserAttestation` evidence is optional (§6.1). An issuer MAY still include it to record the method, such as the form completed, with the issuer's own DID as `source`.
 - Where the relationship needs it, the person's DID is also a subject claim, such as `seller` or `representedParty`. Where a credential is holder-bound, the person's key is the `cnf` key, and the same key signs the presentation (§9).
 - Verifiers treat the credential at the `assertion` trust level ([04 §8.4](/specs/04-openid-federation/)). A person's statement is not independent confirmation, whoever holds the key.
-- Verifiers authorise it by the person's relationship to the subject, such as the seller's SellerCapacity, not by the account provider's authorised paths ([04 §6.5](/specs/04-openid-federation/)). They establish that the DID is hosted by a trust-marked account provider from the DID's prefix and its document's `controller` ([04 §5.4](/specs/04-openid-federation/)).
+- Verifiers authorise it by the person's relationship to the subject, such as the seller's SellerCapacity, not by the account provider's Trust Mark ([04 §6.5](/specs/04-openid-federation/)). They establish that the DID is hosted by a trust-marked account provider from the DID's prefix and its document's `controller` ([04 §5.4](/specs/04-openid-federation/)).
 - The account provider issues status lists for the credentials its hosted DIDs issue (§8.3), so that a person does not run one of their own.
 
 **Why:**
@@ -592,7 +603,7 @@ This separation means the capacity can be revoked (sale completes, a personal re
 
 **Issuer:** The giftor, under their own DID (§3.2.1). The `issuer` is also `donor`.
 
-The giftor's link to the offer lives here (`offerId`) rather than on the Offer, so that an OfferCredential always identifies a buyer.
+The giftor's link to the offer lives here (`offerId`) rather than on the Offer, so that everyone an OfferCredential names is a buyer.
 
 ```json
 {
@@ -710,11 +721,20 @@ This is how a lender becomes a party to the transaction (Q4.2 in 00). It asserts
 
 ### 3.7a OfferCredential
 
-**Purpose:** Records a buyer's offer on a transaction. Buyers exist in the transaction only through Offers — this models reality: a buyer doesn't participate until they make an offer. It **embodies the Buyer role**, and always identifies exactly one buyer; joint purchasers each hold an OfferCredential with the same `offerId`.
+**Purpose:** Records a buyer's offer on a transaction. Buyers exist in the transaction only through Offers — this models reality: a buyer doesn't participate until they make an offer. It **embodies the Buyer role**. Its subject is the offer, which names every buyer who makes it: one, or joint buyers together ([01 §4.7](/specs/01-entity-graph/)).
 
 **Subject ID:** `urn:pdtf:offer:{id}` — a generated URN for this offer.
 
-**Issuer:** The buyer, under their own DID (§3.2.1): hosted by their account provider by default, or a `did:key` in a wallet they hold. The `issuer` is also `buyer`.
+**Issuer:** The buyer, under their own DID (§3.2.1): hosted by their account provider by default, or a `did:key` in a wallet they hold. The `issuer` MUST be one of `buyers`.
+
+**Joint buyers.** One offer has one subject identifier, and each buyer issues their own OfferCredential about it:
+
+- Each joint buyer's credential MUST have the same `credentialSubject`: the same `id`, the same `buyers` and the same terms.
+- A buyer named in `buyers` MUST NOT be given the Buyer or Prospective Buyer role until they have issued an OfferCredential for that offer themselves. Otherwise one person could make another a buyer, with the access that role brings.
+- Until every buyer named has issued one, the offer is incomplete, and a consumer MUST show it as such. Where the buyers' credentials state different terms, the consumer MUST surface the difference and MUST NOT choose between them.
+- An offer stands or falls as a whole. When any buyer withdraws, that buyer's credential is revoked and the offer has ended for all of them. The others' credentials are then revoked too, and those who still want to buy make a new offer.
+
+The cost is that a change of terms needs every buyer's signature. That is the position in the sale itself, where one joint buyer cannot raise the price for the other. A joint offer needs no binding between the buyers' wallets, because each credential is bound to one buyer.
 
 ```json
 {
@@ -728,7 +748,7 @@ This is how a lender becomes a party to the transaction (Q4.2 in 00). It asserts
   "validFrom": "2026-03-20T09:30:00Z",
   "credentialSubject": {
     "id": "urn:pdtf:offer:c3d4e5f6-a7b8-4c9d-8e1f-2a3b4c5d6e7f",
-    "buyer": "did:web:platform.example.com:people:9b3e6d20",
+    "buyers": ["did:web:platform.example.com:people:9b3e6d20"],
     "transaction": "did:web:platform.example.com:transactions:tx-789",
     "offerId": "o1",
     "amount": 450000,
@@ -768,7 +788,7 @@ This is how a lender becomes a party to the transaction (Q4.2 in 00). It asserts
 
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
-| `buyer` | DID string | Required | DID of the Person or Organisation making the offer |
+| `buyers` | DID string[] | Required | DIDs of the Persons or Organisations making the offer. At least one, no repeats |
 | `transaction` | DID string | Required | The transaction this offer is for |
 | `offerId` | string | Optional | The key of this offer in `Transaction.offers` |
 | `amount` | number | Optional | Offer amount |
@@ -1029,6 +1049,127 @@ The `credentialSubject.id` connects the credential to the entity graph:
 
 Multiple credentials with the same `credentialSubject.id` assert different facts about the same entity. State assembly merges them, with later credentials (by `validFrom`) taking precedence for overlapping paths.
 
+### 4.4 Instrument Responses
+
+:::caution[Working assumption: provisional, consultation Q-GROUNDING]
+This is the single statement of how a credential carries the answers to a form or the contents of a source record. Other sub-specs ([04 §6.1](/specs/04-openid-federation/), [07 §3.6](/specs/07-state-assembly/)) defer to it.
+:::
+
+An **instrument** is one edition of a form, or one kind of certificate, register entry, search or report, described in its own words: its questions, its answer options and which answers open which questions. The 6th edition of a property information form is an instrument; so is an energy performance certificate. A **response** is the answers to one instrument about identified entities.
+
+Forms and sources ask different things in similar words. "Has the property ever flooded?" and "has it flooded in the last five years?" are different questions, and a "No" to one is not a "No" to the other. Writing both answers to one path on the Property entity loses that difference. A response keeps the question that was asked, as the record of what the person answering was shown. The published grounding (§10.3) gives the **definitive meaning** of each answer: the PDTF terms it states as facts.
+
+**The credential type does not change (D4).** The type follows the entity, and the instrument is the schema. An EPC is a `PropertyCredential` about a UPRN whose `credentialSchema` is the EPC instrument's. There is no credential type per instrument, and none for instruments in general.
+
+**Shape.** The `credentialSubject` of an instrument response holds:
+
+| Field | Required | Description |
+|---|---|---|
+| `id` | Required | The main entity the response is about, by its PDTF identifier (§4.1) |
+| `profile` | Conditional | The modules selected, where the instrument is a bank of optional modules |
+| The instrument's own names | Required, at least one | The answers, as given, under readable names set by the instrument's schema. Where the instrument has sections, each section covered is one object holding its answers. A part answered several times, such as once for each title, is an array of rows (below) |
+
+Nothing else is added. `credentialSchema` names the instrument, so the subject does not repeat it. The sections present are the sections covered: one that is absent is outside the credential, and one that is present but empty was covered and left unanswered.
+
+**Rows.** Each row of a repeating part is an object holding an `id`, unique within that part of the response, and its answers by name. Where each row is about an entity of its own, the row MAY carry `bindings`, giving that entity's identifier: which title an ownership is about is an answer in its own right, and nothing else in the credential holds it.
+
+**Readable names.** A person or an agent can read a response without looking up question numbers: `"hasBeenFlooded": "No"`, not `"8.1": "No"`. The instrument's schema gives each name its question's wording, its answer options and, where the form has one, the form's own reference for the question. What each name means is published as well, in plain English (below).
+
+**Rules.**
+
+1. **One main entity.** Each instrument declares the role of its main entity. The credential's type MUST be the type for that entity, and `credentialSubject.id` MUST identify it. An instrument that is answered once for each title has the title as its main entity, so that each response says which title it is about.
+2. **Other entities are not named, except by a row.** A form about the property can also ask about the sale or the seller. The grounding says which entity each answer is about, and whoever composes the response identifies that entity from the transaction it belongs to ([07 §3.6](/specs/07-state-assembly/)). A reader holding only the credential knows the main entity, any entity a row names, and no other.
+3. **An answer never proves a relationship.** Roles, offers, gifts, representation and the transaction itself are always asserted by their own credentials (§3.4–§3.8). There is one provisional allowance. Where a seller has no SellerCapacityCredential (§3.4) yet, their answer about the capacity in which they sell MAY be read as a **declared capacity**: what that person said, marked as unproven. It does not stand in for the credential, confers no role or access, and gives way to the credential once one is issued ([07 §3.6](/specs/07-state-assembly/) rule 8). A reader MUST NOT present it as verified.
+4. **Answers are as given.** The issuer MUST NOT reword, infer or fill in an answer. A value the issuer worked out from the source is not an answer. An answer the instrument's own routing does not ask MUST NOT be included.
+5. **Facts are derived, not issued.** Anyone holding the response and the published grounding derives the same facts about the main entity. An issuer does not issue those facts again as a second credential. An answer that states no term, such as free text explaining another answer, is kept and asserts no fact. The grounding says why (below).
+6. **Whole or by section.** An issuer MAY issue a response as one credential or one per section, as [00 §14.1 Q1.2](/specs/00-architecture-overview/) allows for any form. Sections of different confidentiality SHOULD be separate credentials, because `termsOfUse` applies to the whole credential (§7).
+7. **Several responses to one instrument.** A transaction can hold many: one for each title, or each certificate. Each is its own credential. They are told apart by their main entity and by their content, never by position.
+8. **Each response stands alone.** Its meaning and validity MUST NOT depend on an earlier response. A changed answer is issued as a new response, and which answers are current is worked out when state is composed ([07 §3.6](/specs/07-state-assembly/)). Where an earlier credential should no longer be accepted, its issuer revokes it ([14 §16.1](/specs/14-credential-revocation/)).
+
+**When to use an instrument.** An issuer MUST use the instrument where one is published for its form or source, because that is what it is authorised for ([04 §6.1](/specs/04-openid-federation/)). Where none is, it issues the entity-shaped credential of §3, as the examples in §3 and §11 do, on the transitional route of [04 §6.6](/specs/04-openid-federation/). Both compose into the same state ([07 §3.6](/specs/07-state-assembly/)), so sources can move one at a time. Relationship credentials (§3.4–§3.9) answer no instrument and stay entity-shaped.
+
+**How it is issued.** Each instrument publishes an issuance profile beside its questions: who can issue it, by which route, on what evidence, and its default classification ([04 §6.2](/specs/04-openid-federation/)). What should be an instrument at all is decided by the tests in [04 §6.3](/specs/04-openid-federation/), the first of which is that one kind of issuer can answer all of it.
+
+**Schema and context.** The instrument's response schema is a JSON Schema published at its own versioned, immutable address, apart from the grounding, so that a change to the grounding never changes a schema a signed credential has pinned (§10.7). A correction to a question's wording is a new instrument.
+
+**What each answer means is published in two parts.** Every answer name in an instrument MUST have both of these before the instrument is used in a credential:
+
+1. **A mapping, which is the definitive meaning.** The grounding (§10.3), which says which PDTF terms the answer states as facts, with what value and about which entity. Two answers mean the same where they state the same term, and differ where they do not, whatever their questions say.
+2. **A definition of the question, for people.** An entry in the published PDTF vocabulary (§10.4) with the name's own identifier, a short label, and a definition in plain English: what was asked, what each answer option means where that is not obvious, and what the answer does not say. It gives the instrument and the form's reference for the question. It MAY quote the form's own wording, and it explains the answer rather than only repeating the question.
+
+The two do different jobs. The question and its definition record what was asked, which matters as evidence of what the person was shown, and they never change for a given instrument. The term says what the answer asserts, and only the term is used to compare answers, compose state or apply a rule. Where a mapping is found to say more or less than the question asked, the mapping is corrected and the answer stands.
+
+**No silent gaps.** Every question in an instrument MUST either state at least one term or publish the reason it states none, which is one of:
+
+| Reason | Meaning |
+|---|---|
+| Explains | It gives the detail of another answer, which the entry names |
+| Source text | It is the source's own wording, carried whole beside the structured data |
+| About the record | It describes the form or record, not the property, title or sale |
+| Open | It invites anything the person wishes to add |
+
+The same holds for each answer option. An option that asserts nothing, such as "Not known", MUST be published as asserting nothing, so that a reader can tell a deliberate silence from an omission. An instrument with an unexplained gap MUST NOT be published.
+
+**Each name belongs to its instrument.** Two forms can use one name for different questions, so an answer name's identifier includes its instrument and section: `https://trust.propdata.org.uk/ns/instruments/{instrument}/{section}/{name}`. Where two instruments ask the same thing, their names are linked by grounding to the same term, not by sharing an identifier. An answer name identifies a question, not a fact, so it is never used as a term (§10.3 rule 2).
+
+**The instrument's context carries the names.** An instrument response MUST list its instrument's context after the PDTF context (§10.1). That context maps each section and answer name to its identifier, with each section's names scoped to that section. JSON-LD processing therefore keeps every answer and leads to its definition. A reader using plain JSON needs no context and finds the same names in the instrument's schema.
+
+**Example: an EPC as an instrument response.** No EPC instrument is published yet, so the names here are illustrative. The certificate's number and its registration date identify the record, so they are in `evidence` (§6.4.1) and not among the answers.
+
+```json
+{
+  "@context": [
+    "https://www.w3.org/ns/credentials/v2",
+    "https://trust.propdata.org.uk/ns/pdtf/v2",
+    "https://trust.propdata.org.uk/ns/instruments/energyPerformanceCertificate/v1"
+  ],
+  "id": "urn:pdtf:vc:2d7c5b90-6e1f-4a3b-8c42-9f0e1d2c3b4a",
+  "type": ["VerifiableCredential", "PropertyCredential"],
+  "issuer": "did:web:adapters.propdata.org.uk:epc",
+  "validFrom": "2026-03-24T10:00:00Z",
+  "validUntil": "2034-01-15T00:00:00Z",
+  "credentialSchema": {
+    "id": "https://trust.propdata.org.uk/schemas/instruments/energyPerformanceCertificate/response/1.json",
+    "type": "JsonSchema"
+  },
+  "credentialStatus": {
+    "id": "https://adapters.propdata.org.uk/status/epc/list-042#18294",
+    "type": "BitstringStatusListEntry",
+    "statusPurpose": "revocation",
+    "statusListIndex": "18294",
+    "statusListCredential": "https://adapters.propdata.org.uk/status/epc/list-042"
+  },
+  "credentialSubject": {
+    "id": "urn:pdtf:uprn:100023456789",
+    "assessment": {
+      "assessmentType": "RdSAP",
+      "inspectionDate": "2024-01-12"
+    },
+    "ratings": {
+      "currentEnergyRating": "C",
+      "currentEnergyEfficiency": 72
+    }
+  },
+  "evidence": [{
+    "type": "ElectronicRecord",
+    "source": "get-energy-performance-data.communities.gov.uk",
+    "retrievedAt": "2026-03-24T09:58:00Z",
+    "method": "API",
+    "documentType": "energyPerformanceCertificate",
+    "documentIssuer": { "name": "Energy Performance of Buildings Register" },
+    "documentReference": "1234-5678-9012-3456-7890",
+    "sourceAsOf": "2024-01-15T00:00:00Z"
+  }],
+  "termsOfUse": [{
+    "type": "PdtfAccessPolicy",
+    "confidentiality": "public",
+    "pii": false
+  }]
+}
+```
+
+**Costs, stated first.** A reader needs the instrument's grounding as well as the credential to use an answer as a fact, where an entity-shaped credential can be read directly. Every source needs its own instrument, with a context, a definition and a mapping for each answer name, written and kept up to date. And an answer about an entity other than the subject can be joined to that entity only by a reader that knows the transaction.
+
 ---
 
 ## 5. Claims Representation
@@ -1067,6 +1208,8 @@ Deep merge rules:
 - **undefined + Any** → new value applied
 
 This means a newer credential can update specific paths without needing to re-state the entire entity. The EPC adapter can issue a new PropertyCredential with just `energyEfficiency` and it merges cleanly with the seller's attestation of `heating`.
+
+These rules apply to entity-shaped credentials. An instrument response is composed by section, not by path: a later response replaces each section it covers, whole, and the facts are derived from the result ([07 §3.6](/specs/07-state-assembly/)).
 
 ### 5.3 Dependency Pruning
 
@@ -1248,6 +1391,10 @@ All evidence types share:
 | `apiEndpoint` | string | Optional | Specific API endpoint called |
 | `requestId` | string | Optional | API request identifier for audit trail |
 | `sourceAsOf` | ISO datetime | Recommended | The date the source states its data is current to, where it states one ([14 §16.2](/specs/14-credential-revocation/)) |
+| `documentType` | string | Optional | Where the record is itself a report, its kind, as a stable code (§6.4.1) |
+| `documentIssuer` | object | Optional | Where the record is itself a report, who produced it (§6.4.1) |
+| `documentReference` | string | Optional | The producer's own reference for the record (§6.4.1) |
+| `datasets` | object[] | Optional | The datasets the record was produced from, each with its release (§6.4.1) |
 
 ```json
 {
@@ -1265,8 +1412,12 @@ All evidence types share:
 |-------|------|----------|-------------|
 | `extractedAt` | ISO datetime | Required | When extraction was performed |
 | `documentHash` | string | Optional | SHA-256 hash of the source document |
-| `documentType` | string | Optional | Type of document (e.g. "Title Register", "Environmental Search Report") |
+| `documentType` | string | Optional | The kind of document, as a stable code (§6.4.1), for example `titleRegister` or `environmentalSearch` |
+| `documentIssuer` | object | Optional | Who produced the document (§6.4.1) |
+| `documentReference` | string | Optional | The producer's own reference for the document, as printed on it (§6.4.1) |
+| `datasets` | object[] | Optional | The datasets the document was produced from, each with its release (§6.4.1) |
 | `pageRange` | string | Optional | Pages from which data was extracted |
+| `asWritten` | object[] | Optional | The document's own words, where they did not fit the answer they were written under (§6.4.2) |
 | `sourceAsOf` | ISO datetime | Recommended | The date the document states its data is current to, such as a search's date ([14 §16.2](/specs/14-credential-revocation/)) |
 
 ```json
@@ -1276,7 +1427,7 @@ All evidence types share:
   "extractedAt": "2026-03-24T10:15:00Z",
   "method": "PDF extraction — structured data parser",
   "documentHash": "sha256:a3f2b8c9d1e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0",
-  "documentType": "Title Register"
+  "documentType": "titleRegister"
 }
 ```
 
@@ -1331,6 +1482,81 @@ All evidence types share:
 
 The issuer of the credential, which procured the check, is the credential's `issuer`; `source` is the service that verified the identity, which may be the same organisation.
 
+#### 6.4.1 The Document Behind the Evidence
+
+Three different parties can stand behind one fact taken from a report, and evidence keeps them apart:
+
+- the credential's `issuer`, which signs the credential and answers for it;
+- the evidence's `source`, where the issuer obtained the data: an API host, or a document reference in the issuer's own records;
+- the producer of the report itself, which may be neither of them. An issuer that reads a search report a buyer uploaded is the issuer, the upload is the source, and the search provider is the producer.
+
+The producer, and the report's own identity, are described with these fields. They are optional, and apply to `DocumentExtraction`, and to `ElectronicRecord` where the record returned is itself a report:
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `documentType` | string | The kind of document or report, as a stable code in lower camel case, such as `titleRegister`, `environmentalSearch` or `environmentalScreen`, rather than display text. A verifier SHOULD be able to compare it without reading it. |
+| `documentIssuer` | object | Who produced the document: `name`, the producer's name as the document gives it, and optionally `id`, a DID or a registered identifier for the producer. Where the producer has a DID, `id` SHOULD be that DID. |
+| `documentReference` | string | The producer's reference for the document, as printed on it or returned with it. |
+| `datasets` | object[] | The datasets the document was produced from. Each item has `name`, the dataset's stable name as its publisher gives it, and `releasedAt`, the date of the release used, kept apart so that a new release does not read as a new dataset. Optionally `publisher`. |
+
+The report's date is `sourceAsOf` (§6.4, [14 §16.2](/specs/14-credential-revocation/)).
+
+These fields are provenance. They describe where the facts came from, not the facts, so they belong in evidence and not in `credentialSubject`. In particular, a response to an instrument (§4.4) SHOULD NOT repeat the producer, kind, reference or date of the report it was read from among its answers. Two credentials whose evidence names the same `documentIssuer` and `documentReference` were read from the same report, which is how a verifier tells a re-read of one report from a second report (see [14 §16](/specs/14-credential-revocation/)).
+
+Like all evidence, these fields describe the whole credential (§6.1). Where different parts of a report were produced from different datasets, `datasets` lists all of those the credential's claims rely on. Which dataset supports which answer is a matter for the reader's own record of what it read, not for evidence.
+
+Example — an environmental search report, uploaded to the issuer and read by it:
+
+```json
+{
+  "type": "DocumentExtraction",
+  "source": "pdtf://transactions/abc123/documents/doc-env-001",
+  "extractedAt": "2026-03-26T09:12:00Z",
+  "method": "PDF extraction",
+  "documentHash": "sha256:0b1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c",
+  "documentType": "environmentalSearch",
+  "documentIssuer": {
+    "name": "Example Environmental Data Ltd",
+    "id": "did:web:environmental.example.com"
+  },
+  "documentReference": "ENV-2026-004512",
+  "sourceAsOf": "2026-03-25T00:00:00Z",
+  "datasets": [
+    { "name": "Flood Map for Planning: Flood Zones", "publisher": "Environment Agency", "releasedAt": "2026-02-10" },
+    { "name": "Historical Landfill Sites", "publisher": "Environment Agency", "releasedAt": "2025-11-04" }
+  ]
+}
+```
+
+#### 6.4.2 Words That Do Not Fit an Answer
+
+> **Proposed.** It goes with the open question of how far a document reader is trusted ([04 §13 Q8](/specs/04-openid-federation/)).
+
+People write more on a form than its boxes allow: "250 (500 from 2031)" for a yearly rent, "120 + VAT" for a fee that should include it, or "as 1.5" for an address. An issuer that reads a completed document into a response (§4.4) follows these rules:
+
+- It MUST NOT issue an answer that the document does not give. It does not calculate one, choose between two ticked boxes, or read an empty box as "No", unless the instrument says what an empty box means.
+- Where the words include an answer and add to it, it gives the answer. Where they do not, it leaves the answer out.
+- In both cases it SHOULD record the words in `asWritten`, so that a reader of the credential can tell a question left blank from one answered in words that did not fit.
+
+Each item of `asWritten` has `answer`, a JSON Pointer to the answer's place in `credentialSubject`, whether or not an answer is there, and `text`, the words on the document, or a description of the marks where there are no words. The words are not an answer and state no fact. They can hold personal data, so they have the same confidentiality as the credential's subject.
+
+```json
+{
+  "type": "DocumentExtraction",
+  "source": "pdtf://transactions/abc123/documents/doc-pack-001",
+  "extractedAt": "2027-01-05T09:30:00Z",
+  "method": "PDF extraction",
+  "documentHash": "sha256:3c2d1e0f9a8b7c6d5e4f3a2b1c0d9e8f7a6b5c4d3e2f1a0b9c8d7e6f5a4b3c2d",
+  "documentType": "leaseholdPack",
+  "documentIssuer": { "name": "Example Block Management Limited" },
+  "sourceAsOf": "2027-01-04T00:00:00Z",
+  "asWritten": [
+    { "answer": "/groundRent/annualGroundRent", "text": "250 (500 from 2031)" },
+    { "answer": "/transferAndRegistration/deedOfCovenant/costIncludingVat", "text": "180 + VAT" }
+  ]
+}
+```
+
 ### 6.5 Multiple Evidence Items
 
 A credential MAY have multiple evidence items. This is common when data has been both fetched from an API and verified by a professional:
@@ -1384,7 +1610,7 @@ Example — title register PDF referenced from a DocumentExtraction evidence ite
   "extractedAt": "2026-03-24T10:15:00Z",
   "method": "PDF extraction — structured data parser",
   "documentHash": "sha256:a3f2b8c9d1e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0",
-  "documentType": "Title Register",
+  "documentType": "titleRegister",
   "sourceDocument": {
     "digest": "sha256:a3f2b8c9d1e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0",
     "mediaType": "application/pdf",
@@ -1480,7 +1706,7 @@ The current OIDC-derived evidence types map as follows:
 | v1 Evidence Type | v2 Evidence Type | Notes |
 |-----------------|-----------------|-------|
 | `electronic_record` | `ElectronicRecord` | Direct mapping. Flatten nested `record` object. |
-| `document` | `DocumentExtraction` | Flatten `document_details`. `source` from `document.issuer.name`. |
+| `document` | `DocumentExtraction` | Flatten `document_details` (§6.4.1): `type` becomes `documentType`, `issuer` becomes `documentIssuer`, `number` (or `document_number`) becomes `documentReference`, and `date_of_issuance` becomes `sourceAsOf`. `source` is where the issuer obtained the document, not its producer. |
 | `vouch` | `ProfessionalVerification` | `voucher` becomes `source` (DID). `attestation` becomes `notes`. |
 | *(user form data — no explicit v1 type)* | `UserAttestation` | New. Currently inferred from claim context, not explicitly typed. |
 
@@ -1578,7 +1804,7 @@ When a requester queries transaction state (either via the API or through the gr
 
 3. **Assemble filtered state** — compose state only from included credentials.
 
-This means different requesters see different views of the same transaction. A buyer's conveyancer sees title register details, AML status, and legal questions. A prospective buyer who has not made an offer holds no role on the transaction and sees only public data. Once their Offer credential exists they hold the `Buyer` role, whatever the offer's status, and see `transactionParticipants` data; terms they should not see before acceptance are `roleRestricted`.
+This means different requesters see different views of the same transaction. A buyer's conveyancer sees title register details, AML status, and legal questions. A prospective buyer who has not made an offer holds no role on the transaction and sees only public data. Once they have issued an Offer credential they hold the `Buyer` role, whatever the offer's status, and see `transactionParticipants` data; terms they should not see before acceptance are `roleRestricted`.
 
 ```
 Buyer's Conveyancer requests state
@@ -1783,7 +2009,7 @@ The `encodedList` is a GZIP-compressed, base64url-encoded bitstring. Each bit po
 
 | Scenario | Credential Revoked | Trigger |
 |----------|-------------------|---------|
-| New EPC issued | Old PropertyCredential (EPC paths) | New EPC VC replaces old |
+| New EPC issued | Old PropertyCredential (EPC paths), where it should no longer be accepted (14 §16.1) | Issuer has issued a credential for the new certificate |
 | Seller changes conveyancer | Old RepresentationCredential | Seller instructs new firm |
 | Sale completes | SellerCapacityCredential, RepresentationCredential, OfferCredential | Transaction closes |
 | Sale falls through | OfferCredential | Offer withdrawn |
@@ -2005,7 +2231,7 @@ Every PDTF credential MUST carry an `@context` whose first two entries are:
 1. **W3C VC v2 context** (`https://www.w3.org/ns/credentials/v2`) — the base credential vocabulary: `VerifiableCredential`, `issuer`, `credentialSubject`, `evidence`, `termsOfUse`, `credentialStatus`, `credentialSchema`, `proof`.
 2. **PDTF v2 context** (`https://trust.propdata.org.uk/ns/pdtf/v2`) — PDTF credential types and the terms used by the entity schemas, each mapped to its grounding (§10.3).
 
-A credential built to another grounded schema (§15.1) carries that schema's context in place of, or after, the PDTF context.
+A credential built to another grounded schema (§15.1) carries that schema's context in place of, or after, the PDTF context. An instrument response (§4.4) carries its instrument's context after the PDTF context.
 
 A verifier is not required to run a JSON-LD processor. It MAY treat a credential as plain JSON in compacted form, provided it checks that the `@context` values are ones it recognises, as the W3C data model requires of JSON-only processing. A verifier that needs to interpret fields it does not recognise, or to reason across schemas, uses the grounding.
 
@@ -2030,7 +2256,7 @@ The PDTF context is generated from the v4 entity schemas, as the entity schemas 
 - All Property entity paths (e.g. `energyEfficiency`, `environmentalIssues`, `heating`, `buildInformation`)
 - All Title entity paths (e.g. `registerExtract`, `ownership`, `titleExtents`)
 - SellerCapacity entity fields (`seller`, `title`, `sellersCapacity`, `dateBecameOwnerOrAuthority`)
-- Offer entity fields (`buyer`, `offerId`, `amount`, `status`, `buyerCircumstances`)
+- Offer entity fields (`buyers`, `offerId`, `amount`, `status`, `buyerCircumstances`)
 - Gift entity fields (`donor`, `offerId`, `giftDetails`)
 - Representation entity fields (`representative`, `representedParty`, `role`)
 - TransactionRole entity fields (`participant`, `role`)
@@ -2048,8 +2274,8 @@ Mapping a field to the nearest ontology class is categorisation, not grounding. 
 
 | Part | Question it answers | Typical anchors |
 |---|---|---|
-| Subject | What is this about? | `schema:Accommodation`, `ladm:LA_BAUnit`, `schema:Person` |
-| Thing or event | What thing, right or event? | `bot:Element`, `ladm:LA_Restriction`, a statute section |
+| Subject | What is this about? | `schema:Accommodation`, `schema:Person`, a statutory definition such as the registered estate |
+| Thing or event | What thing, right or event? | `bot:Element`, a statute section |
 | Kind | What sort of it? | a code-list or register value |
 | Relation | How do the parts connect? | `schema:includesObject`, `dcterms:hasPart`, `geo:sfWithin` |
 | Part or place | Where, or which part? | `bot:Space`, `bot:Storey`, a GeoSPARQL geometry |
@@ -2062,18 +2288,18 @@ The subject of a term is a PDTF entity ([01 §3.1](/specs/01-entity-graph/)) or 
 
 Four rules govern how a part is anchored.
 
-1. **Standards first, in a fixed order.** For each part, take the first that fits: (1) an exact or close term from a standards body, such as W3C (schema.org, PROV-O, OWL-Time, BOT, ODRL, ORG, Dublin Core), ISO 19152 LADM, OGC GeoSPARQL, EU INSPIRE, OASIS LegalRuleML, EDM Council FIBO or QUDT; (2) a UK statutory definition or authority-register identifier, such as a legislation.gov.uk section, the HM Land Registry register structure, planning.data.gov.uk, the EPC register or the National Heritage List for England; (3) only then a provisional term (§10.5), carrying broader, narrower or related mappings to the nearest standard terms. A statutory definition is often the strongest grounding available: "a relevant building under the Building Safety Act 2022" means exactly what the Act says.
-2. **A form is where a fact came from, never the fact.** A form, its sections, its questions and an answer are provenance, and belong in `evidence` (`formType`, `questionRef`, §6). A term such as "TA10 kitchen appliance" is form-shaped and is re-decomposed. Only a fact about a document itself (it is in the pack, signed, complete) names the document.
-3. **The assertion is separate from its provenance.** `credentialSubject` holds the domain fact and nothing else. Who says so and on what basis are carried by `issuer` and `evidence`, which ground in PROV-O: the issuer as `prov:wasAttributedTo`, an evidence source as `prov:wasDerivedFrom`. Words such as "seller discloses" or "awaiting response" never appear in a subject term.
+1. **Standards first, in a fixed order.** For a **legal concept**, the law of England and Wales comes first: a service charge, a restriction or a listed building is what the statute or the register says it is, and it is not mapped to a concept of another country's law. For every other part, take the first that fits: (1) an exact or close term from a standards body, such as W3C (PROV-O, OWL-Time, BOT, ODRL, ORG, Dublin Core), schema.org, OGC GeoSPARQL, EU INSPIRE, OASIS LegalRuleML, EDM Council FIBO or QUDT; (2) a UK statutory definition or authority-register identifier, such as a legislation.gov.uk section, the HM Land Registry register structure, planning.data.gov.uk, the EPC register or the National Heritage List for England; (3) only then a provisional term (§10.5), carrying broader, narrower or related mappings to the nearest standard terms. A statutory definition is often the strongest grounding available: "a relevant building under the Building Safety Act 2022" means exactly what the Act says.
+2. **A form is where a fact came from, never the fact.** A form, its sections, its questions and an answer are provenance for the facts derived from them. An instrument response carries them in its `credentialSchema` and its answers (§4.4); an entity-shaped credential records them in `evidence` (`formType`, `questionRef`, §6). Neither puts them in a term. An answer name has a published identifier and definition of its own (§4.4), but it identifies the question asked and is not a term. A term such as "TA10 kitchen appliance" is form-shaped and is re-decomposed. Only a fact about a document itself (it is in the pack, signed, complete) names the document.
+3. **The assertion is separate from its provenance.** `credentialSubject` holds the domain facts, or the answers they are derived from (§4.4), and never who says so. Who says so and on what basis are carried by `issuer` and `evidence`, which ground in PROV-O: the issuer as `prov:wasAttributedTo`, an evidence source as `prov:wasDerivedFrom`. Words such as "seller discloses" or "awaiting response" never appear in a subject term.
 4. **Absence is unknown.** Terms are open-world by default: the absence of a claim that a property has a private water supply does not mean it has none. A term is closed-world only where an authority says, in words that can be quoted, that silence decides, such as a register on which no notice of a given right is entered. The grounding records each term's world assumption and its source.
 
-Grounding uses the standards for their **patterns** as well as their terms: the modelling shapes their communities have already argued over. Covenants take LADM's taxonomy (a restriction on a registered unit), LegalRuleML's deontic relation (obligation or prohibition) and ODRL's constraint (a condition that can be tested). Building elements and spaces take W3C BOT's containment. Attribution takes PROV-O. A coarse anchor can hide a distinction that matters: "statutory height" for building safety and "height to the highest point" both map naively to one INSPIRE height property, and each needs its own narrower term recording its reference points.
+Grounding uses the standards for their **patterns** as well as their terms: the modelling shapes their communities have already argued over. ISO 19152 LADM is used for its structure only: no official machine-readable form of it was found on 30 December 2026, so it offers no identifiers to anchor to. Covenants take LADM's taxonomy (a restriction on a registered unit), LegalRuleML's deontic relation (obligation or prohibition) and ODRL's constraint (a condition that can be tested). Building elements and spaces take W3C BOT's containment. Attribution takes PROV-O. A coarse anchor can hide a distinction that matters: "statutory height" for building safety and "height to the highest point" both map naively to one INSPIRE height property, and each needs its own narrower term recording its reference points.
 
 **Vocabularies with special treatment.** A vocabulary generated from the PDTF schema itself cannot ground it, because the meaning would point back at the schema. Such vocabularies are kept as crosswalks, never as anchors. Licensed industry data models are cited by their public entity names only, unless their licence allows more.
 
 ### 10.4 Publication Artefacts
 
-The grounding is published in versioned releases at stable, resolvable identifiers, as four artefacts:
+The grounding is published in versioned releases at stable, resolvable identifiers, as five artefacts:
 
 | Artefact | Format | Purpose |
 |---|---|---|
@@ -2081,6 +2307,7 @@ The grounding is published in versioned releases at stable, resolvable identifie
 | Mapping set | [SSSOM](https://mapping-commons.github.io/sssom/) | One row per mapping between a PDTF term and a standard term, with the predicate (`skos:exactMatch`, `skos:closeMatch`, `skos:broadMatch`, `skos:narrowMatch`, `skos:relatedMatch`), the justification and the author. An `exactMatch` row is also published as `owl:equivalentProperty` in the terms release. Retired terms stay in the set with what replaced them. |
 | Terms | SKOS / OWL | PDTF terms: label, definition, subject type, datatype or code list, unit, world assumption, authority level and status (§10.5), and the term's decomposition, with each part's anchor. |
 | Schema annotations | `x-semantic` keyword in each v4 entity schema | Each field's grounding as PDTF term IRIs, never anchors: the terms it asserts and their subject type, value mappings ("No" to boolean false, "England" to the code for England), and the terms it must not be mistaken for. A value that is not mapped asserts nothing. |
+| Answer names | SKOS, with one JSON-LD context per instrument | Each answer name in each instrument (§4.4): identifier, label, plain-English definition, the instrument and question it comes from, and what each answer states: the term, its value and the entity it is about, or the reason it states none. Published with the terms, as part of the same vocabulary. |
 
 Consumers that reason over facts key on term identifiers, not on schema paths, and the anchors live in the mapping set. When a standards body adopts a term, or shows that an existing standard already covers one, the mapping changes and nothing keyed on the term does.
 
@@ -2119,11 +2346,13 @@ Every step is a mapping change. No credential is reissued and no schema path cha
 
 ### 10.6 Status of the Grounding Work
 
-Work is under way to ground the v4 entity schemas ([01 §3.1](/specs/01-entity-graph/)) field by field in existing ontologies, and to propose terms where none exists. The first release, a pilot covering 50 terms and 57 fields, ships in the `@pdtf/schemas` package on its `dev` channel from `3.6.0-dev.49`. Until it is published at `trust.propdata.org.uk`:
+Work is under way to ground the v4 entity schemas ([01 §3.1](/specs/01-entity-graph/)) field by field in existing ontologies, and to propose terms where none exists. A first pilot shipped in the `@pdtf/schemas` package on its `dev` channel from `3.6.0-dev.49`. A fuller version is in review on 30 December 2026. It has 563 terms, and 1,046 of the 1,213 questions in its eight instruments state one; the other 167 give a reason (§4.4). A standard term is mapped for 194 of the 563, none of them as an exact match, and a search of the standards found none for the rest. Until the grounding is published at `trust.propdata.org.uk`:
 
 - the published PDTF context maps every term to a `pdtf:` IRI, as in the excerpt in §10.8, and those IRIs are identifiers only, carrying no grounding of their own;
-- the `x-semantic` annotations, the context, the terms and the mapping set are available only in the package;
+- the `x-semantic` annotations, the context, the terms and the mapping set are available only in the package or in review for it;
 - every term is a candidate at organisation level, and every anchor and mapping is unreviewed;
+- no answer-name definitions or instrument contexts (§4.4) have been published yet;
+- the framework's own model (sub-spec [16](/specs/16-framework-ontology/)) has the same status: it is generated from one source beside the terms, as an ontology with its rules and access policy, and is in review;
 - figures about coverage, where quoted, describe the share of anchored parts that point at a published standard, not the correctness of the anchors.
 
 Every choice of standard is provisional until it has been reviewed by ontology and property-data specialists.
@@ -2136,7 +2365,7 @@ Context documents are hosted under `https://trust.propdata.org.uk/ns/pdtf/` and 
 - **Integrity-protected.** A credential that references a context MAY pin it with a digest, and verifiers SHOULD ship known context versions locally rather than fetch them at verification time.
 - **Available.** Hosted as static, CDN-backed files.
 
-The mapping set and term releases follow the same rules.
+The mapping set, term releases, answer-name definitions and instrument contexts follow the same rules. Instrument contexts are hosted under `https://trust.propdata.org.uk/ns/instruments/`.
 
 ### 10.8 Context Document Structure (Excerpt)
 
@@ -2169,11 +2398,10 @@ The mapping set and term releases follow the same rules.
     "recipients": {"@id": "pdtf:recipients", "@type": "@id", "@container": "@set"},
     "relyingParty": {"@id": "pdtf:relyingParty", "@type": "@id"},
     "relianceTerms": {"@id": "pdtf:relianceTerms", "@type": "@id"},
-    "replaces": {"@id": "pdtf:replaces", "@context": {"reason": "pdtf:replacementReason"}},
     "sourceAsOf": {"@id": "pdtf:sourceAsOf", "@type": "http://www.w3.org/2001/XMLSchema#dateTime"},
     
     "seller": {"@id": "pdtf:seller", "@type": "@id"},
-    "buyer": {"@id": "pdtf:buyer", "@type": "@id"},
+    "buyers": {"@id": "pdtf:buyers", "@type": "@id"},
     "donor": {"@id": "pdtf:donor", "@type": "@id"},
     "representative": {"@id": "pdtf:representative", "@type": "@id"},
     "representedParty": {"@id": "pdtf:representedParty", "@type": "@id"},
@@ -2203,6 +2431,10 @@ The mapping set and term releases follow the same rules.
     "method": "pdtf:method",
     "documentHash": "pdtf:documentHash",
     "documentType": "pdtf:documentType",
+    "documentIssuer": "pdtf:documentIssuer",
+    "documentReference": "pdtf:documentReference",
+    "datasets": {"@id": "pdtf:datasets", "@container": "@set"},
+    "releasedAt": {"@id": "pdtf:releasedAt", "@type": "http://www.w3.org/2001/XMLSchema#date"},
     "formType": "pdtf:formType",
     "questionRef": "pdtf:questionRef",
     "professionalRole": "pdtf:professionalRole",
@@ -2219,7 +2451,9 @@ The mapping set and term releases follow the same rules.
     "registerExtract": "pdtf:registerExtract",
     "milestones": "pdtf:milestones",
     "saleContext": "pdtf:saleContext",
-    "buyerCircumstances": "pdtf:buyerCircumstances"
+    "buyerCircumstances": "pdtf:buyerCircumstances",
+    
+    "profile": {"@id": "pdtf:profile", "@container": "@set"}
   }
 }
 ```
@@ -2522,7 +2756,7 @@ This is more natural, more efficient (one signature instead of four), and preser
 
 6. **Multi-credential merge conflicts.** *Resolved by [00 §14.1 Q1.3](/specs/00-architecture-overview/):* PDTF does not prescribe conflict resolution, and every credential remains available for inspection. The reference composer's default, higher trust level first and then the later `validFrom`, is stated in [07 §7](/specs/07-state-assembly/).
 
-7. **Credential versioning.** *Answered by [14 §16.1](/specs/14-credential-revocation/) (proposed):* a replacement carries `replaces`, naming the earlier credential and the reason, and the earlier credential is revoked.
+7. **Credential versioning.** *Answered by [14 §16.1](/specs/14-credential-revocation/) (proposed):* a new credential does not refer to an earlier one. State assembly works out which is current, and the issuer revokes the earlier one where it should no longer be accepted.
 
 8. **Status list sizing.** How many credentials per status list? The W3C spec suggests 16KB minimum (131,072 bit positions). Is that sufficient for PDTF's expected credential volume per issuer?
 
@@ -2618,6 +2852,7 @@ Input: vc+jwt (or VC document with embedded proof)
   → Validate credentialSubject against credentialSchema
   → Validate type includes VerifiableCredential + PDTF type
   → Validate credentialSubject.id format matches credential type
+  → Instrument response (§4.4): check the type and id are those of the instrument's main entity
   → Extract issuer DID
   → Resolve DID → DID document → public key
   → Data Integrity only: verify embedded proof (JCS canonical, Ed25519 verify)
@@ -2626,7 +2861,7 @@ Input: vc+jwt (or VC document with embedded proof)
       → Verify status list credential's own proof
       → Check bit at statusListIndex
   → Check validFrom ≤ now ≤ validUntil (if present)
-  → Optionally: resolve issuer trust chain to the Trust Anchor and check Trust Mark delegation claim for authorised paths
+  → Optionally: resolve issuer trust chain to the Trust Anchor and check that its Trust Mark names the credential's instrument
   → Output: { valid, revoked, expired, issuerTrust, errors[] }
 ```
 
@@ -2674,7 +2909,7 @@ A typical transaction might have 20–40 credentials totalling 30–80 KB of VC 
         └───────────┘ └──────┘ └───────────┘
 ```
 
-- **Superseded:** A new credential covers the same data. The old credential is revoked (bit flipped) and the new one takes its place.
+- **Superseded:** A new credential covers the same data. The new one does not refer to the old one, and the issuer revokes the old one where it should no longer be accepted (14 §16.1).
 - **Revoked:** Explicitly invalidated (e.g. mandate withdrawn, error found). Bit flipped in status list.
 - **Expired:** `validUntil` has passed. No bit flip needed — verifiers check the date.
 
@@ -2684,7 +2919,7 @@ A typical transaction might have 20–40 credentials totalling 30–80 KB of VC 
 |----------|-------------|
 | 01 — Entity Graph | Defines the entity schemas that shape `credentialSubject`. This spec wraps those shapes in VCs. |
 | 03 — DID Methods | Defines how `issuer` DIDs and `verificationMethod` DIDs resolve. This spec references them. |
-| 04 — OpenID Federation | Defines which issuers are trusted for which entity:path combos, via Trust Mark `delegation` claims. This spec's credentials are validated against those Trust Marks. |
+| 04 — OpenID Federation | Defines which issuers are trusted for which instruments, via Trust Mark `delegation` claims. This spec's credentials are validated against those Trust Marks. |
 | 07 — State Assembly | Implements the MERGE + prune semantics defined in §5 of this spec. |
 | 08 — DE Migration | Maps DE evaluation paths to credential `credentialSubject` paths. |
 | 14 — Credential Revocation | States the status mechanism (§1, D18). Details the hosting, caching and operational aspects of the status lists referenced in §8. |
@@ -2695,7 +2930,7 @@ A typical transaction might have 20–40 credentials totalling 30–80 KB of VC 
 
 2. **Status list freshness.** A cached status list may not reflect recent revocations. For security-critical checks (e.g. verifying a representation credential before granting data access), use short cache TTL or force-refresh.
 
-3. **Issuer impersonation.** `did:web` resolution depends on DNS. An attacker who compromises a domain could issue fraudulent credentials. Mitigation: OpenID Federation trust resolution provides a second check — the issuer must hold a valid Trust Mark whose `delegation.authorised_paths` covers the relevant paths, and the Subordinate Entity Statement from the Trust Anchor pins the expected JWKS. Monitor DID document changes.
+3. **Issuer impersonation.** `did:web` resolution depends on DNS. An attacker who compromises a domain could issue fraudulent credentials. Mitigation: OpenID Federation trust resolution provides a second check — the issuer must hold a valid Trust Mark that names the credential's instrument, and the Subordinate Entity Statement from the Trust Anchor pins the expected JWKS. Monitor DID document changes.
 
 4. **Credential correlation.** Every credential MUST carry an `id` ([00 §14.1 Q3.3](/specs/00-architecture-overview/)), and the same `id` appearing in different contexts links those contexts. Mitigations: mint each `id` as a fresh random UUID v4 that encodes nothing about the subject; never reuse an `id` across re-issuance; and rely on `termsOfUse` filtering (§7.5) to limit who sees a credential in the first place. Omitting the `id` is not permitted.
 
@@ -2782,7 +3017,7 @@ Cryptographic binding across formats (one key, or a proof linking keys) is possi
 | D3 | Representation to Organisations, not Persons | ⚪ Superseded by D33 | §3.5 — the representative is the instructed party (Person or Organisation); the firm is on the Transaction roster |
 | D32 | Role lives only on the relationship credential; every credential references the Transaction | ✅ Confirmed | §3.4–3.7a, §7.4 — no role on the roster; nothing nests |
 | D33 | One Representation per (representative, represented party) pair | ✅ Confirmed | §3.5 |
-| D4 | Property-level VCs, not first-class entity VCs | ✅ Confirmed | §3.2 — EPC is a PropertyCredential, not EPCCredential |
+| D4 | Property-level VCs, not first-class entity VCs | ✅ Confirmed | §3.2, §4.4 — EPC is a PropertyCredential, not EPCCredential, including where its schema is an instrument |
 | D5 | Sparse objects + dependency pruning | ✅ Decided (Dec 2026) | §5 — Claims representation model |
 | D6 | Simpler evidence model | ✅ Confirmed | §6 — Four evidence types replacing OIDC-derived schema |
 | D7 | Provider-hosted did:web for persons by default, did:key for self-custody; did:web for organisations, transactions and adapters | 🔄 Revised (provisional, Q4) | §3.2.1, [03 §1.3](/specs/03-did-methods/) |
@@ -2814,8 +3049,8 @@ SellerCapacityCredential                                  ⇒ Seller
 
 OfferCredential                                           ⇒ Buyer
   subject: urn:pdtf:offer:{id}
-  claims: buyer, transaction, offerId, amount, currency, status, conditions, buyerCircumstances
-  issuer: platform (on behalf of buyer)
+  claims: buyers[], transaction, offerId, amount, currency, status, conditions, buyerCircumstances
+  issuer: each buyer, one credential each, same subject
 
 GiftCredential                                            ⇒ Giftor
   subject: urn:pdtf:gift:{id}

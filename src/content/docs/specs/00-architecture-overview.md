@@ -4,9 +4,11 @@ description: "PDTF 2.0 specification document."
 ---
 
 
-**Version:** 0.15 (Draft)
-**Date:** 10 December 2026
+**Version:** 0.16 (Draft)
+**Date:** 30 December 2026
 **Author:** Ed Molyneux
+
+**Changes in v0.16:** Issuers are authorised for named instruments and not for entity types and paths ([04 §6](/specs/04-openid-federation/), D36). §6.2, §6.6, §9 and the verification flow follow. §3.2 and §3.6: joint buyers share one Offer ([01 §4.7](/specs/01-entity-graph/)).
 
 **Changes in v0.15:** §7 gives each role entity its own key, in place of a single platform key ([06 §3.3](/specs/06-key-management/)).
 
@@ -107,7 +109,7 @@ These are signed assertions linking a party to the transaction. They contain min
 | Entity | Identifier | Schema | Asserts | Role |
 |--------|-----------|--------|---------|------|
 | **SellerCapacity** | `urn:pdtf:capacity:{id}` | `v4/SellerCapacity.json` | This person/organisation sells, in this capacity (legal owner, executor, attorney…). Verified against `Title.registerExtract.proprietorship`. Issued for every seller. Revocable. | **implied**: Seller |
-| **Offer** | `urn:pdtf:offer:{id}` | `v4/Offer.json` | This person made this offer: amount, status, conditions, buyer circumstances. | **implied**: Buyer |
+| **Offer** | `urn:pdtf:offer:{id}` | `v4/Offer.json` | These people made this offer, one or more of them jointly: amount, status, conditions, buyer circumstances. | **implied**: Buyer |
 | **Gift** | `urn:pdtf:gift:{id}` | `v4/Gift.json` | This person gifts funds towards an offer, on these terms. | **implied**: Giftor |
 | **Representation** | `urn:pdtf:representation:{id}` | `v4/Representation.json` | This party is instructed by that party. One per (representative, represented party) pair. Revocable. | explicit: which kind (Conveyancer, Estate Agent, Mortgage Broker…) |
 | **TransactionRole** | `urn:pdtf:role:{id}` | `v4/TransactionRole.json` | This party takes this role, where no more specific relationship applies (Lender, Landlord, Tenant, Surveyor, Platform Support). | explicit: which role |
@@ -162,7 +164,7 @@ Transaction (did:web:platform.example.com:transactions:*)
     │         Titles are "for sale" because someone with a
     │         SellerCapacity credential says so.
     │
-    ├── Offer           buyer → Person/Organisation, offerId   ⇒ Buyer
+    ├── Offer           buyers[] → Person/Organisation, offerId   ⇒ Buyer (each)
     │     └── amount, status, conditions, buyer circumstances
     │
     ├── Gift            donor → Person/Organisation, offerId   ⇒ Giftor
@@ -179,7 +181,7 @@ Transaction (did:web:platform.example.com:transactions:*)
 
 **Participation decomposed:** The old "Participation" entity is replaced by five precise relationship credentials, each referencing the Transaction. (The sixth relationship credential, PropertyTitleLink, references no Transaction; see above.)
 - **SellerCapacity** — the capacity in which a party sells, linking a Person or Organisation DID to the Transaction (and optionally to a Title). The owner starts by asserting it; the account provider ([§6.6](#66-ecosystem-roles)) then verifies against Title.registerExtract.proprietorship (claim-vs-evidence separation). This is what establishes the right to sell.
-- **Offer** — a buyer's offer. Always identifies exactly one buyer; joint purchasers each hold one with the same `offerId`.
+- **Offer** — an offer to buy, naming every buyer who makes it. Joint buyers share one Offer, and each signs for it ([02 §3.7a](/specs/02-vc-data-model/)).
 - **Gift** — a giftor's contribution towards an offer. Carries the giftor's `offerId` so that `Offer ⇒ Buyer` stays exact.
 - **Representation** — one party instructed by another. The retainer is with the client, so a conveyancer is instructed by a person, not by an offer; a prospective buyer with no offer yet can still be represented. The credential model supports both Person and Organisation on either side.
 - **TransactionRole** — a role with no instructing party: the lender, a landlord or tenant, platform support. Also the fallback until a more specific relationship is established, so that every party with a role holds exactly one role-bearing credential.
@@ -545,7 +547,7 @@ Trust marks are the PDTF-specific mechanism for expressing what an entity is aut
 Each trust mark is a signed JWT issued by the trust anchor (or a delegated trust mark issuer), asserting that an entity meets the requirements for a specific role.
 
 :::note[Catalogue: provisional, consultation Q-TRUST-MARKS]
-The trust mark catalogue is stated once, in [04 §5](/specs/04-openid-federation/): `pdtf-verified-issuer`, `account-provider` and `regulated-conveyancer`. It is provisional pending consultation [Q-TRUST-MARKS](/consultation/#q-trust-marks). Data-category authority, such as title data or EPC data, is not a separate trust mark. It is the `delegation.authorised_paths` inside a `pdtf-verified-issuer` mark.
+The trust mark catalogue is stated once, in [04 §5](/specs/04-openid-federation/): `pdtf-verified-issuer`, `account-provider` and `regulated-conveyancer`. It is provisional pending consultation [Q-TRUST-MARKS](/consultation/#q-trust-marks). Data-category authority, such as title data or EPC data, is not a separate trust mark. It is the instruments named in `delegation.authorised_instruments` inside a `pdtf-verified-issuer` mark.
 :::
 
 **Trust mark structure** (see [04 §5.1](/specs/04-openid-federation/)):
@@ -559,19 +561,18 @@ The trust mark catalogue is stated once, in [04 §5](/specs/04-openid-federation
   "exp": 1713790800,
   "ref": "https://propdata.org.uk/trust-marks/pdtf-verified-issuer/policy",
   "delegation": {
-    "authorised_paths": [
-      "Title:/titleNumber",
-      "Title:/titleExtents",
-      "Title:/registerExtract/*",
-      "Title:/ownership/*"
-    ],
-    "trust_level": "trusted_proxy",
-    "proxy_for": "https://hmlr.gov.uk"
+    "authorised_instruments": [
+      {
+        "instrument": "https://trust.propdata.org.uk/schemas/instruments/titleRegister.json",
+        "trust_level": "trusted_proxy",
+        "proxy_for": "https://hmlr.gov.uk"
+      }
+    ]
   }
 }
 ```
 
-The `delegation` claim is a PDTF extension to the standard trust mark. It carries the **entity:path authorisation** — specifying exactly which credential subject paths an issuer is authorised to populate. This is PDTF's domain-specific contribution to the trust mark: not just "this entity is a verified issuer" but "this entity is authorised to issue credentials covering these specific data paths."
+The `delegation` claim is a PDTF extension to the standard trust mark. It names the **instruments** the issuer may issue ([02 §4.4](/specs/02-vc-data-model/)): which certificates, register entries, searches or reports, and for each its trust level and the source it stands in for. This is PDTF's domain-specific contribution to the trust mark: not just "this entity is a verified issuer" but "this entity is authorised to issue this certificate, on behalf of this source". Authority by entity type and path, which earlier drafts used throughout, remains only for a source with no instrument yet ([04 §6.6](/specs/04-openid-federation/)).
 
 ### 6.3 Issuer Accreditation
 
@@ -657,7 +658,7 @@ The framework has two sets of roles. **Transaction roles** (Seller, Buyer, Conve
 |---|---|---|---|---|
 | **Trust Anchor** | Publishes the federation's root statements and the rules for admission. Holds no data and serves no credentials | Entity Statements for its subordinates | Federation endpoints, the bootstrap bundle ([04 §3, §9.3](/specs/04-openid-federation/)) | Its key, pinned by verifiers |
 | **Trust Mark issuer** | Accredits entities for a role against published criteria ([04 §10.5](/specs/04-openid-federation/)). May be the Trust Anchor or a body it authorises, such as a regulator for conveyancers | Trust Marks | The mark policy at its `ref` URL | Named as a mark issuer in the Trust Anchor's configuration |
-| **Data provider** | Issues credentials about assets. A primary source issuing from its own records is a `root_issuer`; an adapter reproducing a source that does not issue is a `trusted_proxy` and names the source in `proxy_for` ([04 §8](/specs/04-openid-federation/)) | Property and Title credentials for its authorised paths, and PropertyTitleLink credentials where the link's rule makes it the issuer ([01 §3.2](/specs/01-entity-graph/)) | Its status lists, and an issuance endpoint | `pdtf-verified-issuer`, with `delegation.authorised_paths` and `trust_level` |
+| **Data provider** | Issues credentials about assets. A primary source issuing from its own records is a `root_issuer`; an adapter reproducing a source that does not issue is a `trusted_proxy` and names the source in `proxy_for` ([04 §8](/specs/04-openid-federation/)) | Responses to the instruments it is authorised for, as Property and Title credentials, and PropertyTitleLink credentials where the link's rule makes it the issuer ([01 §3.2](/specs/01-entity-graph/)) | Its status lists, and an issuance endpoint | `pdtf-verified-issuer`, naming each instrument and its trust level |
 | **Account provider** | Holds accounts for persons and firms that do not run their own infrastructure: hosts their DIDs, holds their keys, and signs their assertions only on their action ([02 §3.2.1](/specs/02-vc-data-model/); [06 §3.2](/specs/06-key-management/)). Verifies identity and binds it to the DID | IdentityBinding and SellerCapacity credentials; a person's or firm's own credentials, under that party's DID | Hosted DID documents (`did:web:{provider}:…`), and the status lists for what it issues | `account-provider`, with `delegation.hosted_dids` ([04 §5.4](/specs/04-openid-federation/)) |
 | **Orchestrator** | Runs a transaction. Mints the Transaction DID, hosts its DID document and service endpoints, keeps the roster, admits parties by issuing role credentials, and records milestones. "Orchestration" in other descriptions of a property data exchange | TransactionCredential and TransactionRole credentials | The Transaction DID document and its `PdtfTransactionEndpoint` ([03 §4.3, §6.1](/specs/03-did-methods/)); the transaction's credentials, or pointers to where they are held | `orchestrator` (proposed, [04 §5](/specs/04-openid-federation/)) |
 | **Repository** | Holds credentials about subjects on behalf of others, and answers subject queries ([03 §6.5](/specs/03-did-methods/)). A repository that keeps Property and Title credentials after a sale completes is a *custodian* for the enduring record | Nothing of its own. It serves what others issued, under their access policies ([07 §4.5](/specs/07-state-assembly/)) | Credentials it holds for others; a `PdtfSubjectQuery` service | `repository` (proposed, [04 §5](/specs/04-openid-federation/)) |
@@ -852,12 +853,12 @@ Each adapter is an **OID4VCI credential issuer** and an **OpenID Federation leaf
 
 ### 9.2 Initial Adapters (from existing collectors)
 
-Every adapter holds the `pdtf-verified-issuer` trust mark ([04 §5](/specs/04-openid-federation/); catalogue provisional, consultation Q-TRUST-MARKS). What differs between adapters is the `delegation.authorised_paths` inside it.
+Every adapter holds the `pdtf-verified-issuer` trust mark ([04 §5](/specs/04-openid-federation/); catalogue provisional, consultation Q-TRUST-MARKS). What differs between adapters is the instruments named inside it. Two of these have an instrument in review; the others are authorised by path until theirs is written ([04 §6.6](/specs/04-openid-federation/)).
 
-| Adapter | Source API | Credential Types | Authorised paths (`delegation`) | Priority |
+| Adapter | Source API | Credential Types | Authorised for (`delegation`) | Priority |
 |---------|-----------|-----------------|------------|----------|
-| `hmlr` | HMLR OC1/OC2 | `TitleCredential` | `Title:/registerExtract/*`, `Title:/titleExtents`, … | High |
-| `epc` | MHCLG EPC API | `PropertyCredential` (energy paths) | `Property:/energyEfficiency/*` | High (just rebuilt) |
+| `hmlr` | HMLR OC1/OC2 | `TitleCredential` | The title register instrument | High |
+| `epc` | MHCLG EPC API | `PropertyCredential` | The energy performance certificate instrument | High (just rebuilt) |
 | `ea-flood` | EA Flood Risk API | `PropertyCredential` (flood paths) | `Property:/environmentalIssues/flooding/*` | High |
 | `llc` | HMLR LLC API | `PropertyCredential` (LLC paths) | `Property:/localSearches/*` | Medium |
 | `bsr` | BSR Register API | `PropertyCredential` (building safety) | building safety paths | Medium |
@@ -869,7 +870,7 @@ Every adapter holds the `pdtf-verified-issuer` trust mark ([04 §5](/specs/04-op
 OID4VCI Credential Request
   → Adapter validates requester (OID4VP participation proof or pre-authorised code)
   → Adapter calls source API
-  → Adapter maps response to PDTF entity schema
+  → Adapter records the response as answers to its instrument (or, with no instrument yet, maps it to the entity schema)
   → Adapter signs VC with its KMS key
   → Returns signed VC in OID4VCI credential response
 ```
@@ -882,7 +883,7 @@ The pre-authorised code flow is typical for adapter-initiated issuance: an orche
 2. Adapter verifies the VP signature and the contained credential(s)
 3. Adapter checks credential is **not revoked** (status list, 14 §1)
 4. Adapter verifies its own **trust chain** is valid (federation metadata)
-5. Adapter checks `termsOfUse` of requested entity:paths against requester's role
+5. Adapter checks `termsOfUse` of the requested credential against requester's role
 6. If authorised: fetch data, issue VC, return
 7. If public data: no authentication required
 
@@ -915,7 +916,7 @@ Input: VC document
       → Walk authority_hints to trust anchor
       → Validate subordinate entity statements at each level
       → Verify trust marks held by issuer
-  → Check issuer's trust marks cover the credential's entity:path combinations
+  → Check issuer's trust mark names the credential's instrument (04 §6.1)
   → Check credential is not expired
   → Check credential revocation status (14 §1):
       → Fetch the status list credential from credentialStatus.statusListCredential (cached, short TTL)
@@ -1158,7 +1159,7 @@ For local development and unit testing, `did:key` eliminates all infrastructure 
 | 01 | `01-entity-graph.md` | DRAFTED | V4 schema decomposition, ID-keyed collections, entity relationships |
 | 02 | `02-vc-data-model.md` | DRAFTED | W3C VC mapping, evidence model, termsOfUse, claims representation |
 | 03 | `03-did-methods.md` | DRAFTED | did:key, did:web, URN schemes, DID document structure |
-| 04 | [`04-openid-federation.md`](/specs/04-openid-federation/) | Drafted | OpenID Federation trust architecture: Trust Anchor, Entity Statements, Trust Marks, entity:path `delegation` claim. |
+| 04 | [`04-openid-federation.md`](/specs/04-openid-federation/) | Drafted | OpenID Federation trust architecture: Trust Anchor, Entity Statements, Trust Marks, authority to issue by instrument. |
 | 05 | `05-hosted-adapter-services.md` | TODO | Adapter architecture as OID4VCI issuers, federation leaf entities, issuance flow, deployment |
 | 06 | `06-key-management.md` | DRAFTED | Key management service, key hierarchy, rotation, wallet binding, federation key handling. X25519 encryption key management deferred to Sub-spec 12. |
 | 07 | `07-state-assembly.md` | DRAFTED | composeV3/V4StateFromGraph, dependency pruning, migration |
@@ -1191,7 +1192,7 @@ All architectural decisions made through v0.4 of this document are baked into th
 | Q3.3 | Credential `id` required | Yes — every credential MUST include an `id` for deduplication during state assembly. Privacy implications of credential correlation are secondary to assembly determinism. Format: `urn:pdtf:vc:{uuid}`. | Apr 2026 |
 | Q4.1 | Organisation DID hosting for small firms | Both self-hosted `did:web` and orchestrator-hosted DIDs are supported. In Phase 1 and beyond, small firms are expected to use orchestrator-hosted identities — orchestrators provide the account and auth UX firms already rely on, and host their DIDs under the provider's domain, holding the keys ([03 D35](/specs/03-did-methods/), revised Dec 2026). | Apr 2026 |
 | Q4.2 | Lender access pattern | **Revised Oct 2026 (D32).** Lenders are parties to the transaction: added to the roster and issued a TransactionRoleCredential (`role: "Lender"`) per application (see sub-spec 02 §3.7). Restricted data requires a relationship credential on the transaction (SellerCapacity / Offer / Representation / TransactionRole), composed with `termsOfUse.roleRestrictions`. The earlier DelegatedConsentCredential, which carried an access `scope` and expiry, is withdrawn as an entity; whether a scoped consent credential should be layered on top for finer-grained access is an open consultation question. A credential can now be restricted to named parties with `termsOfUse.recipients` (02 §7.7), and a lender that must rely on a check requests a reliance credential addressed to it (02 §7.8). No role-based lender pooling. | Oct 2026 |
-| Q5.2 | Multiple issuers per path | Permitted and expected. Multiple commercial search providers, valuation services, and similar will legitimately issue credentials against the same entity:path combinations. Trust marks do not enforce exclusivity. | Apr 2026 |
+| Q5.2 | Multiple issuers of the same data | Permitted and expected. Multiple commercial search providers, valuation services, and similar will legitimately issue responses to the same instrument, or state the same facts through different ones. Trust marks do not enforce exclusivity. | Apr 2026 |
 | Q6.1–Q6.3 | Migration strategy | Migration proceeds by running PDTF v1 and v2 operations in parallel. New transactions start on v2; in-flight transactions continue on v1 until they close. When all active transactions support v2 output, v1 is retired. State assembly supports both formats throughout the overlap. | Apr 2026 |
 
 ### 14.2 Open consensus questions
@@ -1222,7 +1223,7 @@ Reordered to reflect the OpenID ecosystem alignment:
 
 1. **Entity graph spec** (01) — formalise v4 schemas, build on existing branch work
 2. **VC data model** (02) — define the credential format, evidence, termsOfUse
-3. **OpenID Federation** (04) — Trust Anchor, Entity Statements, Trust Marks, entity:path `delegation` authorisation
+3. **OpenID Federation** (04) — Trust Anchor, Entity Statements, Trust Marks, authority to issue by instrument
 4. **DID methods** (03) — key generation, DID document hosting, federation entity configuration
 5. **Key management** (06) — key management service setup, federation key handling
 6. **One adapter PoC** (05) — EPC adapter as OID4VCI credential issuer with federation entity configuration

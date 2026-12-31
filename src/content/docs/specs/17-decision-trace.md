@@ -4,10 +4,12 @@ description: "PDTF 2.0 specification document."
 ---
 
 
-**Version:** 0.4 (Draft)
-**Date:** 10 December 2026
+**Version:** 0.5 (Draft)
+**Date:** 16 December 2026
 **Author:** Ed Molyneux
 **Status:** Draft. The ten root decisions are traced, and twelve of the decisions within the strands
+
+**Changes in v0.5:** The PDR-S3-9 entry records that an instrument response ([02 §4.4](/specs/02-vc-data-model/)) keeps the entity type, and gives a provisional position on facts that span entities (S3-9e). PDR-S7-5 moves from (d) to (b), and PDR-S7-4 follows, because the `replaces` link is withdrawn ([14 §16.1](/specs/14-credential-revocation/)).
 
 **Changes in v0.4:** The PDR-S2-4 counter-argument names the orchestrator ([00 §6.6](/specs/00-architecture-overview/)) in place of "the platform running the transaction".
 
@@ -68,14 +70,14 @@ When a design changes, the entry for each decision it bears on changes in the sa
 | [PDR-S2-4](#52-pdr-s2-4-relationship-model) Relationship model | Options not lettered | Specified (D32, D33, D34) | R-INDEPENDENCE, R-WITHDRAWAL, R-ENTITLEMENT | [00 §3.3, §3.4](/specs/00-architecture-overview/); [01 §3.2, §3.3](/specs/01-entity-graph/); [16 §6.1](/specs/16-framework-ontology/) |
 | [PDR-S2-5](#53-pdr-s2-5-identifier-evolution) Identifier evolution | Options not lettered | Provisional (consultation Q-EVOLVING-IDS) | R-SUBJECT, R-IDENTIFIERS | [01 §4.2, §9.1](/specs/01-entity-graph/); [03 §10.1](/specs/03-did-methods/) |
 | [PDR-S3-2](#54-pdr-s3-2-credential-format) Credential format | (b), with (d) | Provisional (consultation Q-CREDENTIAL-FORMAT) | R-SEMANTICS, R-INTEROPERATION, R-ALIGNMENT, R-MINIMISATION, R-CLASSIFICATION, R-ARTEFACT | [02 §2.4, §9, §15.2](/specs/02-vc-data-model/); [00 §4.4](/specs/00-architecture-overview/); [14 §1](/specs/14-credential-revocation/) |
-| [PDR-S3-9](#55-pdr-s3-9-credential-typology) Credential typology | Options not lettered | Specified (D4) for S3-9a, S3-9b, S3-9c, S3-9g and S3-9h; no position on S3-9d, S3-9e and S3-9f | R-SEMANTICS, R-EXTENSION, R-INDEPENDENCE, R-LIABILITY | [00 §1.1](/specs/00-architecture-overview/); [02 §3.1, §3.2](/specs/02-vc-data-model/); [04 §6.1](/specs/04-openid-federation/); [07 §3.5](/specs/07-state-assembly/) |
+| [PDR-S3-9](#55-pdr-s3-9-credential-typology) Credential typology | Options not lettered | Specified (D4) for S3-9a, S3-9b, S3-9c, S3-9g and S3-9h; provisional (consultation Q-GROUNDING) for S3-9e; no position on S3-9d and S3-9f | R-SEMANTICS, R-EXTENSION, R-INDEPENDENCE, R-LIABILITY | [00 §1.1](/specs/00-architecture-overview/); [02 §3.1, §3.2, §4.4](/specs/02-vc-data-model/); [04 §6.1](/specs/04-openid-federation/); [07 §3.5](/specs/07-state-assembly/) |
 | [PDR-S5-10](#56-pdr-s5-10-subject-discovery) Subject discovery | Options not lettered | Provisional (consultation Q-SUBJECT-DISCOVERY) | R-DISCOVERY, R-ENTITLEMENT, R-CONTROLLER, R-DATA-PATH | [03 §6.4, §6.5](/specs/03-did-methods/); [00 §5.3](/specs/00-architecture-overview/); [04 §5](/specs/04-openid-federation/); [18 §5, §7](/specs/18-architecture-alternatives/) |
 | [PDR-S6-5](#57-pdr-s6-5-encryption-between-parties-and-at-rest) Encryption between parties and at rest | Options not lettered | Specified as a target only; the access tiers are provisional (consultation Q-ACCESS-CONTROL, Q-FILE-ACCESS) | R-CONFIDENTIALITY, R-MINIMISATION, R-CONTROLLER, R-ARTEFACT, R-COPIES | [00 §12.4, §12.5](/specs/00-architecture-overview/); [02 §6.6, §7.7](/specs/02-vc-data-model/) |
 | [PDR-S6-9](#58-pdr-s6-9-disclosure-classification) Disclosure classification | Options not lettered | Provisional (consultation Q-ACCESS-CONTROL, Q-FILE-ACCESS) | R-CLASSIFICATION, R-PUBLIC, R-ENTITLEMENT, R-COPIES | [02 §7.1, §7.2, §7.3](/specs/02-vc-data-model/); [07 §4.5](/specs/07-state-assembly/); [16 §8.2](/specs/16-framework-ontology/) |
 | [PDR-S6-10](#59-pdr-s6-10-entitlement-demonstration) Entitlement demonstration | Options not lettered | Provisional (consultation Q-ACCESS-CONTROL) | R-ENTITLEMENT, R-ABSENCE, R-PARTICIPATION | [00 §5.4, §12.3, §6.6](/specs/00-architecture-overview/); [02 §7.4, §7.5, §7.7](/specs/02-vc-data-model/) |
 | [PDR-S7-3](#510-pdr-s7-3-validity-and-refresh-policy-per-data-type) Validity and refresh policy per data type | (c), with (b) | Proposed (14 §16, no consultation question) | R-REUSE, R-WITHDRAWAL, R-LIABILITY | [14 §16.2, §16.3, §16.4, §16.5](/specs/14-credential-revocation/); [07 §4.5](/specs/07-state-assembly/) |
-| [PDR-S7-4](#511-pdr-s7-4-correction-versus-withdrawal) Correction versus withdrawal | Options not lettered | Specified for revocation and suspension; the replacement reason is proposed (14 §16.1) | R-WITHDRAWAL, R-LIABILITY | [14 §1, §8, §16.1, §16.6](/specs/14-credential-revocation/) |
-| [PDR-S7-5](#512-pdr-s7-5-supersession) Supersession | (d) | Specified for revocation on replacement (14 §1); the back-reference is proposed (14 §16.1) | R-WITHDRAWAL, R-LIABILITY | [14 §1, §16.1](/specs/14-credential-revocation/); [02 §5.5](/specs/02-vc-data-model/); [07 §7.3](/specs/07-state-assembly/) |
+| [PDR-S7-4](#511-pdr-s7-4-correction-versus-withdrawal) Correction versus withdrawal | Options not lettered | Specified for revocation and suspension; that no reason is recorded is proposed (14 §16.1) | R-WITHDRAWAL, R-LIABILITY | [14 §1, §8, §16.1, §16.6](/specs/14-credential-revocation/) |
+| [PDR-S7-5](#512-pdr-s7-5-supersession) Supersession | (b) | Specified for revocation (14 §1); that the new credential stands alone is proposed (14 §16.1) | R-WITHDRAWAL, R-LIABILITY | [14 §1, §16.1](/specs/14-credential-revocation/); [02 §5.5](/specs/02-vc-data-model/); [07 §7.3](/specs/07-state-assembly/) |
 
 ## 4. Root Decisions
 
@@ -103,7 +105,7 @@ When a design changes, the entry for each decision it bears on changes in the sa
 
 **Reasons.** An existing schema in production use gives the first increment a vocabulary that already covers the property information forms (R-INCREMENTAL). Grounding each field in an external vocabulary gives a field a meaning that does not depend on one schema's documentation (R-SEMANTICS). Admitting other grounded schemas means an extension, or another sector's vocabulary, does not have to be mapped field by field into this one (R-EXTENSION, R-INTEROPERATION).
 
-**Strongest counter-argument.** Taking any participant's existing schema as the reference shape makes that schema's structure the starting point, and the burden of argument falls on whoever wants it changed. The grounding that is meant to make the schema one option among several is a pilot: its terms are unreviewed and its entity anchors undecided (02 §10.6). Until the grounding is complete, admissibility of other schemas is a mechanism rather than a demonstrated result.
+**Strongest counter-argument.** Taking any participant's existing schema as the reference shape makes that schema's structure the starting point, and the burden of argument falls on whoever wants it changed. The grounding that is meant to make the schema one option among several is an unreviewed draft: its terms are candidates and its entity anchors undecided (02 §10.6). Until the grounding is complete, admissibility of other schemas is a mechanism rather than a demonstrated result.
 
 **What would change the reading.** If an external ontology were shown to cover residential conveyancing facts to a comparable depth, (b) would cost less in the long run. If grounding cannot carry the meaning of a field well enough for two schemas to be composed, the option narrows to (a).
 
@@ -153,9 +155,9 @@ When a design changes, the entry for each decision it bears on changes in the sa
 
 ### 4.5 PDR-S4-1: Locus of trust
 
-**Reading: (c), with (e), (f).** (c) Federated, composed with (e) and (f) for some issuers. A trust anchor publishes signed statements and trust marks carrying path-level authorisation, verifiable offline. Primary sources can act as root issuers, and regulators issuing professional trust marks is a possible target. (b) is compared and not taken.
+**Reading: (c), with (e), (f).** (c) Federated, composed with (e) and (f) for some issuers. A trust anchor publishes signed statements and trust marks naming the instruments each issuer may issue, verifiable offline. Primary sources can act as root issuers, and regulators issuing professional trust marks is a possible target. (b) is compared and not taken.
 
-**Reasons.** A verifier trusts a pinned anchor key and follows a signed chain, so it needs no call to a registry at verification time (R-INDEPENDENCE, R-DATA-PATH). Authority is itself a signed, dated statement with a stated basis (R-AUTHORITY). Path-level authorisation lets an issuer be authoritative for particular facts rather than a whole category. Accreditation follows published criteria with recorded refusals and review (R-ENTRY, proposed in 04 §10.5).
+**Reasons.** A verifier trusts a pinned anchor key and follows a signed chain, so it needs no call to a registry at verification time (R-INDEPENDENCE, R-DATA-PATH). Authority is itself a signed, dated statement with a stated basis (R-AUTHORITY). Authorisation by instrument lets an issuer be authoritative for the particular certificate, search or report it answers for, rather than for a whole category. Accreditation follows published criteria with recorded refusals and review (R-ENTRY, proposed in 04 §10.5).
 
 **Strongest counter-argument.** Federation depends on operational capability that is not widely deployed in the UK, and an anchor every verifier pins is a dependency even if no data flows through it. In the first phase one organisation holds the anchor and every trust-mark role (04 §10.1), which is the condition R-PARTICIPATION tests for. The decision map's distinction between expressing an authority that already exists and establishing one is not yet drawn in the specification.
 
@@ -334,19 +336,19 @@ When a design changes, the entry for each decision it bears on changes in the sa
 
 ### 5.5 PDR-S3-9: Credential typology
 
-**Reading: Options not lettered.** Yes: a fixed, flat set of ten named types, one for each entity and relationship, binding for the specification's own credentials. No type per category of data and no catch-all type. The sub-decisions: the axis is the entity (S3-9a); ten types, flat (S3-9b); binding (S3-9c); migration by parallel running (S3-9h). Versioning (S3-9d), facts spanning types (S3-9e) and composition invariance (S3-9f) have no position.
+**Reading: Options not lettered.** Yes: a fixed, flat set of ten named types, one for each entity and relationship, binding for the specification's own credentials. No type per category of data and no catch-all type. The sub-decisions: the axis is the entity (S3-9a); ten types, flat (S3-9b); binding (S3-9c); migration by parallel running (S3-9h). Facts spanning types (S3-9e): provisionally, a response to a form takes the type of its main entity, and the others are identified from the transaction when state is composed. Versioning (S3-9d) and composition invariance (S3-9f) have no position.
 
-**Reasons.** Types follow subjects, so a type never spans two subjects and a credential's subject is fixed by its type (R-SEMANTICS). Authority within a type is expressed by paths, the fallback the decision map anticipates for a type that spans authorities (R-INDEPENDENCE, R-LIABILITY). Without a catch-all type, every fact has a defined home, and grounded facts with no equivalent go to a marked sidecar rather than an untyped credential (R-EXTENSION).
+**Reasons.** Types follow subjects, so a credential has one subject and its kind is fixed by the type (R-SEMANTICS). Where the data is a form or a source record, the schema names the instrument, so the type set does not grow with the sources. Authority within a type is expressed by naming instruments, a finer unit than the type, as the decision map anticipates is needed for a type that spans authorities (R-INDEPENDENCE, R-LIABILITY). Without a catch-all type, every fact has a defined home, and grounded facts with no equivalent go to a marked sidecar rather than an untyped credential (R-EXTENSION).
 
-**Strongest counter-argument.** Typing by entity puts every property fact, from a flood risk to an EPC, under one type, so a type says little about what a credential contains or who may issue it; path authorisation carries the weight. The three sub-decisions without a position are the ones the decision map ties to change over time, and composition is not yet shown to be invariant (02 §5.5; 07 §3.5).
+**Strongest counter-argument.** Typing by entity puts every property fact, from a flood risk to an EPC, under one type, so a type says little about what a credential contains or who may issue it; authorisation by instrument carries the weight, and every source needs a published instrument before it can. The sub-decisions without a position are ones the decision map ties to change over time, and composition is not yet shown to be invariant (02 §5.5; 07 §3.5).
 
-**What would change the reading.** If path authorisation proves unmanageable at type granularity in practice, a typology by authoritative source (the S3-9a alternative) would serve R-LIABILITY better.
+**What would change the reading.** If authorising by instrument proves unmanageable in practice, for example because editions change faster than trust marks are renewed, a typology by authoritative source (the S3-9a alternative) would serve R-LIABILITY better.
 
-**Status in the specification.** Specified (D4) for S3-9a, S3-9b, S3-9c, S3-9g and S3-9h; no position on S3-9d, S3-9e and S3-9f.
+**Status in the specification.** Specified (D4) for S3-9a, S3-9b, S3-9c, S3-9g and S3-9h; provisional (consultation Q-GROUNDING) for S3-9e; no position on S3-9d and S3-9f.
 
 **Requirements.** R-SEMANTICS, R-EXTENSION, R-INDEPENDENCE, R-LIABILITY.
 
-**Specification.** [00 §1.1](/specs/00-architecture-overview/); [02 §3.1, §3.2](/specs/02-vc-data-model/); [04 §6.1](/specs/04-openid-federation/); [07 §3.5](/specs/07-state-assembly/).
+**Specification.** [00 §1.1](/specs/00-architecture-overview/); [02 §3.1, §3.2, §4.4](/specs/02-vc-data-model/); [04 §6.1](/specs/04-openid-federation/); [07 §3.5](/specs/07-state-assembly/).
 
 ---
 
@@ -442,15 +444,15 @@ When a design changes, the entry for each decision it bears on changes in the sa
 
 ### 5.11 PDR-S7-4: Correction versus withdrawal
 
-**Reading: Options not lettered.** Not distinct operations on status: a correction is a revocation plus a reissue, a withdrawal is a revocation. They are distinguished on the replacement, which names what it replaces with a reason (corrected, updated or renewed). Suspension is the one distinct status operation, for disputes and investigations.
+**Reading: Options not lettered.** Not distinct operations on status: a correction is a revocation plus a reissue, a withdrawal is a revocation. A new credential does not say which it follows. Suspension is the one distinct status operation, for disputes and investigations.
 
-**Reasons.** One status operation keeps the status list simple and cacheable. The reason on the replacement lets a consumer tell a correction from an update and find the successor, and subscribers are told of the change (R-WITHDRAWAL, R-LIABILITY).
+**Reasons.** One status operation keeps the status list simple and cacheable. Each credential stands alone, so it can be read and checked without any other. Subscribers are told of a change of status (R-WITHDRAWAL).
 
-**Strongest counter-argument.** A withdrawal with no replacement carries no reason at all, because status is a bit, so a consumer cannot tell an error from, say, the end of a relationship. Revocation by a party other than the issuer is unresolved.
+**Strongest counter-argument.** Neither a withdrawal nor a reissue carries a reason, so a consumer cannot tell an error from an update or from the end of a relationship without comparing credentials or asking the issuer. That serves R-LIABILITY poorly. Revocation by a party other than the issuer is unresolved.
 
 **What would change the reading.** Evidence that consumers act differently on withdrawal for error than on other revocations would argue for a reason on status itself, at a cost in status-list privacy (S7-6).
 
-**Status in the specification.** Specified for revocation and suspension; the replacement reason is proposed (14 §16.1).
+**Status in the specification.** Specified for revocation and suspension; that no reason is recorded is proposed (14 §16.1).
 
 **Requirements.** R-WITHDRAWAL, R-LIABILITY.
 
@@ -460,15 +462,15 @@ When a design changes, the entry for each decision it bears on changes in the sa
 
 ### 5.12 PDR-S7-5: Supersession
 
-**Reading: (d).** (d): the replacement names the credential it supersedes and why, for audit, and the old credential is revoked, for discovery. An issuer replacing its own credential has to revoke the old one. A credential whose paths are pruned by another issuer's later credential stays valid, and conflict resolution between issuers is not prescribed.
+**Reading: (b).** (b): the new credential does not name the one it follows, and the issuer revokes the old one where it should no longer be accepted. A credential whose paths are pruned by another issuer's later credential stays valid, and conflict resolution between issuers is not prescribed.
 
-**Reasons.** Status makes the old credential's withdrawal discoverable by anyone holding it; the back-reference gives an audit trail from old to new and the reason for the change (R-WITHDRAWAL, R-LIABILITY).
+**Reasons.** Status makes the old credential's withdrawal discoverable by anyone holding it (R-WITHDRAWAL). Each credential stands alone, so an issuer needs no knowledge of what it issued before, and the current value comes from composition.
 
-**Strongest counter-argument.** The options paper expects the difficulty to surface in interaction with per-type versioning, which has no position here (S3-9d), and only in real reissue sequences across more than one implementation. Supersession between different issuers is deliberately not expressed as a reference, so a consumer finds it only through composition.
+**Strongest counter-argument.** The options paper expects the difficulty to surface in interaction with per-type versioning, which has no position here (S3-9d), and only in real reissue sequences across more than one implementation. With no back-reference there is no audit trail from old to new in the credentials themselves, and a consumer finds supersession only through composition (R-LIABILITY).
 
-**What would change the reading.** A build round in which back-references and revocation diverge, for example a replacement issued before the old credential is revoked, would argue for one of (a) or (b) alone, with an ordering rule.
+**What would change the reading.** A need in practice to show why a credential was reissued, or to trace one from its predecessor, would argue for restoring the back-reference, (d).
 
-**Status in the specification.** Specified for revocation on replacement (14 §1); the back-reference is proposed (14 §16.1).
+**Status in the specification.** Specified for revocation (14 §1); that the new credential stands alone is proposed (14 §16.1).
 
 **Requirements.** R-WITHDRAWAL, R-LIABILITY.
 

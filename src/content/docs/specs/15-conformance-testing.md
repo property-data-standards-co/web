@@ -5,11 +5,13 @@ description: "PDTF 2.0 conformance levels, test vectors, and interop protocols."
 
 # 15 Conformance Testing
 
-**Version:** 0.7 (Draft)
-**Date:** 9 December 2026
+**Version:** 0.8 (Draft)
+**Date:** 30 December 2026
 **Author:** Ed Molyneux
 
 **Parent:** [00 — Architecture Overview](/specs/00-architecture-overview/)
+
+**Changes in v0.8:** The federation tests in §2.3 cover authority by instrument ([04 §6](/specs/04-openid-federation/)).
 
 **Changes in v0.7:** Consultation questions are cited by identifier (for example Q-CREDENTIAL-FORMAT) rather than by number.
 
@@ -120,7 +122,7 @@ A requirement that no test cites is untested, and the suite reports coverage as 
 1. **VC Verification:** Valid VCs, tampered subjects, wrong `typ` or `cty`, unapproved or digest-mismatched contexts, invalid or replayed holder presentations, invalid dates, missing required fields.
 2. **DID Resolution:** Valid `did:key` derivations, valid `did:web` documents, incorrect `assertionMethod` arrays, key format errors.
 3. **Status Lists:** Active credentials, revoked credentials, suspended credentials, out-of-bounds indices, unsigned or wrongly-signed status lists.
-4. **Federation Trust Resolution:** Trust Mark `delegation.authorised_paths` coverage, unauthorised paths, wildcard matching (e.g. `Title:*`), trust level inheritance.
+4. **Federation Trust Resolution:** A response to an instrument the Trust Mark names, to one it does not name, and to another edition of one it names; one issuer at different trust levels for two instruments; a proxy whose evidence names another source; a person's response to an instrument only a source can issue. On the transitional route, uncovered paths and wildcard matching (e.g. `Title:/registerExtract/*`).
 5. **State Assembly:** Pruning tests (e.g. changing `heatingType` to "None" and ensuring `centralHeatingDetails` is stripped).
 
 ## 3. Interoperability Protocol

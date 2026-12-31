@@ -23,7 +23,7 @@ A credential signed in **any** language can be verified in **any** other languag
 | TIR path matching | ✅ | ✅ | ✅ | ✅ |
 | DID document resolution | ✅ | ✅ | ✅ | ✅ |
 
-The TIR path-matching vectors exercise the entity:path wildcard matching in the libraries' legacy Trusted Issuer Registry module. PDTF2 replaced the TIR with OpenID Federation, where entity:path patterns are carried in the Trust Mark's `delegation.authorised_paths` ([04 §6](/specs/04-openid-federation/#6-entitypath-authorisation-delegation-claim)).
+The TIR path-matching vectors exercise the entity:path wildcard matching in the libraries' legacy Trusted Issuer Registry module. PDTF2 replaced the TIR with OpenID Federation, where entity:path patterns remain only for a source with no instrument yet, in the Trust Mark's `delegation.authorised_paths` ([04 §6.6](/specs/04-openid-federation/#66-transitional-a-source-with-no-instrument-yet)).
 
 ---
 

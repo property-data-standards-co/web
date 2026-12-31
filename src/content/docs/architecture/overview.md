@@ -35,7 +35,7 @@ PDTF2 decomposes the monolithic property data pack into ten distinct entities:
 | **Person** | `did:web` (provider-hosted) or `did:key` | Natural person: name, contact details, verification status. Role-free. |
 | **Organisation** | `did:web` | Legal entity: law firm, estate agency, lender. |
 | **SellerCapacity** | URN (generated) | The capacity in which a Person or Organisation sells. Implies the Seller role. Revocable. |
-| **Offer** | URN (generated) | A buyer's offer: amount, status, conditions. Implies the Buyer role. |
+| **Offer** | URN (generated) | An offer from one buyer or joint buyers: amount, status, conditions. Implies the Buyer role for each. |
 | **Gift** | URN (generated) | A gift of funds towards a purchase. Implies the Giftor role. |
 | **Representation** | URN (generated) | One party instructed by another, with the kind of representation as its role. Revocable. |
 | **TransactionRole** | URN (generated) | A role with no more specific relationship: lender, landlord, tenant, surveyor. |

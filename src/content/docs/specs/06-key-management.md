@@ -4,11 +4,13 @@ description: "PDTF 2.0 specification document."
 ---
 
 
-**Version:** 0.9 (Draft)
-**Date:** 10 December 2026
+**Version:** 0.10 (Draft)
+**Date:** 30 December 2026
 **Author:** Ed Molyneux
 **Status:** Draft
 **Parent:** [00 — Architecture Overview](/specs/00-architecture-overview/)
+
+**Changes in v0.10:** Adapter Trust Marks name instruments in place of paths ([04 §6](/specs/04-openid-federation/)).
 
 **Changes in v0.9:** Keys follow the ecosystem roles of [00 §6.6](/specs/00-architecture-overview/). The single platform key becomes one key per role entity (orchestrator, account provider, repository), and the Trust Anchor key is listed as a category of its own (§3.3). §3.3, §4.5, §12.3 to §12.5 said the platform key signs Entity Statements and Trust Marks, against §5.1 and §7.3, which give that to the Trust Anchor key; the Trust Anchor key now signs them throughout. A user's key is held and used by their account provider (§3.2, §10).
 
@@ -154,7 +156,7 @@ Adapter keys are the workhorses of the system. Each trusted proxy adapter — HM
 **Why one key per adapter:**
 - **Blast radius containment.** If a key is compromised, only one adapter's credentials are affected.
 - **Independent rotation.** Each adapter can rotate keys on its own schedule.
-- **Federation granularity.** Trust Mark `delegation.authorised_paths` maps issuer DIDs to entity:path permissions. One DID per adapter means fine-grained trust delegation.
+- **Federation granularity.** Trust Mark `delegation.authorised_instruments` names the instruments each issuer DID may issue. One DID per adapter means fine-grained trust delegation.
 
 ### 3.2 User Keys
 
@@ -456,7 +458,7 @@ The key hierarchy establishes a trust chain:
 Trust Anchor Key (https://propdata.org.uk)
     │
     ├── Signs Trust Marks ──→ Adapter DIDs receive pdtf-verified-issuer Trust Marks
-    │                  for specific entity:path combinations
+    │                  for named instruments
     │
     ├── Adapter Keys (did:web:adapters.propdata.org.uk:{adapter})
     │   └── Sign source-derived VCs ──→ Verifiable by resolving
@@ -498,7 +500,7 @@ Adapter keys are generated when a new trusted proxy adapter is provisioned.
    → Publish DID document at https://adapters.propdata.org.uk/{adapter}/did.json
 
 5. Issue a `pdtf-verified-issuer` Trust Mark and Subordinate Entity Statement for the adapter DID
-   → Populate `delegation.authorised_paths` with the adapter's entity:path permissions
+   → Populate `delegation.authorised_instruments` with the adapter's instruments, each with its trust level and source
    → Sign with the Trust Anchor key
 ```
 
@@ -961,7 +963,7 @@ Verification is the counterpart to signing — and it's the more important opera
            │
            ▼
 ┌─────────────────────┐
-│  Federation lookup    │  Is issuer trusted for this entity:path?
+│  Federation lookup    │  Is issuer trusted for this instrument? 
 └──────────┬──────────┘
            │
            ▼
@@ -1566,7 +1568,7 @@ Costs depend on the service chosen and are deployment-specific; they are left to
 | **KMS** | Key management service — a managed service that generates and holds keys, does not export them, and performs signing inside its own boundary |
 | **Multibase** | Self-describing base encoding (prefix identifies the encoding) |
 | **Multicodec** | Self-describing codec identifier (prefix identifies the key type) |
-| **Trust Anchor** | Root entity of the OpenID Federation — signs Entity Statements and Trust Marks that map issuer DIDs to entity:path trust permissions |
+| **Trust Anchor** | Root entity of the OpenID Federation — signs Entity Statements and Trust Marks that name the instruments each issuer may issue |
 
 ## Appendix B: Related Specifications
 
