@@ -4,11 +4,17 @@ description: "PDTF 2.0 specification document."
 ---
 
 
-**Version:** 0.21 (Draft)
-**Date:** 1 January 2027
+**Version:** 0.24 (Draft)
+**Date:** 2 January 2027
 **Author:** Ed Molyneux
 **Status:** Draft
 **Parent:** [00 — Architecture Overview](/specs/00-architecture-overview/)
+
+**Changes in v0.24:** §7.8 is rewritten (provisional, consultation Q-RELIANCE). Shared evidence, which each firm uses in its own due diligence, and reliance credentials made out to one firm are equal routes. A reliance credential may be a report of its own kind as well as the same result reissued. New policy fields `relianceBasis` and `relianceFor`; `relianceTerms` is now required with `relyingParty` (§7.2). New evidence type `CredentialReference` identifies the credential a report rests on (§6.4). §3.10 makes screening a credential of its own, apart from the identity check.
+
+**Changes in v0.23:** §8.3 gives the encoding of a status list exactly as the W3C recommendation does, and §9 says which key signs a presentation.
+
+**Changes in v0.22:** §9.2 and §9.3 state what an `eddsa-jcs-2022` signature is made over. Every credential that carries data about a property, a title or a person is a response to an instrument (D39, [19 §2](/specs/19-instruments/)). The entity-shaped route is withdrawn, §3.2, §3.3, §4.2, §11.1 and §12.5 show instrument responses, and §5 now says that it describes the composition of facts. What an instrument publishes and how its answers are given meaning move from §4.4 to [19 §3 and §6](/specs/19-instruments/). §15.1: another organisation's schema is an instrument that it publishes. §10.6 has the current figures.
 
 **Changes in v0.21:** §7.5: a pending offer gives the Prospective Buyer role and an accepted one the Buyer role, as §7.4 says. §7.5 had given the Buyer role whatever the status. What a bidder can read is unchanged. Roles come from credentials the requester presents or the system already holds ([11 §4](/specs/11-api-design/)).
 
@@ -60,14 +66,14 @@ Every piece of property data in PDTF 2.0 — from an EPC rating to an ownership 
 
 **Scope:**
 - Credential envelope structure (W3C VC 2.0 conformance)
-- PDTF-specific credential types and their `credentialSubject` shapes
-- Claims representation: sparse objects with MERGE semantics and dependency pruning
+- PDTF-specific credential types, and how a credential carries the answers to an instrument
+- Composing the facts of several credentials: sparse objects with MERGE semantics and dependency pruning
 - Evidence model (simplified from OIDC-derived schema)
 - Terms of use (access control metadata)
 - Credential status (the revocation reference each credential carries; the mechanism is stated in [14 §1](/specs/14-credential-revocation/))
 - Securing mechanism (VC-JOSE-COSE `vc+jwt`, required of issuers; Data Integrity MAY be added alongside — provisional)
 - JSON-LD context and semantic grounding
-- Claims built to other grounded schemas, and credentials in other formats
+- Other organisations' schemas, and credentials in other formats
 - Migration path from current OIDC verified claims
 
 **Out of scope:**
@@ -89,12 +95,12 @@ Every PDTF credential MUST include:
 
 | Property | W3C Status | PDTF Requirement | Notes |
 |----------|-----------|-------------------|-------|
-| `@context` | Required | Required | VC v2 context, then the PDTF context or the context of another grounded schema (§10, §15.1). The carrier of each field's meaning |
+| `@context` | Required | Required | VC v2 context, then the PDTF context and, for an instrument response, the instrument's own (§10.1). The carrier of each field's meaning |
 | `type` | Required | Required | Always includes `VerifiableCredential` + PDTF-specific type |
 | `issuer` | Required | Required | DID string (not object form) |
 | `validFrom` | Optional in W3C | **Required** in PDTF | ISO 8601 datetime — when data was asserted/retrieved |
 | `credentialSubject` | Required | Required | Single subject (not array). `id` is always present. |
-| `credentialSchema` | Optional in W3C | **Required** in PDTF | A `JsonSchema` entry naming the v4 entity schema, the instrument's response schema (§4.4) or the other grounded schema (§15.1) the subject conforms to. Structure comes from the schema; meaning from the context |
+| `credentialSchema` | Optional in W3C | **Required** in PDTF | A `JsonSchema` entry naming the instrument's response format (§4.4) or, for the credentials of [19 §2.2](/specs/19-instruments/), the v4 entity schema. Structure comes from the schema; meaning from the context |
 | `credentialStatus` | Optional in W3C | **Required** in PDTF | A `BitstringStatusListEntry`. The mechanism is provisional and is stated in [14 §1](/specs/14-credential-revocation/); see §8 |
 | Securing | — | **Required** | An enveloping JOSE signature (`vc+jwt`, §9); an embedded Data Integrity `proof` MAY be added alongside it (§9.1) |
 
@@ -136,7 +142,7 @@ PDTF issues its own credentials in the **W3C VC Data Model 2.0, in compacted JSO
 
 **What the choice costs, stated first.**
 - **A JOSE signature protects bytes, not RDF meaning.** The meaning of a signed credential is only as fixed as its contexts. Contexts are therefore immutable, versioned and pinned (`relatedResource` digests, locally held copies; §10.7). Context governance becomes a security control.
-- **Selective disclosure is not native.** PDTF meets data minimisation by issuing fine-grained credentials, each covering a sparse set of paths on one entity (§4.2, D4), and by `termsOfUse` filtering (§7), rather than by cryptographic selective disclosure. The JSON-LD selective-disclosure cryptosuites are either linkable (`ecdsa-sd-2023`) or not yet final (`bbs-2023`). Selective disclosure matters most for person-centric credentials, which wallets hold as mdoc or SD-JWT VC and which §15.2 accepts in those formats. Whether PDTF should also define an SD-JWT VC form of its own person-centric credentials is consultation Q-CREDENTIAL-FORMAT.
+- **Selective disclosure is not native.** PDTF meets data minimisation by issuing fine-grained credentials, each holding one response, or one section of one, about one entity (§4.4), and by `termsOfUse` filtering (§7), rather than by cryptographic selective disclosure. The JSON-LD selective-disclosure cryptosuites are either linkable (`ecdsa-sd-2023`) or not yet final (`bbs-2023`). Selective disclosure matters most for person-centric credentials, which wallets hold as mdoc or SD-JWT VC and which §15.2 accepts in those formats. Whether PDTF should also define an SD-JWT VC form of its own person-centric credentials is consultation Q-CREDENTIAL-FORMAT.
 - **Wallet reach.** The OpenID4VC High Assurance Interoperability Profile requires SD-JWT VC or mdoc, and the EU wallet's qualified tier is limited to those two. A W3C-format credential is held only by wallets that choose to support it. The EU framework permits W3C VCDM 2.0 for non-qualified attestations.
 - **Protocol profiles lag.** OpenID4VCI 1.0 offers `jwt_vc_json-ld`, but OpenID4VP 1.0 defines only `jwt_vc_json` (described as not using JSON-LD) and `ldp_vc`, and both cite VCDM 1.1. Presenting a JSON-LD VCDM 2.0 credential secured as `vc+jwt` needs a profile note (§9, §13.4).
 - **Moving targets.** VCDM 2.1 is in progress, and VC JSON Schema is a Candidate Recommendation.
@@ -155,7 +161,7 @@ PDTF credentials use a **single** `credentialSubject` (not an array). The `crede
 {
   "credentialSubject": {
     "id": "urn:pdtf:uprn:100023456789",
-    "energyEfficiency": { ... }
+    "ratings": { ... }
   }
 }
 ```
@@ -170,22 +176,25 @@ Not:
 }
 ```
 
-If a credential needs to make assertions about multiple entities, issue separate credentials. This keeps the trust chain clean: one issuer, one subject, one set of claims, one proof.
+Where two entities each have a response of their own, such as two titles, each is its own credential. This keeps the trust chain clean: one issuer, one subject, one response, one proof.
 
-An instrument response (§4.4) still has one subject, but its answers can also state facts about other entities in the transaction, such as the sale. A form is answered and signed as one document, and splitting it by entity would lose what was signed.
+An instrument response (§4.4) has one subject, but its answers can also state facts about other entities in the transaction, such as the sale. A form is answered and signed as one document, and splitting it by entity would lose what was signed.
 
 ---
 
 ## 3. PDTF Credential Types
 
-Each entity type in the PDTF entity graph (see [01 — Entity Graph](/specs/01-entity-graph/)) has a corresponding credential type. The credential type determines the expected shape of `credentialSubject` and the valid `credentialSubject.id` identifier format.
+Each credential type names the entity a credential is about (see [01 — Entity Graph](/specs/01-entity-graph/)) and so fixes the valid form of `credentialSubject.id`. What fixes the rest of `credentialSubject` depends on the kind of credential:
+
+- A `PropertyCredential`, `TitleCredential` or `PersonCredential` carries data, and is always a response to an **instrument**: the form, certificate, register entry, search or report it came from (§4.4, [19 §2](/specs/19-instruments/)). The instrument fixes the shape.
+- Every other type records a relationship, the sale itself or an identity binding, and takes the shape stated in its own section below.
 
 ### 3.1 Type Summary
 
 | Credential Type | Entity | Subject ID Format | Issuer | Description |
 |----------------|--------|-------------------|--------|-------------|
-| `PropertyCredential` | Property | `urn:pdtf:uprn:{uprn}` | Trusted proxy / root issuer / user | Property facts: EPC, flood, build info, legal questions, fixtures, searches |
-| `TitleCredential` | Title | `urn:pdtf:titleNumber:{n}` or `urn:pdtf:unregisteredTitle:{id}` | HMLR proxy / root issuer | Register extract, ownership type, leasehold terms, encumbrances |
+| `PropertyCredential` | Property | `urn:pdtf:uprn:{uprn}` | The source, a proxy for it, a professional or the seller | The answers to one instrument about a property: an EPC, a search, a property information form |
+| `TitleCredential` | Title | `urn:pdtf:titleNumber:{n}` or `urn:pdtf:unregisteredTitle:{id}` | The source, a proxy for it, a professional or the seller | The answers to one instrument about a title: a title register, a leasehold pack, a leasehold information form |
 | `SellerCapacityCredential` | SellerCapacity | `urn:pdtf:capacity:{id}` | Account provider | The capacity in which a party sells. Implies Seller. |
 | `OfferCredential` | Offer | `urn:pdtf:offer:{id}` | Platform, for the buyer (§3.2) | Buyer DIDs, amount, status, conditions. Implies Buyer, for each buyer who has issued it. |
 | `GiftCredential` | Gift | `urn:pdtf:gift:{id}` | Platform, for the giftor (§3.2) | Donor DID, offer, gift terms. Implies Giftor. |
@@ -198,47 +207,32 @@ Each entity type in the PDTF entity graph (see [01 — Entity Graph](/specs/01-e
 
 ### 3.2 PropertyCredential
 
-**Purpose:** Asserts facts about the physical property that travel with the property across transactions (the logbook — see [01 §2.1](/specs/01-entity-graph/)).
+**Purpose:** Carries what one source or person said about the physical property, in answer to one instrument. Most of it travels with the property across transactions (the logbook — see [01 §2.1](/specs/01-entity-graph/)).
 
 **Subject ID:** `urn:pdtf:uprn:{uprn}` — the property's Unique Property Reference Number.
 
-**Credential subject shape:** Sparse subset of the Property entity schema. A single PropertyCredential covers one or more paths on the Property entity. It does NOT need to contain the full Property schema — only the paths the issuer is asserting.
+**Credential subject shape:** The response format of the instrument it answers (§4.4).
 
-**Key design decision (D4):** EPC data, flood risk, searches, and other property facts are represented as PropertyCredentials with paths on the Property entity — not as separate first-class entity types. An EPC is a PropertyCredential, not an "EPCCredential", whether its subject is entity-shaped, with `credentialSubject.energyEfficiency`, or a response to the EPC instrument (§4.4). This keeps the entity model clean and the credential type set small. Primary issuers (MHCLG, EA) will use the same paths when they adopt the standard.
+**Key design decision (D4):** The type follows the entity and not the document. An EPC is a `PropertyCredential`, not an "EPCCredential", and so is a flood search or an answered property information form. The instrument, named by `credentialSchema`, says which. The set of types stays small however many sources there are, and a primary source that begins to issue its own data uses the same instrument as the proxy it replaces ([04 §11.2](/specs/04-openid-federation/)).
 
-**Example paths and typical issuers:**
+Typical instruments and their issuers are listed in [19 Appendix A](/specs/19-instruments/).
 
-| Path | Data | Typical Issuer |
-|------|------|---------------|
-| `energyEfficiency.*` | EPC certificate, recommendations | EPC proxy / MHCLG root issuer |
-| `environmentalIssues.flooding.*` | Flood risk zones, history | EA proxy / EA root issuer |
-| `buildInformation.*` | Build date, type, materials | Seller (UserAttestation) |
-| `residentialPropertyFeatures.*` | Bedrooms, bathrooms, parking | Estate agent / seller |
-| `heating.*` | Heating system type, fuel | Seller (UserAttestation) |
-| `fixturesAndFittings.*` | What's included/excluded | Seller (UserAttestation) |
-| `councilTax.*` | Band, amount | VOA proxy / VOA root issuer |
-| `localSearches.*` | Local land charges, authority searches | LLC proxy / search provider |
-| `searches.*` | Environmental, drainage searches | Search provider |
-| `disputesAndComplaints.*` | Boundary disputes | Seller (UserAttestation) |
-| `alterationsAndChanges.*` | Planning, building regs | Seller + council records |
-| `connectivity.*` | Broadband, mobile | Ofcom data / seller |
-| `address.*` | Property address | Platform / OS AddressBase |
-
-**Minimal PropertyCredential (EPC only)** — the credential document, which is the payload of the `vc+jwt` (§9). This is a public adapter credential, so it is not holder-bound:
+**Example: an energy performance certificate** — the credential document, which is the payload of the `vc+jwt` (§9). This is a public credential issued by a proxy, so it is not holder-bound:
 
 ```json
 {
   "@context": [
     "https://www.w3.org/ns/credentials/v2",
-    "https://trust.propdata.org.uk/ns/pdtf/v2"
+    "https://trust.propdata.org.uk/ns/pdtf/v2",
+    "https://trust.propdata.org.uk/ns/instruments/energyPerformanceCertificate/v1"
   ],
   "id": "urn:pdtf:vc:9b2e4f71-3c5a-4d8e-a1f6-2b7c9d0e3f45",
   "type": ["VerifiableCredential", "PropertyCredential"],
   "issuer": "did:web:adapters.propdata.org.uk:epc",
   "validFrom": "2026-03-24T10:00:00Z",
-  "validUntil": "2036-03-24T00:00:00Z",
+  "validUntil": "2034-01-15T00:00:00Z",
   "credentialSchema": {
-    "id": "https://trust.propdata.org.uk/schemas/v4/Property.json",
+    "id": "https://trust.propdata.org.uk/schemas/instruments/energyPerformanceCertificate/response/1.json",
     "type": "JsonSchema"
   },
   "credentialStatus": {
@@ -250,23 +244,26 @@ Each entity type in the PDTF entity graph (see [01 — Entity Graph](/specs/01-e
   },
   "credentialSubject": {
     "id": "urn:pdtf:uprn:100023456789",
-    "energyEfficiency": {
-      "certificate": {
-        "certificateNumber": "1234-5678-9012-3456-7890",
-        "currentEnergyRating": "C",
-        "currentEnergyEfficiency": 72,
-        "potentialEnergyRating": "B",
-        "potentialEnergyEfficiency": 85,
-        "lodgementDate": "2024-01-15",
-        "expiryDate": "2034-01-15"
-      }
+    "assessment": {
+      "assessmentType": "RdSAP",
+      "inspectionDate": "2024-01-12"
+    },
+    "ratings": {
+      "currentEnergyRating": "C",
+      "currentEnergyEfficiency": 72,
+      "potentialEnergyRating": "B",
+      "potentialEnergyEfficiency": 85
     }
   },
   "evidence": [{
     "type": "ElectronicRecord",
     "source": "get-energy-performance-data.communities.gov.uk",
     "retrievedAt": "2026-03-24T09:58:00Z",
-    "method": "API"
+    "method": "API",
+    "documentType": "energyPerformanceCertificate",
+    "documentIssuer": { "name": "Energy Performance of Buildings Register" },
+    "documentReference": "1234-5678-9012-3456-7890",
+    "sourceAsOf": "2024-01-15T00:00:00Z"
   }],
   "termsOfUse": [{
     "type": "PdtfAccessPolicy",
@@ -277,7 +274,10 @@ Each entity type in the PDTF entity graph (see [01 — Entity Graph](/specs/01-e
     "id": "https://trust.propdata.org.uk/ns/pdtf/v2",
     "digestSRI": "sha384-…"
   }, {
-    "id": "https://trust.propdata.org.uk/schemas/v4/Property.json",
+    "id": "https://trust.propdata.org.uk/ns/instruments/energyPerformanceCertificate/v1",
+    "digestSRI": "sha384-…"
+  }, {
+    "id": "https://trust.propdata.org.uk/schemas/instruments/energyPerformanceCertificate/response/1.json",
     "digestSRI": "sha384-…"
   }]
 }
@@ -285,20 +285,21 @@ Each entity type in the PDTF entity graph (see [01 — Entity Graph](/specs/01-e
 
 The JWS protected header carries `"typ": "vc+jwt"`, `"cty": "vc"`, the `alg` and a `kid` naming the issuer's key in its DID document (§9).
 
-**Seller-attested PropertyCredential (heating)**, as a credential document. The seller issues it under the DID their account provider hosts, and the provider signs with the key it holds for the seller (§3.2.1). The optional `UserAttestation` records the form completed. It is not holder-bound:
+**Example: a seller's answers to a property information form.** Two sections are shown. The seller issues it under the DID their account provider hosts, and the provider signs with the key it holds for the seller (§3.2.1). The optional `UserAttestation` records the form completed. It is not holder-bound:
 
 ```json
 {
   "@context": [
     "https://www.w3.org/ns/credentials/v2",
-    "https://trust.propdata.org.uk/ns/pdtf/v2"
+    "https://trust.propdata.org.uk/ns/pdtf/v2",
+    "https://trust.propdata.org.uk/ns/instruments/ta6ed6/v1"
   ],
   "id": "urn:pdtf:vc:3f9c2a71-5d4e-4b8a-9c1f-7e6d5a4b3c2d",
   "type": ["VerifiableCredential", "PropertyCredential"],
   "issuer": "did:web:platform.example.com:people:4f7a2c91",
   "validFrom": "2026-03-20T14:30:00Z",
   "credentialSchema": {
-    "id": "https://trust.propdata.org.uk/schemas/v4/Property.json",
+    "id": "https://trust.propdata.org.uk/schemas/instruments/ta6ed6/response/1.json",
     "type": "JsonSchema"
   },
   "credentialStatus": {
@@ -310,14 +311,16 @@ The JWS protected header carries `"typ": "vc+jwt"`, `"cty": "vc"`, the `alg` and
   },
   "credentialSubject": {
     "id": "urn:pdtf:uprn:100023456789",
-    "heating": {
-      "heatingSystem": {
-        "heatingType": "Central heating",
-        "centralHeatingDetails": {
-          "fuelType": "Mains gas",
-          "boilerType": "Combination boiler",
-          "boilerAge": "5-10 years"
-        }
+    "services": {
+      "heating": {
+        "heatingTypes": ["Mains gas"],
+        "isInWorkingOrder": "Yes",
+        "lastServicedYear": "2025"
+      }
+    },
+    "environmentalMatters": {
+      "flooding": {
+        "hasBeenFlooded": "No"
       }
     }
   },
@@ -325,7 +328,7 @@ The JWS protected header carries `"typ": "vc+jwt"`, `"cty": "vc"`, the `alg` and
     "type": "UserAttestation",
     "source": "did:web:platform.example.com:people:4f7a2c91",
     "attestedAt": "2026-03-20T14:30:00Z",
-    "method": "BASPI form completion"
+    "method": "Form completed online"
   }],
   "termsOfUse": [{
     "type": "PdtfAccessPolicy",
@@ -341,7 +344,7 @@ The JWS protected header carries `"typ": "vc+jwt"`, `"cty": "vc"`, the `alg` and
 This is the single statement of who issues a credential that records a person's assertion, and of the DID a person or firm holds. Other sub-specs (00 §5.1 and §7.5, 03 §4, 04 §6.5, 06 §3.2, 07 §4.2) and the documentation defer to it. It is held open by consultation [Q-CONSUMER-WALLET](/consultation/#q-consumer-wallet) and by §13.3 Q10.
 :::
 
-When a person asserts something through a platform, **the person is the issuer**, under a DID their account provider hosts for them, and **the account provider holds the key and signs on the person's behalf**. Examples are a seller completing BASPI, a seller instructing a conveyancer, and a buyer making an offer. This covers the seller-attested PropertyCredential above, and the Offer, Gift and Representation credentials (§3.5–3.7a). The SellerCapacity credential (§3.4) is not a person's assertion: the account provider issues it under its own DID, because it records the provider's check of the person against the register.
+When a person asserts something through a platform, **the person is the issuer**, under a DID their account provider hosts for them, and **the account provider holds the key and signs on the person's behalf**. Examples are a seller completing BASPI, a seller instructing a conveyancer, and a buyer making an offer. This covers the seller's PropertyCredential above, and the Offer, Gift and Representation credentials (§3.5–3.7a). The SellerCapacity credential (§3.4) is not a person's assertion: the account provider issues it under its own DID, because it records the provider's check of the person against the register.
 
 **The person's DID.** By default it is a `did:web` under the account provider's domain, such as `did:web:platform.example.com:people:4f7a2c91`, resolving to `https://platform.example.com/people/4f7a2c91/did.json` ([03 §4.1](/specs/03-did-methods/)). Its DID document:
 
@@ -372,19 +375,20 @@ A person who holds their own key, in a wallet they control, MAY use a `did:key` 
 
 ### 3.3 TitleCredential
 
-**Purpose:** Asserts facts about the legal title — register data, ownership type, leasehold terms, encumbrances.
+**Purpose:** Carries what one source or person said about a legal title, in answer to one instrument: the register, a leasehold pack, a leasehold information form.
 
 **Subject ID:** `urn:pdtf:titleNumber:{number}` for registered titles, `urn:pdtf:unregisteredTitle:{id}` for unregistered titles.
 
-**Credential subject shape:** Sparse subset of the Title entity schema.
+**Credential subject shape:** The response format of the instrument it answers (§4.4).
 
-**Typical issuer:** HMLR proxy adapter (trusted proxy for HMLR data), or HMLR directly as root issuer (future).
+**Typical issuer:** For the title register, a proxy for HM Land Registry, or the registry itself as root issuer (future).
 
 ```json
 {
   "@context": [
     "https://www.w3.org/ns/credentials/v2",
-    "https://trust.propdata.org.uk/ns/pdtf/v2"
+    "https://trust.propdata.org.uk/ns/pdtf/v2",
+    "https://trust.propdata.org.uk/ns/instruments/titleRegister/v1"
   ],
   "type": ["VerifiableCredential", "TitleCredential"],
   "id": "urn:pdtf:vc:b0eabbd8-6281-5731-8005-8af230025448",
@@ -392,34 +396,48 @@ A person who holds their own key, in a wallet they control, MAY use a `did:key` 
   "validFrom": "2026-03-24T08:15:00Z",
   "credentialSubject": {
     "id": "urn:pdtf:titleNumber:AB12345",
-    "ownershipType": "Freehold",
     "title": {
-      "registerExtract": {
-        "proprietorship": {
-          "owners": [
-            {
-              "name": "John Smith",
-              "address": "1 Example Street, London, SW1A 1AA"
-            }
-          ],
-          "priceStatedPaid": 350000,
-          "dateOfRegistration": "2018-06-15"
-        },
-        "restrictions": [],
-        "charges": [
-          {
-            "chargee": "Nationwide Building Society",
-            "dateOfCharge": "2018-06-15"
-          }
-        ]
-      }
+      "classOfTitle": "Absolute Freehold",
+      "editionDate": "2018-06-15"
+    },
+    "proprietorship": {
+      "currentProprietorshipDate": "2018-06-15",
+      "pricePaid": {
+        "amount": "£350,000"
+      },
+      "registeredProprietors": [
+        {
+          "id": "p1",
+          "forenames": "John",
+          "surname": "Smith",
+          "address": "1 Example Street, London, SW1A 1AA"
+        }
+      ]
+    },
+    "charges": {
+      "entries": [
+        {
+          "id": "c1",
+          "kind": "Charge",
+          "chargeDate": "2018-06-15"
+        }
+      ],
+      "proprietors": [
+        {
+          "id": "cp1",
+          "chargeEntry": "c1",
+          "organisationName": "Example Building Society"
+        }
+      ]
     }
   },
   "evidence": [{
     "type": "ElectronicRecord",
     "source": "landregistry.data.gov.uk",
     "retrievedAt": "2026-03-24T08:14:00Z",
-    "method": "OC1 API"
+    "method": "API",
+    "documentType": "titleRegister",
+    "documentIssuer": { "name": "HM Land Registry" }
   }],
   "termsOfUse": [{
     "type": "PdtfAccessPolicy",
@@ -427,7 +445,7 @@ A person who holds their own key, in a wallet they control, MAY use a `did:key` 
     "pii": true
   }],
   "credentialSchema": {
-    "id": "https://trust.propdata.org.uk/schemas/v4/Title.json",
+    "id": "https://trust.propdata.org.uk/schemas/instruments/titleRegister/response/1.json",
     "type": "JsonSchema"
   },
   "credentialStatus": {
@@ -440,34 +458,9 @@ A person who holds their own key, in a wallet they control, MAY use a `did:key` 
 }
 ```
 
-**Leasehold TitleCredential example (partial):**
+A leasehold title has the same two things said about it by different issuers: its register, and a leasehold pack answered by its landlord or managing agent. Each is a `TitleCredential` about the same title, answering a different instrument. Facts such as the ground rent come from the second, and the composed view of the title holds both ([07 §3.6](/specs/07-state-assembly/)).
 
-```json
-{
-  "credentialSubject": {
-    "id": "urn:pdtf:titleNumber:CD67890",
-    "ownershipType": "Leasehold",
-    "leaseholdDetails": {
-      "originalLeaseLength": 125,
-      "remainingLeaseLength": 98,
-      "leaseStartDate": "2001-03-01",
-      "groundRent": {
-        "amount": 250,
-        "frequency": "Annual",
-        "reviewType": "Fixed"
-      },
-      "serviceCharge": {
-        "annualAmount": 1800,
-        "managingAgent": "ABC Property Management Ltd"
-      },
-      "freeholderName": "Freehold Estates Ltd"
-    },
-    "title": {
-      "registerExtract": { ... }
-    }
-  }
-}
-```
+---
 
 ### 3.4 SellerCapacityCredential
 
@@ -884,7 +877,7 @@ The binding mechanisms are stated in §15.3. This section defines the credential
 
 **Subject ID:** The Person's DID, normally the `did:web` the account provider hosts for them (§3.2.1).
 
-**Issuer:** The account provider holding the person's account: the platform that hosts the person's DID, holds its key ([06 §10](/specs/06-key-management/)) and signs the person's assertions under §3.2.1. It holds the `account-provider` Trust Mark, and its `delegation.identity_verification` states the identity checks it performs ([04 §8.3](/specs/04-openid-federation/)). The credential carries the `account_provider` trust level.
+**Issuer:** The account provider holding the person's account: the platform that hosts the person's DID, holds its key ([06 §10](/specs/06-key-management/)) and signs the person's assertions under §3.2.1. It holds the `account-provider` Trust Mark, and its `pdtf_authority.identity_verification` states the identity checks it performs ([04 §8.3](/specs/04-openid-federation/)). The credential carries the `account_provider` trust level.
 
 **What it does not carry:** the identity attributes themselves. The credential names the identity credential's type, format and issuer, gives a reference to it, and lists which attributes were matched, by name only. A verifier that needs a name or date of birth requests the identity credential, or relies on the binding and its evidence where its own obligations allow.
 
@@ -982,6 +975,8 @@ This section is a proposal in this draft. It answers §13.3 question 12.
 
 A person's name and address are attributes of the Person entity ([01 §4.4](/specs/01-entity-graph/)), and the person is the first source for them, as a seller is for the answers on a property information form. A check does not replace that statement. It is a second credential about the same subject.
 
+**Credential subject shape:** The response format of the instrument it answers (§4.4): a form of personal details, or a check.
+
 **Subject ID:** The Person's DID, normally the `did:web` the account provider hosts for them (§3.2.1). In a self-asserted credential the issuer and the subject are the same DID, and that is how a verifier recognises one.
 
 **Rules.**
@@ -999,9 +994,11 @@ A person's name and address are attributes of the Person entity ([01 §4.4](/spe
 
 **Difference from the IdentityBindingCredential (§3.9).** That credential says that a DID and an identity credential in another format belong to one person, and its issuer is the account provider. A check credential says how a check came out, and its issuer is whoever made the check. One check can give rise to both.
 
-**Source of funds.** A source-of-funds check is a check credential about the person whose funds were checked. It carries what was found and no overall verdict, which belongs to the regulated firm that reads it. What the person says about their own funds is a self-asserted credential, answered to an instrument of its own.
+**Screening.** Screening a person against sanctions and similar lists is a different kind of check from identity. An identity check finds facts that stay true. A screening result is true only when it is made. A screening result MUST therefore be its own credential, apart from the identity check, and MUST state when the lists were screened and carry a short `validUntil`. A provider's conclusion on a person's money-laundering status is a report made out to one firm (§7.8.2).
 
-**Not settled.** An amount of money to be shown belongs to one purchase, and a person can be in two sales at once. Following relationships from one sale could reach a source-of-funds check made for another. Until this is settled, a holder SHOULD share such a check only in the sale it was made for.
+**Source of funds.** A source-of-funds check is a check credential about the person whose funds were checked. It carries what was found and no overall verdict, which belongs to the regulated firm that reads it. A provider that is asked for its own conclusion gives it in a separate source-of-funds report, made out to one firm for one purchase (§7.8.2). What the person says about their own funds is a self-asserted credential, answered to an instrument of its own.
+
+**Not settled.** An amount of money to be shown belongs to one purchase, and a person can be in two sales at once. Following relationships from one sale could reach a source-of-funds check made for another. A source-of-funds report names its purchase in `relianceFor` (§7.8.2), so the question is open only for the shared findings. Until it is settled, a holder SHOULD share such a check only in the sale it was made for.
 
 **Costs, stated first.** Personal details enter the credential set, where earlier drafts kept them out, so they have to be protected at every step. A reader needs two credentials to know that a name is confirmed. A person who changes their details needs a new check.
 
@@ -1027,44 +1024,11 @@ The `credentialSubject.id` field identifies the entity the credential makes asse
 | IdentityBindingCredential | the Person's DID | `did:web:platform.example.com:people:4f7a2c91` |
 | PersonCredential | the Person's DID | `did:web:platform.example.com:people:4f7a2c91` |
 
-### 4.2 Sparse Object Model
+### 4.2 One Response, Not the Whole Picture
 
-A credential's `credentialSubject` contains only the paths the issuer is asserting — not the full entity schema. This is the **sparse object model**.
+A credential says what one source or person said, and nothing about the rest. An EPC carries the answers on the certificate. A flood search carries the results of the search. Neither holds a place for the other, and neither issuer needs to know that the other exists.
 
-A PropertyCredential issued by the EPC adapter contains only `energyEfficiency`:
-
-```json
-{
-  "credentialSubject": {
-    "id": "urn:pdtf:uprn:100023456789",
-    "energyEfficiency": {
-      "certificate": {
-        "currentEnergyRating": "C",
-        "currentEnergyEfficiency": 72
-      }
-    }
-  }
-}
-```
-
-A PropertyCredential issued by the flood adapter contains only `environmentalIssues.flooding`:
-
-```json
-{
-  "credentialSubject": {
-    "id": "urn:pdtf:uprn:100023456789",
-    "environmentalIssues": {
-      "flooding": {
-        "floodZone": "1",
-        "surfaceWaterRisk": "Low",
-        "historicalFlooding": "No"
-      }
-    }
-  }
-}
-```
-
-State assembly merges these sparse objects to build the complete entity state. See §5 for the merge semantics.
+The full picture of a property is never issued. Whoever needs it composes it, from the facts every response states (§5, [07](/specs/07-state-assembly/)). The v4 entity schemas describe that composed view ([19 §2.3](/specs/19-instruments/)).
 
 ### 4.3 Subject and Entity Relationship
 
@@ -1091,12 +1055,12 @@ The `credentialSubject.id` connects the credential to the entity graph:
                    └─────────────────────────────┘
 ```
 
-Multiple credentials with the same `credentialSubject.id` assert different facts about the same entity. State assembly merges them, with later credentials (by `validFrom`) taking precedence for overlapping paths.
+Several credentials with the same `credentialSubject.id` are about the same entity. State assembly derives the facts each one states and composes them. How two that state the same fact are compared is in [07 §7](/specs/07-state-assembly/).
 
 ### 4.4 Instrument Responses
 
 :::caution[Working assumption: provisional, consultation Q-GROUNDING]
-This is the single statement of how a credential carries the answers to a form or the contents of a source record. Other sub-specs ([04 §6.1](/specs/04-openid-federation/), [07 §3.6](/specs/07-state-assembly/)) defer to it.
+This is the single statement of how a credential carries the answers to a form or the contents of a source record. Other sub-specs ([04 §6.1](/specs/04-openid-federation/), [07 §3.6](/specs/07-state-assembly/)) defer to it. What an instrument is, what its publisher provides and how it changes are in [19](/specs/19-instruments/).
 :::
 
 An **instrument** is one edition of a form, or one kind of certificate, register entry, search or report, described in its own words: its questions, its answer options and which answers open which questions. The 6th edition of a property information form is an instrument; so is an energy performance certificate. A **response** is the answers to one instrument about identified entities.
@@ -1130,93 +1094,23 @@ Nothing else is added. `credentialSchema` names the instrument, so the subject d
 7. **Several responses to one instrument.** A transaction can hold many: one for each title, or each certificate. Each is its own credential. They are told apart by their main entity and by their content, never by position.
 8. **Each response stands alone.** Its meaning and validity MUST NOT depend on an earlier response. A changed answer is issued as a new response, and which answers are current is worked out when state is composed ([07 §3.6](/specs/07-state-assembly/)). Where an earlier credential should no longer be accepted, its issuer revokes it ([14 §16.1](/specs/14-credential-revocation/)).
 
-**When to use an instrument.** An issuer MUST use the instrument where one is published for its form or source, because that is what it is authorised for ([04 §6.1](/specs/04-openid-federation/)). Where none is, it issues the entity-shaped credential of §3, as the examples in §3 and §11 do, on the transitional route of [04 §6.6](/specs/04-openid-federation/). Both compose into the same state ([07 §3.6](/specs/07-state-assembly/)), so sources can move one at a time. Relationship credentials (§3.4–§3.9) answer no instrument and stay entity-shaped.
+**Every data credential is one (D39).** A `PropertyCredential`, `TitleCredential` or `PersonCredential` MUST be an instrument response. A source that no published instrument describes publishes one ([19 §7](/specs/19-instruments/)). The other credential types answer no instrument ([19 §2.2](/specs/19-instruments/)).
 
-**How it is issued.** Each instrument publishes an issuance profile beside its questions: who can issue it, by which route, on what evidence, and its default classification ([04 §6.2](/specs/04-openid-federation/)). What should be an instrument at all is decided by the tests in [04 §6.3](/specs/04-openid-federation/), the first of which is that one kind of issuer can answer all of it.
-
-**Schema and context.** The instrument's response schema is a JSON Schema published at its own versioned, immutable address, apart from the grounding, so that a change to the grounding never changes a schema a signed credential has pinned (§10.7). A correction to a question's wording is a new instrument.
-
-**What each answer means is published in two parts.** Every answer name in an instrument MUST have both of these before the instrument is used in a credential:
-
-1. **A mapping, which is the definitive meaning.** The grounding (§10.3), which says which PDTF terms the answer states as facts, with what value and about which entity. Two answers mean the same where they state the same term, and differ where they do not, whatever their questions say.
-2. **A definition of the question, for people.** An entry in the published PDTF vocabulary (§10.4) with the name's own identifier, a short label, and a definition in plain English: what was asked, what each answer option means where that is not obvious, and what the answer does not say. It gives the instrument and the form's reference for the question. It MAY quote the form's own wording, and it explains the answer rather than only repeating the question.
-
-The two do different jobs. The question and its definition record what was asked, which matters as evidence of what the person was shown, and they never change for a given instrument. The term says what the answer asserts, and only the term is used to compare answers, compose state or apply a rule. Where a mapping is found to say more or less than the question asked, the mapping is corrected and the answer stands.
-
-**No silent gaps.** Every question in an instrument MUST either state at least one term or publish the reason it states none, which is one of:
-
-| Reason | Meaning |
-|---|---|
-| Explains | It gives the detail of another answer, which the entry names |
-| Source text | It is the source's own wording, carried whole beside the structured data |
-| About the record | It describes the form or record, not the property, title or sale |
-| Open | It invites anything the person wishes to add |
-
-The same holds for each answer option. An option that asserts nothing, such as "Not known", MUST be published as asserting nothing, so that a reader can tell a deliberate silence from an omission. An instrument with an unexplained gap MUST NOT be published.
-
-**Each name belongs to its instrument.** Two forms can use one name for different questions, so an answer name's identifier includes its instrument and section: `https://trust.propdata.org.uk/ns/instruments/{instrument}/{section}/{name}`. Where two instruments ask the same thing, their names are linked by grounding to the same term, not by sharing an identifier. An answer name identifies a question, not a fact, so it is never used as a term (§10.3 rule 2).
+**The response names its instrument through its schema.** `credentialSchema` names a numbered, immutable response format of one instrument ([19 §8.2](/specs/19-instruments/)), apart from the grounding, so that a change to the grounding never changes a schema a signed credential has pinned (§10.7).
 
 **The instrument's context carries the names.** An instrument response MUST list its instrument's context after the PDTF context (§10.1). That context maps each section and answer name to its identifier, with each section's names scoped to that section. JSON-LD processing therefore keeps every answer and leads to its definition. A reader using plain JSON needs no context and finds the same names in the instrument's schema.
 
-**Example: an EPC as an instrument response.** No EPC instrument is published yet, so the names here are illustrative. The certificate's number and its registration date identify the record, so they are in `evidence` (§6.4.1) and not among the answers.
+**What each answer means** is published by the instrument: a mapping to the terms it states, which is the definitive meaning, and a plain-English definition of the question ([19 §6](/specs/19-instruments/)).
 
-```json
-{
-  "@context": [
-    "https://www.w3.org/ns/credentials/v2",
-    "https://trust.propdata.org.uk/ns/pdtf/v2",
-    "https://trust.propdata.org.uk/ns/instruments/energyPerformanceCertificate/v1"
-  ],
-  "id": "urn:pdtf:vc:2d7c5b90-6e1f-4a3b-8c42-9f0e1d2c3b4a",
-  "type": ["VerifiableCredential", "PropertyCredential"],
-  "issuer": "did:web:adapters.propdata.org.uk:epc",
-  "validFrom": "2026-03-24T10:00:00Z",
-  "validUntil": "2034-01-15T00:00:00Z",
-  "credentialSchema": {
-    "id": "https://trust.propdata.org.uk/schemas/instruments/energyPerformanceCertificate/response/1.json",
-    "type": "JsonSchema"
-  },
-  "credentialStatus": {
-    "id": "https://adapters.propdata.org.uk/status/epc/list-042#18294",
-    "type": "BitstringStatusListEntry",
-    "statusPurpose": "revocation",
-    "statusListIndex": "18294",
-    "statusListCredential": "https://adapters.propdata.org.uk/status/epc/list-042"
-  },
-  "credentialSubject": {
-    "id": "urn:pdtf:uprn:100023456789",
-    "assessment": {
-      "assessmentType": "RdSAP",
-      "inspectionDate": "2024-01-12"
-    },
-    "ratings": {
-      "currentEnergyRating": "C",
-      "currentEnergyEfficiency": 72
-    }
-  },
-  "evidence": [{
-    "type": "ElectronicRecord",
-    "source": "get-energy-performance-data.communities.gov.uk",
-    "retrievedAt": "2026-03-24T09:58:00Z",
-    "method": "API",
-    "documentType": "energyPerformanceCertificate",
-    "documentIssuer": { "name": "Energy Performance of Buildings Register" },
-    "documentReference": "1234-5678-9012-3456-7890",
-    "sourceAsOf": "2024-01-15T00:00:00Z"
-  }],
-  "termsOfUse": [{
-    "type": "PdtfAccessPolicy",
-    "confidentiality": "public",
-    "pii": false
-  }]
-}
-```
+**Examples.** §3.2 shows an energy performance certificate and a seller's form, and §3.3 a title register. In the first, the certificate's number and registration date identify the record, so they are in `evidence` (§6.4.1) and not among the answers. The names used are those of the draft instruments ([19 §3](/specs/19-instruments/)).
 
-**Costs, stated first.** A reader needs the instrument's grounding as well as the credential to use an answer as a fact, where an entity-shaped credential can be read directly. Every source needs its own instrument, with a context, a definition and a mapping for each answer name, written and kept up to date. And an answer about an entity other than the subject can be joined to that entity only by a reader that knows the transaction.
+**Costs, stated first.** An answer about an entity other than the subject can be joined to that entity only by a reader that knows the transaction. The other costs, of writing and keeping up an instrument for every source, are in [19 §10](/specs/19-instruments/).
 
 ---
 
 ## 5. Claims Representation
+
+This section is about composing facts, not issuing them. An issuer signs a response (§4.4). A composer derives the facts it states and writes each to its path in the entity schema ([07 §3.6](/specs/07-state-assembly/)), which gives a sparse object: the part of the entity that this response speaks to. The objects below are those. The credentials that answer no instrument ([19 §2.2](/specs/19-instruments/)) are issued in the shape of their entity and go through the same steps.
 
 ### 5.1 From REPLACE to MERGE + Prune
 
@@ -1241,7 +1135,7 @@ When assembling state from multiple credentials, claims are merged using deep-me
 ```
 State = {}
 For each credential (ordered by validFrom, ascending):
-  State = deepMerge(State, credential.credentialSubject)
+  State = deepMerge(State, factsOf(credential))
 ```
 
 Deep merge rules:
@@ -1251,44 +1145,38 @@ Deep merge rules:
 - **Any + undefined** → existing value preserved
 - **undefined + Any** → new value applied
 
-This means a newer credential can update specific paths without needing to re-state the entire entity. The EPC adapter can issue a new PropertyCredential with just `energyEfficiency` and it merges cleanly with the seller's attestation of `heating`.
+This means a newer credential can update some facts without re-stating the entity. The facts of a new energy performance certificate land under `energyEfficiency` and leave the seller's facts about `heating` alone.
 
-These rules apply to entity-shaped credentials. An instrument response is composed by section, not by path: a later response replaces each section it covers, whole, and the facts are derived from the result ([07 §3.6](/specs/07-state-assembly/)).
+Before any of this, the responses one issuer has given to one instrument are combined by section: a later response replaces each section it covers, whole, and the facts are derived from the result ([07 §3.6](/specs/07-state-assembly/)).
 
 ### 5.3 Dependency Pruning
 
 MERGE alone isn't sufficient. Consider this scenario:
 
-**Step 1:** Seller attests heating system:
+**Step 1:** The seller answers about the heating system, and the facts give:
 
 ```json
 {
-  "credentialSubject": {
-    "id": "urn:pdtf:uprn:100023456789",
-    "heating": {
-      "heatingSystem": {
-        "heatingType": "Central heating",
-        "centralHeatingDetails": {
-          "fuelType": "Mains gas",
-          "boilerType": "Combination boiler",
-          "boilerAge": "5-10 years"
-        }
+  "heating": {
+    "heatingSystem": {
+      "heatingType": "Central heating",
+      "centralHeatingDetails": {
+        "fuelType": "Mains gas",
+        "boilerType": "Combination boiler",
+        "boilerAge": "5-10 years"
       }
     }
   }
 }
 ```
 
-**Step 2:** Seller updates — the property now has no heating:
+**Step 2:** A later answer, from someone else, says the property has no heating:
 
 ```json
 {
-  "credentialSubject": {
-    "id": "urn:pdtf:uprn:100023456789",
-    "heating": {
-      "heatingSystem": {
-        "heatingType": "None"
-      }
+  "heating": {
+    "heatingSystem": {
+      "heatingType": "None"
     }
   }
 }
@@ -1358,7 +1246,7 @@ If the seller later changes back to `heatingType: "Central heating"`, the old `c
 
 Issuers assert what they know at the time of issuance. They have no visibility of the current assembled state and no obligation to know what other credentials exist. This means:
 
-- An issuer changing `heatingType` to `None` does not know that a previous credential asserted `centralHeatingDetails`
+- An issuer whose response says there is no heating does not know that an earlier credential described the boiler
 - Issuers cannot and should not be expected to explicitly clear dependent paths
 - Pruning of schema-dependent paths (e.g., removing `centralHeatingDetails` when `heatingType` changes to `None`) is necessarily a **state assembly concern**, not an issuance concern
 - The schema's existing `if/then/else` and `oneOf` discriminators define the dependency rules; the assembler applies them
@@ -1367,8 +1255,8 @@ This constraint decided the merge semantics (§5.7). Section-level REPLACE would
 
 **Why this matters per credential type:**
 
-- **Adapter-issued credentials** (EPC, title register, searches): these issuers are authoritative for the whole subtree and re-issue complete data every time, so under MERGE the later credential overrides every path it carries.
-- **Seller-attested credentials** (TA6, TA7, fixtures & fittings): Incremental MERGE is necessary because data arrives piecemeal as the seller fills in forms over time. A seller answering the heating section doesn't re-submit the entire property pack. Finer credential granularity (per-section or per-field) amplifies this need — see Q1.2.
+- **Source credentials** (EPC, title register, searches): these issuers give the whole record every time, so under MERGE the later response overrides every fact it states.
+- **Seller-attested credentials** (TA6, TA7, fixtures & fittings): Incremental MERGE is necessary because data arrives piecemeal as the seller fills in forms over time. A seller answering the services section doesn't re-submit the entire form. Issuing section by section amplifies this need — see Q1.2.
 
 **The questions this raised, and their answers (§5.7):**
 
@@ -1414,6 +1302,7 @@ The current v1 evidence model inherits from OpenID Connect's `verification.evide
 | `UserAttestation` | Data declared by a user (seller, buyer) | `source`, `attestedAt`, `method` | BASPI form, TA6/TA7/TA10, fixtures & fittings form |
 | `ProfessionalVerification` | Data verified by a professional (conveyancer, surveyor) | `source`, `verifiedAt`, `method`, `professionalRole` | Conveyancer title review, surveyor inspection |
 | `IdentityCheck` | A person's identity verified from an identity credential or document by a digital verification service | `source`, `verifiedAt`, `method`, `trustFramework`, `assuranceLevel` | Evidence on an `IdentityBindingCredential` (§3.9), or on a PersonCredential that carries a check (§3.10) |
+| `CredentialReference` | Another PDTF credential that this one rests on | `source`, `credentialId`, `credentialDigest`, `statusCheckedAt` | A reliance credential, naming the shared findings behind it (§7.8.2) |
 
 ### 6.3 Common Fields
 
@@ -1421,7 +1310,7 @@ All evidence types share:
 
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
-| `type` | string | Required | One of: `ElectronicRecord`, `DocumentExtraction`, `UserAttestation`, `ProfessionalVerification`, `IdentityCheck` |
+| `type` | string | Required | One of: `ElectronicRecord`, `DocumentExtraction`, `UserAttestation`, `ProfessionalVerification`, `IdentityCheck`, `CredentialReference` |
 | `source` | string | Required | Origin of the evidence — API hostname, person DID, or document reference |
 | `method` | string | Optional | How the evidence was obtained (e.g. "API", "PDF extraction", "Form completion") |
 
@@ -1525,6 +1414,19 @@ All evidence types share:
 | `checkReference` | string | Optional | The verifying service's reference for the check, for audit |
 
 The issuer of the credential, which procured the check, is the credential's `issuer`; `source` is the service that verified the identity, which may be the same organisation.
+
+**CredentialReference:**
+
+Another PDTF credential that this one rests on, such as the findings behind a report (§7.8.2).
+
+| Field | Type | Required | Description |
+|-------|------|----------|-------------|
+| `source` | string | Required | DID of the issuer of the credential referred to |
+| `credentialId` | string | Required | Its `id` |
+| `credentialDigest` | string | Required | SHA-256 hash of its `vc+jwt` compact serialisation exactly as issued, as `sha256:{hex}` |
+| `statusCheckedAt` | ISO datetime | Required | When the issuer last confirmed that it was unrevoked |
+
+The reference tells a reader exactly which credential was used. It gives no access to it: that credential's own `termsOfUse` still apply.
 
 #### 6.4.1 The Document Behind the Evidence
 
@@ -1786,8 +1688,10 @@ Every PDTF credential MUST include exactly one `termsOfUse` entry of type `PdtfA
 | `pii` | boolean | Required | `true`, `false` | Whether the data contains personally identifiable information |
 | `roleRestrictions` | string[] | Conditional | Role identifiers (§7.4) | Required when confidentiality is `roleRestricted`; omitted otherwise |
 | `recipients` | DID string[] | Optional | DIDs | Narrows access to the listed DIDs, on top of `confidentiality` (§7.7). MUST NOT be used with `public` |
-| `relyingParty` | DID string | Optional | One DID | The party this credential was issued to rely on (§7.8). When present, it MUST also be listed in `recipients`. Absent: the credential is shared for information only |
-| `relianceTerms` | URI | Optional | | Where the terms on which `relyingParty` may rely are published. Only with `relyingParty` |
+| `relyingParty` | DID string | Optional | One DID | The party this credential was issued for, to rely on (§7.8). When present, it MUST also be listed in `recipients`. Absent: the credential is shared evidence, which any permitted party may use in its own due diligence |
+| `relianceTerms` | URI | Conditional | | Where the terms on which `relyingParty` may rely are found. Required with `relyingParty`; omitted otherwise |
+| `relianceBasis` | enum | Conditional | `contract`, `regulation39` | The kind of commitment made to `relyingParty` (§7.8.2). Required with `relyingParty`; omitted otherwise |
+| `relianceFor` | DID string | Optional | One Transaction DID | The one sale the commitment is limited to (§7.8.2). Only with `relyingParty` |
 
 ### 7.3 Confidentiality Levels
 
@@ -1895,30 +1799,93 @@ A role restriction says *which kind* of party may see a credential. Some credent
 ### 7.8 Reliance
 
 :::caution[Working assumption: provisional, consultation Q-RELIANCE]
-This section is a proposal in this draft, held open by consultation [Q-RELIANCE](/consultation/#q-reliance). Consultation [Q-IDENTITY-REUSE](/consultation/#q-identity-reuse) asks the same question for identity checks, and [03 §10.5](/specs/03-did-methods/) defers to this section for it. It defines a mechanism only. Who may rely on what, and with what liability, is a legal matter outside this specification.
+This section is a proposal in this draft, held open by consultation [Q-RELIANCE](/consultation/#q-reliance). Consultation [Q-IDENTITY-REUSE](/consultation/#q-identity-reuse) asks the same question for identity checks, and [03 §10.5](/specs/03-did-methods/) defers to this section for it. It defines mechanisms only. Who may rely on what, and with what liability, is a legal matter outside this specification.
 :::
 
-PDTF distinguishes **sharing a fact** from **offering reliance on it**.
+A party that needs the result of a check, such as an identity check or a source-of-funds check, can get it in two ways. The two are equal. Neither is the default, and a firm may use one for one check and the other for the next.
 
-**Shared for information.** A credential without `relyingParty` is shared for information. Every party its `termsOfUse` admits can read it and verify that it is genuine, unrevoked and from an issuer authorised for it. PDTF attaches no reliance to it. Receiving or holding a copy does not make a party one that the issuer has agreed to stand behind, whatever the credential says about the subject. Whether anyone may rely on it, and on what terms, is between that party and the issuer, outside PDTF.
+| | Shared evidence | Reliance credential |
+|---|---|---|
+| What the party receives | The signed result of the check, which every permitted party can read | A credential made out to that party alone |
+| What the party does with it | Uses it as evidence in its own due diligence, and reaches its own conclusion | Relies on the issuer's stated commitment, within its terms |
+| What the issuer promises the party | That the credential is genuine and its own. Nothing more | What `relianceTerms` says |
+| How it is recognised | No `relyingParty` | `relyingParty` is the party's own DID |
 
-**Issued for reliance.** A party that wants to place legal reliance on a check asks the provider of the check for a **reliance credential** addressed to it. The provider:
+In both, any regulatory duty stays with the firm that has it. PDTF moves no liability.
 
-- issues a new credential with the same subject and claims, with its own `id`, `validFrom`, evidence and status entry;
-- sets `relyingParty` to the requesting party's DID, after the requester has proved control of it, and lists that DID in `recipients`;
-- MAY state the terms of reliance in `relianceTerms`;
-- MAY charge for it. Any charge is commercial, and outside this specification.
+#### 7.8.1 Shared evidence
 
-A verifier treats a credential as issued for its own reliance only if `relyingParty` is its own DID. Any other credential, including a reliance credential addressed to someone else, is information to that verifier. A reliance credential is revoked on its own status entry, so the provider can withdraw reliance from one party without affecting the shared copy or other parties.
+A credential without `relyingParty` is shared evidence. Every party its `termsOfUse` admits can read it, verify that it is genuine, unrevoked and from an issuer authorised for it, and use it as evidence in its own due diligence. Whether the evidence is enough is that party's decision. Its issuer makes no promise to the reader about how it may be used, and an issuer SHOULD say so in those terms rather than mark the credential as not to be relied on, which would read as an instruction not to use it.
 
-**Why reissue rather than record.** A single credential passed from party to party leaves open who may rely on it, on what terms, and from when. A credential made out to one party answers all three on its face. It is also the record that reliance was offered: the provider knows who relies on its check because it issued the credential to them. No separate receipt from the relying party is needed, so PDTF defines none.
+To be usable as evidence by a firm that did not commission it, a check credential SHOULD show who made the check, the method, when it was made, the period it covers, and any scheme the provider is certified under (§6.4). The issuer SHOULD say how a permitted party can obtain the underlying documents (§6.6). A party that uses the evidence MAY keep its own copy of the credential, with the time it checked its status, as its record of what it saw.
+
+#### 7.8.2 Reliance credentials
+
+A party that wants the provider of a check to stand behind it, to that party, asks for a **reliance credential**. The firm can ask, or the person checked can ask on the firm's behalf ([11 §5](/specs/11-api-design/)). A provider need not offer one, and MAY charge for it. Any charge is commercial, and outside this specification. It takes one of two forms:
+
+- **The same result, reissued.** The subject and claims are those of the shared credential. This suits a check whose result is a set of facts, such as an identity check.
+- **A report.** A credential of its own kind, answering its own instrument ([19 §2](/specs/19-instruments/)). It states the provider's conclusion, drawn from one or more shared credentials. A money-laundering status report and a source-of-funds report are of this form. The shared credential keeps to what was found (§3.10).
+
+In either form the issuer:
+
+- MUST give the credential its own `id`, `validFrom`, `validUntil`, evidence and status entry;
+- MUST set `relyingParty` to the party's DID, after that party has proved control of it, and list that DID in `recipients`;
+- MUST set `relianceTerms` and `relianceBasis`;
+- MUST set `relianceFor` to the Transaction's DID where the commitment is limited to one sale, as it is for a source-of-funds report;
+- MUST identify each shared credential the commitment rests on with a `CredentialReference` in `evidence` (§6.4), where there is one.
+
+`relianceBasis` says what kind of commitment is made:
+
+| Value | Meaning |
+|---|---|
+| `contract` | The issuer's own promise to `relyingParty`, on the terms at `relianceTerms` |
+| `regulation39` | The issuer is a firm that `relyingParty` may rely on under regulation 39 of the Money Laundering, Terrorist Financing and Transfer of Funds (Information on the Payer) Regulations 2017, and has agreed to be relied on. `relianceTerms` points to that agreement or its published form |
+
+Regulation 39 is narrow, and the value is not a way round its limits. It applies between firms of the kinds it lists, and only to the due diligence measures it lists. Scrutiny of the source of funds is part of ongoing monitoring, which is not among them, so a source-of-funds report is offered under `contract`. The relying firm stays liable for any failure to apply the measures. An issuer MUST NOT use `regulation39` for a measure the regulation does not cover, or where it is not itself a firm that can be relied on under it.
+
+**Using one.** A verifier MUST treat a credential as made out to it only if `relyingParty` is its own DID. A reliance credential addressed to someone else gives it no commitment, and reliance does not pass from one party to another. The status rules are stricter than for shared evidence: a reliance credential whose status cannot be checked is not accepted, and its status is checked again each time it is used ([14 §13](/specs/14-credential-revocation/)). The relying party SHOULD keep the credential, and the result and time of each status check, as its record. A reliance credential is read as a credential, by its relying party. A composer MUST NOT merge its claims into state that other parties share ([07](/specs/07-state-assembly/)).
+
+**Withdrawing one.** The credential is revoked on its own status entry, so the provider can withdraw its commitment to one party without affecting the shared evidence or any other party. If a shared credential named in its evidence is revoked, the issuer MUST review the reliance credential, and revoke it if the commitment no longer stands. Neither a withdrawal nor a refusal to issue gives a reason in the credential, its status or a notification, and a system SHOULD NOT show either to the person checked without advice, because telling them of a suspicion can be an offence (§3.10).
+
+**Why it is made out to one party.** A single credential passed from party to party leaves open whom the issuer has promised, on what terms, and from when. A credential made out to one party answers all three on its face. The provider knows who relies on its check because it issued the credential to them, so no separate receipt is needed and PDTF defines none.
+
+#### 7.8.3 Costs of each route
+
+- *Shared evidence* leaves each firm to do its own assessment, and a firm whose policy or insurer requires a promise from the provider cannot meet that with evidence alone. Whether a firm may meet a particular duty from evidence that another firm commissioned is for its supervisor's guidance and its own advice.
+- *Reliance credentials* bring one more credential for each firm, each with its own terms, life and status to check. A party that holds a report and not the evidence sees a conclusion without its grounds.
 
 **Examples.**
 
-- *Identity.* An account provider's `IdentityBindingCredential` (§3.9) is shared for information with the parties to the transaction, so each can see that the seller's identity has been checked. A lender that must rely on the check for its own obligations requests a reliance credential from the provider, addressed to the lender's DID, under the provider's published terms.
-- *Source of funds.* A buyer's source-of-funds check can be shared in the same way, with the buyer's conveyancer and the lender each requesting their own reliance credential from the check provider. The check is a PersonCredential (§3.10).
+- *Identity.* An account provider's `IdentityBindingCredential` (§3.9) is shared with the parties to the transaction. The seller's conveyancer uses it as evidence in its own due diligence. A lender asks for the same result reissued to it, under the provider's published terms.
+- *Source of funds.* What a check found is shared as a PersonCredential (§3.10) with the buyer's conveyancer, who assesses it. The lender asks the same provider for a source-of-funds report on that purchase, made out to the lender and resting on the same findings.
+- *Money-laundering status.* The result of screening is true only when it is made. A report says which lists were screened and when, and until when they are monitored if they are. It MUST NOT say that a person is cleared.
 
-**Example: a reliance credential.** The lender `did:web:bigbank.co.uk` has asked the account provider for reliance on the seller's identity check (§3.9). The claims and evidence are those of the shared credential; the identifier, dates, status entry and `termsOfUse` are its own:
+**Terms of a report.** The evidence and access policy of a source-of-funds report made out to a lender:
+
+```json
+{
+  "evidence": [{
+    "type": "CredentialReference",
+    "source": "did:web:funds-check.example.org",
+    "credentialId": "urn:pdtf:vc:5b0e7c12-9a4d-4e61-b3f8-6d2c1a7e9f04",
+    "credentialDigest": "sha256:4c1d9e7a2b5f8036c4e1a9d7b2f5806e3c1a9d7e4b2f5806c3e1a9d7b4f2058e",
+    "statusCheckedAt": "2026-12-04T10:12:00Z"
+  }],
+  "termsOfUse": [{
+    "type": "PdtfAccessPolicy",
+    "confidentiality": "roleRestricted",
+    "pii": true,
+    "roleRestrictions": ["Lender"],
+    "recipients": ["did:web:bigbank.co.uk"],
+    "relyingParty": "did:web:bigbank.co.uk",
+    "relianceBasis": "contract",
+    "relianceTerms": "https://funds-check.example.org/terms/source-of-funds-report/v1",
+    "relianceFor": "did:web:platform.example.com:transactions:tx-789"
+  }]
+}
+```
+
+**Example: the same result, reissued.** The lender `did:web:bigbank.co.uk` has asked the account provider for a reliance credential for the seller's identity check (§3.9). The claims and the check's evidence are those of the shared credential, which a `CredentialReference` identifies. The identifier, dates, status entry and `termsOfUse` are its own:
 
 ```json
 {
@@ -1954,6 +1921,12 @@ A verifier treats a credential as issued for its own reliance only if `relyingPa
     "trustFramework": "UK digital identity and attributes trust framework",
     "assuranceLevel": "GPG 45 medium confidence",
     "checkReference": "chk-20261118-77f3"
+  }, {
+    "type": "CredentialReference",
+    "source": "did:web:platform.example.com",
+    "credentialId": "urn:pdtf:vc:5b0e7c2a-41d9-4f3e-9a8b-6c1d2e3f4a5b",
+    "credentialDigest": "sha256:9e2f4a7c1b8d3065e7f2a4c9b1d8e6035a7c2f4e9b1d8063c5e7a2f4b9d1c806",
+    "statusCheckedAt": "2026-12-02T14:04:30Z"
   }],
   "termsOfUse": [{
     "type": "PdtfAccessPolicy",
@@ -1962,6 +1935,7 @@ A verifier treats a credential as issued for its own reliance only if `relyingPa
     "roleRestrictions": ["Lender"],
     "recipients": ["did:web:bigbank.co.uk"],
     "relyingParty": "did:web:bigbank.co.uk",
+    "relianceBasis": "contract",
     "relianceTerms": "https://platform.example.com/terms/identity-reliance/v1"
   }],
   "credentialStatus": {
@@ -1974,7 +1948,7 @@ A verifier treats a credential as issued for its own reliance only if `relyingPa
 }
 ```
 
-Property data from a public register is normally shared for information only. A reliance credential adds most where a check has been performed for a party, and where a relying party has its own regulatory duty to have performed or relied on that check.
+Property data from a public register is normally shared evidence. Reliance credentials matter most for checks of people.
 
 ---
 
@@ -2021,22 +1995,23 @@ Each issuer hosts one or more status lists, and each is **signed by the issuer**
 ```json
 {
   "@context": [
-    "https://www.w3.org/ns/credentials/v2",
-    "https://www.w3.org/ns/credentials/status/v2"
+    "https://www.w3.org/ns/credentials/v2"
   ],
+  "id": "https://adapters.propdata.org.uk/status/epc/list-042",
   "type": ["VerifiableCredential", "BitstringStatusListCredential"],
   "issuer": "did:web:adapters.propdata.org.uk:epc",
   "validFrom": "2026-03-24T00:00:00Z",
+  "validUntil": "2026-03-25T00:00:00Z",
   "credentialSubject": {
-    "id": "https://adapters.propdata.org.uk/status/epc/list-042",
+    "id": "https://adapters.propdata.org.uk/status/epc/list-042#list",
     "type": "BitstringStatusList",
     "statusPurpose": "revocation",
-    "encodedList": "H4sIAAAAAAAAA-3BMQEAAADCoPVPbQ..."
+    "encodedList": "uH4sIAAAAAAAAA-3BMQEAAADCoPVPbQ..."
   }
 }
 ```
 
-The `encodedList` is a GZIP-compressed, base64url-encoded bitstring. Each bit position corresponds to a `statusListIndex`. Bit = 0 means "not revoked"; bit = 1 means "revoked".
+The `encodedList` is the GZIP-compressed bitstring in base64url without padding, with the multibase prefix `u`. The encoding is stated in [14 §4](/specs/14-credential-revocation/). Each bit position corresponds to a `statusListIndex`. Bit = 0 means "not revoked"; bit = 1 means "revoked".
 
 ### 8.4 Revocation Flow
 
@@ -2100,8 +2075,8 @@ PDTF secures each credential as a JWS whose payload is the credential document, 
 Registered claims that duplicate a credential property (`iss`, `jti`, `sub`, `iat`, `exp`) are not used. Where an implementation emits them, they MUST equal `issuer`, `id`, `credentialSubject.id`, `validFrom` and `validUntil`.
 
 - **Verification.** Check `typ`; resolve `kid` through the issuer's DID ([03](/specs/03-did-methods/)) and confirm the key is under `assertionMethod`; verify the JWS; confirm `kid` belongs to `issuer`; check the `@context` values against the locally held, pinned set and any `relatedResource` digests (§10.7); validate `credentialSubject` against `credentialSchema`; check `credentialStatus` ([14](/specs/14-credential-revocation/)) and `validFrom` / `validUntil`; resolve the issuer's trust chain ([04](/specs/04-openid-federation/)).
-- **Presentation and holder binding.** The holder presents credentials in a Verifiable Presentation secured as `vp+jwt`, signed with the `cnf` key and carrying the verifier's `nonce` and `aud`. This proves possession and prevents replay, and is the proof-of-control primitive that cross-party identity reuse relies on ([03 §10.5](/specs/03-did-methods/)). OpenID4VP 1.0's W3C format profiles cite VCDM 1.1, so PDTF publishes a profile note fixing the DCQL `format` value and `meta` for a JSON-LD VCDM 2.0 credential secured as `vc+jwt` (§13.4).
-- **Data minimisation.** There is no per-field selective disclosure. Issuers split data into fine-grained credentials (§4.2), and holders present only the credentials a verifier is entitled to (§7).
+- **Presentation and holder binding.** The holder presents credentials in a Verifiable Presentation secured as `vp+jwt`, carrying the verifier's `nonce` and `aud`. Its protected header has `typ` `vp+jwt`, `cty` `vp`, and `alg` as for a credential. `kid` is the DID URL of the holder's key, and MAY be left out where the key is the one in `cnf`. Where a presented credential has a `cnf`, the presentation MUST be signed with that key. Where it has none, the presentation MUST be signed with a key listed under `authentication` in the DID document of its `holder`. A presentation has one signature, so credentials bound to different keys are presented separately. This proves possession and prevents replay, and is the proof-of-control primitive that cross-party identity reuse relies on ([03 §10.5](/specs/03-did-methods/)). OpenID4VP 1.0's W3C format profiles cite VCDM 1.1, so PDTF publishes a profile note fixing the DCQL `format` value and `meta` for a JSON-LD VCDM 2.0 credential secured as `vc+jwt` (§13.4).
+- **Data minimisation.** There is no per-field selective disclosure. Issuers split data into fine-grained credentials (§4.4 rule 6), and holders present only the credentials a verifier is entitled to (§7).
 
 **Worked example — a holder-bound SellerCapacity credential.** Compact serialisation (base64url; truncated):
 
@@ -2223,19 +2198,19 @@ The rest of this section documents `eddsa-jcs-2022`.
 | `verificationMethod` | DID URL | Points to the issuer's public key in their DID document. Format: `{issuer-did}#{key-id}` |
 | `proofPurpose` | string | Always `"assertionMethod"` for PDTF credentials |
 | `created` | ISO datetime | When the proof was generated |
-| `proofValue` | string | Multibase-encoded Ed25519 signature over the JCS-canonicalised document (excluding the `proof` property itself) |
+| `proofValue` | string | Multibase-encoded Ed25519 signature over two SHA-256 hashes joined: that of the JCS-canonicalised proof options (`proof` without `proofValue`), then that of the JCS-canonicalised document (without `proof`) |
 
 ### 9.3 Verification Flow
 
 To verify a PDTF credential's proof:
 
 1. **Extract proof** — remove the `proof` property from the credential document.
-2. **Canonicalise** — apply JCS (RFC 8785) to the remaining document to produce a deterministic byte representation.
+2. **Canonicalise and hash** — apply JCS (RFC 8785) to the proof without its `proofValue`, and to the remaining document. Hash each with SHA-256 and join the two, proof first, to give 64 bytes.
 3. **Resolve verification method** — resolve the DID in `verificationMethod` to obtain the public key.
    - For `did:key`: self-resolving — the key is encoded in the DID itself.
    - For `did:web`: fetch the DID document from `https://{domain}/.well-known/did.json` (or the path-based resolution for subpath DIDs).
 4. **Extract public key** — from the resolved DID document's `verificationMethod` array, find the entry matching the fragment (e.g. `#key-1`).
-5. **Verify signature** — verify the Ed25519 signature (`proofValue`, multibase-decoded) against the canonicalised document using the public key.
+5. **Verify signature** — verify the Ed25519 signature (`proofValue`, multibase-decoded) against those 64 bytes using the public key. They are not hashed again.
 6. **Check proof purpose** — confirm the key is listed under the DID document's `assertionMethod` relationship.
 
 ### 9.4 Key Rotation
@@ -2275,7 +2250,7 @@ Every PDTF credential MUST carry an `@context` whose first two entries are:
 1. **W3C VC v2 context** (`https://www.w3.org/ns/credentials/v2`) — the base credential vocabulary: `VerifiableCredential`, `issuer`, `credentialSubject`, `evidence`, `termsOfUse`, `credentialStatus`, `credentialSchema`, `proof`.
 2. **PDTF v2 context** (`https://trust.propdata.org.uk/ns/pdtf/v2`) — PDTF credential types and the terms used by the entity schemas, each mapped to its grounding (§10.3).
 
-A credential built to another grounded schema (§15.1) carries that schema's context in place of, or after, the PDTF context. An instrument response (§4.4) carries its instrument's context after the PDTF context.
+An instrument response (§4.4) carries its instrument's context after the PDTF context, whoever publishes the instrument (§15.1).
 
 A verifier is not required to run a JSON-LD processor. It MAY treat a credential as plain JSON in compacted form, provided it checks that the `@context` values are ones it recognises, as the W3C data model requires of JSON-only processing. A verifier that needs to interpret fields it does not recognise, or to reason across schemas, uses the grounding.
 
@@ -2292,11 +2267,11 @@ The PDTF context is generated from the v4 entity schemas, as the entity schemas 
 
 **Credential types:** `PropertyCredential`, `TitleCredential`, `SellerCapacityCredential`, `OfferCredential`, `GiftCredential`, `RepresentationCredential`, `TransactionRoleCredential`, `TransactionCredential`, `PropertyTitleLinkCredential`, `IdentityBindingCredential`, `PersonCredential`.
 
-**Evidence types:** `ElectronicRecord`, `DocumentExtraction`, `UserAttestation`, `ProfessionalVerification`, `IdentityCheck`.
+**Evidence types:** `ElectronicRecord`, `DocumentExtraction`, `UserAttestation`, `ProfessionalVerification`, `IdentityCheck`, `CredentialReference`.
 
 **Terms of use types:** `PdtfAccessPolicy`.
 
-**Credential subject properties:**
+**Entity properties**, used by the credentials that take an entity's shape and by the composed view:
 - All Property entity paths (e.g. `energyEfficiency`, `environmentalIssues`, `heating`, `buildInformation`)
 - All Title entity paths (e.g. `registerExtract`, `ownership`, `titleExtents`)
 - SellerCapacity entity fields (`seller`, `title`, `sellersCapacity`, `dateBecameOwnerOrAuthority`)
@@ -2333,7 +2308,7 @@ The subject of a term is a PDTF entity ([01 §3.1](/specs/01-entity-graph/)) or 
 Four rules govern how a part is anchored.
 
 1. **Standards first, in a fixed order.** For a **legal concept**, the law of England and Wales comes first: a service charge, a restriction or a listed building is what the statute or the register says it is, and it is not mapped to a concept of another country's law. For every other part, take the first that fits: (1) an exact or close term from a standards body, such as W3C (PROV-O, OWL-Time, BOT, ODRL, ORG, Dublin Core), schema.org, OGC GeoSPARQL, EU INSPIRE, OASIS LegalRuleML, EDM Council FIBO or QUDT; (2) a UK statutory definition or authority-register identifier, such as a legislation.gov.uk section, the HM Land Registry register structure, planning.data.gov.uk, the EPC register or the National Heritage List for England; (3) only then a provisional term (§10.5), carrying broader, narrower or related mappings to the nearest standard terms. A statutory definition is often the strongest grounding available: "a relevant building under the Building Safety Act 2022" means exactly what the Act says.
-2. **A form is where a fact came from, never the fact.** A form, its sections, its questions and an answer are provenance for the facts derived from them. An instrument response carries them in its `credentialSchema` and its answers (§4.4); an entity-shaped credential records them in `evidence` (`formType`, `questionRef`, §6). Neither puts them in a term. An answer name has a published identifier and definition of its own (§4.4), but it identifies the question asked and is not a term. A term such as "TA10 kitchen appliance" is form-shaped and is re-decomposed. Only a fact about a document itself (it is in the pack, signed, complete) names the document.
+2. **A form is where a fact came from, never the fact.** A form, its sections, its questions and an answer are provenance for the facts derived from them. An instrument response carries them in its `credentialSchema` and its answers (§4.4), and never in a term. An answer name has a published identifier and definition of its own ([19 §6](/specs/19-instruments/)), but it identifies the question asked and is not a term. A term such as "TA10 kitchen appliance" is form-shaped and is re-decomposed. Only a fact about a document itself (it is in the pack, signed, complete) names the document.
 3. **The assertion is separate from its provenance.** `credentialSubject` holds the domain facts, or the answers they are derived from (§4.4), and never who says so. Who says so and on what basis are carried by `issuer` and `evidence`, which ground in PROV-O: the issuer as `prov:wasAttributedTo`, an evidence source as `prov:wasDerivedFrom`. Words such as "seller discloses" or "awaiting response" never appear in a subject term.
 4. **Absence is unknown.** Terms are open-world by default: the absence of a claim that a property has a private water supply does not mean it has none. A term is closed-world only where an authority says, in words that can be quoted, that silence decides, such as a register on which no notice of a given right is entered. The grounding records each term's world assumption and its source.
 
@@ -2351,7 +2326,7 @@ The grounding is published in versioned releases at stable, resolvable identifie
 | Mapping set | [SSSOM](https://mapping-commons.github.io/sssom/) | One row per mapping between a PDTF term and a standard term, with the predicate (`skos:exactMatch`, `skos:closeMatch`, `skos:broadMatch`, `skos:narrowMatch`, `skos:relatedMatch`), the justification and the author. An `exactMatch` row is also published as `owl:equivalentProperty` in the terms release. Retired terms stay in the set with what replaced them. |
 | Terms | SKOS / OWL | PDTF terms: label, definition, subject type, datatype or code list, unit, world assumption, authority level and status (§10.5), and the term's decomposition, with each part's anchor. |
 | Schema annotations | `x-semantic` keyword in each v4 entity schema | Each field's grounding as PDTF term IRIs, never anchors: the terms it asserts and their subject type, value mappings ("No" to boolean false, "England" to the code for England), and the terms it must not be mistaken for. A value that is not mapped asserts nothing. |
-| Answer names | SKOS, with one JSON-LD context per instrument | Each answer name in each instrument (§4.4): identifier, label, plain-English definition, the instrument and question it comes from, and what each answer states: the term, its value and the entity it is about, or the reason it states none. Published with the terms, as part of the same vocabulary. |
+| Answer names | SKOS, with one JSON-LD context per instrument | Each answer name in each instrument ([19 §6](/specs/19-instruments/)): identifier, label, plain-English definition, the instrument and question it comes from, and what each answer states: the term, its value and the entity it is about, or the reason it states none. Published with the terms, as part of the same vocabulary. |
 
 Consumers that reason over facts key on term identifiers, not on schema paths, and the anchors live in the mapping set. When a standards body adopts a term, or shows that an existing standard already covers one, the mapping changes and nothing keyed on the term does.
 
@@ -2390,13 +2365,13 @@ Every step is a mapping change. No credential is reissued and no schema path cha
 
 ### 10.6 Status of the Grounding Work
 
-Work is under way to ground the v4 entity schemas ([01 §3.1](/specs/01-entity-graph/)) field by field in existing ontologies, and to propose terms where none exists. A first pilot shipped in the `@pdtf/schemas` package on its `dev` channel from `3.6.0-dev.49`. A fuller version is in review on 30 December 2026. It has 563 terms, and 1,046 of the 1,213 questions in its eight instruments state one; the other 167 give a reason (§4.4). A standard term is mapped for 194 of the 563, none of them as an exact match, and a search of the standards found none for the rest. Until the grounding is published at `trust.propdata.org.uk`:
+Work is under way to ground every instrument, and the v4 entity schemas ([01 §3.1](/specs/01-entity-graph/)), in existing ontologies, and to propose terms where none exists. Drafts are in the `@pdtf/schemas` package on its `dev` channel. In `3.6.0-dev.67`, on 2 January 2027, there are 19 instruments with 2,165 questions: 1,702 state a term, and the other 463 give a reason ([19 §6](/specs/19-instruments/)). There are 898 terms. A standard term is mapped for 219 of them, none as an exact match, and a search of the standards found none for the rest. The parts the terms are made of fare better: 1,914 of 2,794 are anchored in a published source outside PDTF ([20 §5](/specs/20-meaning/)). Until the grounding is published at `trust.propdata.org.uk`:
 
 - the published PDTF context maps every term to a `pdtf:` IRI, as in the excerpt in §10.8, and those IRIs are identifiers only, carrying no grounding of their own;
-- the `x-semantic` annotations, the context, the terms and the mapping set are available only in the package or in review for it;
+- the `x-semantic` annotations, the context, the terms and the mapping set are available only in the package;
 - every term is a candidate at organisation level, and every anchor and mapping is unreviewed;
-- no answer-name definitions or instrument contexts (§4.4) have been published yet;
-- the framework's own model (sub-spec [16](/specs/16-framework-ontology/)) has the same status: it is generated from one source beside the terms, as an ontology with its rules and access policy, and is in review;
+- the instruments, their answer names and their contexts are drafts in the package, and none has been published at its address;
+- the framework's own model (sub-spec [16](/specs/16-framework-ontology/)) has the same status: it is generated beside the terms, as an ontology with its rules and access policy, and is a draft in the package;
 - figures about coverage, where quoted, describe the share of anchored parts that point at a published standard, not the correctness of the anchors.
 
 Every choice of standard is provisional until it has been reviewed by ontology and property-data specialists.
@@ -2435,6 +2410,7 @@ The mapping set, term releases, answer-name definitions and instrument contexts 
     "UserAttestation": "pdtf:UserAttestation",
     "ProfessionalVerification": "pdtf:ProfessionalVerification",
     "IdentityCheck": "pdtf:IdentityCheck",
+    "CredentialReference": "pdtf:CredentialReference",
     
     "PdtfAccessPolicy": "pdtf:PdtfAccessPolicy",
     "confidentiality": "pdtf:confidentiality",
@@ -2443,6 +2419,8 @@ The mapping set, term releases, answer-name definitions and instrument contexts 
     "recipients": {"@id": "pdtf:recipients", "@type": "@id", "@container": "@set"},
     "relyingParty": {"@id": "pdtf:relyingParty", "@type": "@id"},
     "relianceTerms": {"@id": "pdtf:relianceTerms", "@type": "@id"},
+    "relianceBasis": "pdtf:relianceBasis",
+    "relianceFor": {"@id": "pdtf:relianceFor", "@type": "@id"},
     "sourceAsOf": {"@id": "pdtf:sourceAsOf", "@type": "http://www.w3.org/2001/XMLSchema#dateTime"},
     
     "seller": {"@id": "pdtf:seller", "@type": "@id"},
@@ -2475,6 +2453,9 @@ The mapping set, term releases, answer-name definitions and instrument contexts 
     "extractedAt": {"@id": "pdtf:extractedAt", "@type": "http://www.w3.org/2001/XMLSchema#dateTime"},
     "method": "pdtf:method",
     "documentHash": "pdtf:documentHash",
+    "credentialId": {"@id": "pdtf:credentialId", "@type": "@id"},
+    "credentialDigest": "pdtf:credentialDigest",
+    "statusCheckedAt": {"@id": "pdtf:statusCheckedAt", "@type": "http://www.w3.org/2001/XMLSchema#dateTime"},
     "documentType": "pdtf:documentType",
     "documentIssuer": "pdtf:documentIssuer",
     "documentReference": "pdtf:documentReference",
@@ -2509,79 +2490,9 @@ The mapping set, term releases, answer-name definitions and instrument contexts 
 
 ## 11. Full Examples
 
-### 11.1 EPC PropertyCredential (Trusted Proxy Issuer)
+### 11.1 Data Credentials
 
-A complete EPC credential issued by the PDTF EPC adapter (trusted proxy for MHCLG):
-
-```json
-{
-  "@context": [
-    "https://www.w3.org/ns/credentials/v2",
-    "https://trust.propdata.org.uk/ns/pdtf/v2"
-  ],
-  "id": "urn:pdtf:vc:7f3a2b1c-9d4e-4f6a-8b7c-0d1e2f3a4b5c",
-  "type": ["VerifiableCredential", "PropertyCredential"],
-  "issuer": "did:web:adapters.propdata.org.uk:epc",
-  "validFrom": "2026-03-24T10:00:00Z",
-  "validUntil": "2034-01-15T00:00:00Z",
-  "credentialSubject": {
-    "id": "urn:pdtf:uprn:100023456789",
-    "energyEfficiency": {
-      "certificate": {
-        "certificateNumber": "1234-5678-9012-3456-7890",
-        "currentEnergyRating": "C",
-        "currentEnergyEfficiency": 72,
-        "potentialEnergyRating": "B",
-        "potentialEnergyEfficiency": 85,
-        "environmentalImpactCurrent": 58,
-        "environmentalImpactPotential": 74,
-        "lodgementDate": "2024-01-15",
-        "expiryDate": "2034-01-15",
-        "totalFloorArea": 85,
-        "typeOfAssessment": "RdSAP",
-        "assessmentDate": "2024-01-10"
-      },
-      "recommendations": [
-        {
-          "sequence": 1,
-          "improvement": "Floor insulation (suspended floor)",
-          "indicativeCost": "£800 - £1,200",
-          "typicalSaving": "£60/year"
-        },
-        {
-          "sequence": 2,
-          "improvement": "Solar water heating",
-          "indicativeCost": "£4,000 - £6,000",
-          "typicalSaving": "£35/year"
-        }
-      ]
-    }
-  },
-  "evidence": [{
-    "type": "ElectronicRecord",
-    "source": "get-energy-performance-data.communities.gov.uk",
-    "retrievedAt": "2026-03-24T09:58:00Z",
-    "method": "API",
-    "apiEndpoint": "/api/v4/domestic/certificate/1234-5678-9012-3456-7890"
-  }],
-  "termsOfUse": [{
-    "type": "PdtfAccessPolicy",
-    "confidentiality": "public",
-    "pii": false
-  }],
-  "credentialSchema": {
-    "id": "https://trust.propdata.org.uk/schemas/v4/Property.json",
-    "type": "JsonSchema"
-  },
-  "credentialStatus": {
-    "id": "https://adapters.propdata.org.uk/status/epc/list-042#18293",
-    "type": "BitstringStatusListEntry",
-    "statusPurpose": "revocation",
-    "statusListIndex": "18293",
-    "statusListCredential": "https://adapters.propdata.org.uk/status/epc/list-042"
-  }
-}
-```
+The complete examples of data credentials are where their types are defined: an energy performance certificate and a seller's form in §3.2, and a title register in §3.3. The examples below are of relationship credentials, which answer no instrument.
 
 ### 11.2 SellerCapacityCredential (Thin Claim)
 
@@ -2693,8 +2604,8 @@ This section provides a detailed mapping to guide the migration.
 
 | v1 Verified Claim Field | v2 VC Equivalent | Notes |
 |------------------------|------------------|-------|
-| `claimPath` | Position within `credentialSubject` object | e.g. `/propertyPack/heating/heatingType` → `credentialSubject.heating.heatingSystem.heatingType` |
-| `claimValue` | Value at the corresponding path in `credentialSubject` | Direct value assignment |
+| `claimPath` | The instrument's question, and the term its answer states | A v1 path did two jobs: it said what was asked and where the value belongs. The question keeps the first (§4.4), and the composed view the second (§12.3) |
+| `claimValue` | The answer, in `credentialSubject` | In the source's or form's own words |
 | `verification.trust_framework` | `issuer` DID + OpenID Federation trust resolution | Trust is cryptographic, not framework-declared |
 | `verification.time` | `validFrom` | When the verification/assertion was made |
 | `verification.evidence` | `evidence` | Simplified — see §6 |
@@ -2717,9 +2628,9 @@ This section provides a detailed mapping to guide the migration.
 
 ### 12.3 Path Mapping
 
-The `claimPath` in v1 uses the v3 schema paths. In v2, paths are relative to the entity's `credentialSubject`:
+The `claimPath` in v1 uses the v3 schema paths. Each has a place in the composed view of an entity, which is where a fact derived from a response is written. For the types that answer no instrument, it is also the path in `credentialSubject`:
 
-| v1 claimPath | v2 Entity | v2 credentialSubject Path |
+| v1 claimPath | v2 credential | Path in the entity schema |
 |-------------|-----------|--------------------------|
 | `/propertyPack/energyEfficiency/certificate/currentEnergyRating` | PropertyCredential | `energyEfficiency.certificate.currentEnergyRating` |
 | `/propertyPack/heating/heatingSystem/heatingType` | PropertyCredential | `heating.heatingSystem.heatingType` |
@@ -2749,7 +2660,7 @@ The migration is per-adapter, not all-at-once. The EPC adapter migrates first (j
 
 ### 12.5 Claim Grouping
 
-In v1, each `claimPath:claimValue` pair is an independent claim. In v2, related paths are grouped into a single credential's `credentialSubject`. The grouping follows the entity paths — all EPC data goes into one PropertyCredential, all HMLR data into one TitleCredential, etc.
+In v1, each `claimPath:claimValue` pair is an independent claim. In v2, the answers a source gave at one time are one response, in one credential. The grouping follows the instrument: an energy performance certificate is one credential, and a title register is another.
 
 **v1 (4 separate claims):**
 ```json
@@ -2765,21 +2676,21 @@ In v1, each `claimPath:claimValue` pair is an independent claim. In v2, related 
 ```json
 {
   "type": ["VerifiableCredential", "PropertyCredential"],
+  "credentialSchema": {
+    "id": "https://trust.propdata.org.uk/schemas/instruments/energyPerformanceCertificate/response/1.json",
+    "type": "JsonSchema"
+  },
   "credentialSubject": {
     "id": "urn:pdtf:uprn:100023456789",
-    "energyEfficiency": {
-      "certificate": {
-        "currentEnergyRating": "C",
-        "currentEnergyEfficiency": 72,
-        "lodgementDate": "2024-01-15",
-        "certificateNumber": "1234-5678-9012-3456-7890"
-      }
+    "ratings": {
+      "currentEnergyRating": "C",
+      "currentEnergyEfficiency": 72
     }
   }
 }
 ```
 
-This is more natural, more efficient (one signature instead of four), and preserves the relationship between related data points.
+This is more natural, more efficient (one signature instead of four), and keeps together what the source said together. The certificate's number and date move to `evidence`, because they identify the record (§6.4.1).
 
 ---
 
@@ -2871,12 +2782,12 @@ The following reference implementations support this spec:
 The flows below show `vc+jwt` (§9), with the optional Data Integrity addition (§9.1) noted where it differs. The current reference libraries implement only the Data Integrity path.
 
 ```
-Input: entity data (sparse object), entity ID, issuer DID, evidence, termsOfUse
-  → Construct credentialSubject from entity data + ID
-  → Determine credential type from entity type
+Input: answers to one instrument (or a relationship's fields), entity ID, issuer DID, evidence, termsOfUse
+  → Construct credentialSubject from the answers, by name, + ID
+  → Determine credential type from the instrument's main entity
   → Set @context, id, type, issuer, validFrom, credentialSchema
   → Attach evidence, termsOfUse
-  → Attach relatedResource digests for the PDTF context and the schema
+  → Attach relatedResource digests for each PDTF and instrument context, and the schema
   → Allocate status list index from issuer's current status list
   → Attach credentialStatus
   → Holder-bound? Add cnf
@@ -2892,12 +2803,13 @@ Input: vc+jwt (or VC document with embedded proof)
   → vc+jwt: check typ, resolve kid, verify JWS, confirm kid belongs to issuer
   → Validate JSON structure (required fields, types)
   → Validate @context values against the locally held, pinned set
-    (VC v2 + PDTF v2, or a recognised grounded schema's context, §15.1)
+    (VC v2 + PDTF v2, and the instrument's own, §10.1)
   → Check relatedResource digests
   → Validate credentialSubject against credentialSchema
   → Validate type includes VerifiableCredential + PDTF type
   → Validate credentialSubject.id format matches credential type
-  → Instrument response (§4.4): check the type and id are those of the instrument's main entity
+  → Property, Title or Person credential: check that credentialSchema names an instrument (§4.4),
+    and that the type and id are those of its main entity
   → Extract issuer DID
   → Resolve DID → DID document → public key
   → Data Integrity only: verify embedded proof (JCS canonical, Ed25519 verify)
@@ -2962,9 +2874,9 @@ A typical transaction might have 20–40 credentials totalling 30–80 KB of VC 
 
 | Sub-spec | Relationship |
 |----------|-------------|
-| 01 — Entity Graph | Defines the entity schemas that shape `credentialSubject`. This spec wraps those shapes in VCs. |
+| 01 — Entity Graph | Defines the entities credentials are about, and the schemas of the relationship credentials and the composed view. |
 | 03 — DID Methods | Defines how `issuer` DIDs and `verificationMethod` DIDs resolve. This spec references them. |
-| 04 — OpenID Federation | Defines which issuers are trusted for which instruments, via Trust Mark `delegation` claims. This spec's credentials are validated against those Trust Marks. |
+| 04 — OpenID Federation | Defines which issuers are trusted for which instruments, via Trust Mark `pdtf_authority` claims. This spec's credentials are validated against those Trust Marks. |
 | 07 — State Assembly | Implements the MERGE + prune semantics defined in §5 of this spec. |
 | 08 — DE Migration | Maps DE evaluation paths to credential `credentialSubject` paths. |
 | 14 — Credential Revocation | States the status mechanism (§1, D18). Details the hosting, caching and operational aspects of the status lists referenced in §8. |
@@ -2989,23 +2901,19 @@ A typical transaction might have 20–40 credentials totalling 30–80 KB of VC 
 
 PDTF's own credentials are one kind of evidence in a wider property-data trust ecosystem. This section states what a PDTF verifier accepts beyond them: claims built to other property-data schemas (§15.1), and credentials in other formats and verification wrappers (§15.2), including several held in one wallet and presented together (§15.3).
 
-### 15.1 Claims Built to Other Grounded Schemas
+### 15.1 Data in Another Organisation's Schema
 
 :::caution[Provisional: consultation Q-GROUNDING]
-The working assumption that other schemas are admissible is stated in [01 §2.4](/specs/01-entity-graph/). This section states the conditions.
+The working assumption that other schemas are admissible is stated in [01 §2.4](/specs/01-entity-graph/). The conditions are those for any instrument ([19 §7](/specs/19-instruments/)).
 :::
 
-PDTF proposes its v4 entity schemas for the shape of each entity ([01 §2.4](/specs/01-entity-graph/)), but a verifier accepts and processes a credential built to another schema when all of the following hold:
+PDTF has no list of approved schemas. A case management system's export, a portal's feed or another country's property standard becomes usable here when its owner publishes it as an instrument: its fields as questions, its codes as answer options, and a grounding for each. It can stay in its owner's shape and at its owner's address, and it is then subject to the same rules as an instrument PDTF publishes.
 
-1. **It targets a PDTF entity.** Its `credentialSubject.id` is a PDTF entity identifier ([01 §5](/specs/01-entity-graph/)), and any relationship it asserts uses the relationship-credential model ([01 §3](/specs/01-entity-graph/)).
-2. **It declares its schema and its context.** `credentialSchema` names the schema, and `@context` names a context for it, both at stable, versioned, immutable identifiers (§10.7).
-3. **Every field is grounded, part by part,** in the ontologies of §10.3, and the grounding is published as a context, an SSSOM mapping set and term definitions (§10.4).
-4. **Every term states its authority level and status** (§10.5).
-5. **Its extensions are governed.** A new field ships with its grounding, and provisional terms are proposed through a harmonisation process rather than kept.
+A reader that has never seen it resolves each field through the published grounding. Where the field states a term the reader has accepted, the fact composes with everyone else's. Where it states a term of the owner's own, what the reader may do is set out in [19 §7.3](/specs/19-instruments/). A verifier MUST NOT infer meaning for a field that has no published grounding. It MAY reject a credential carrying such a field, or process the grounded fields and ignore the rest, and it records which it did.
 
-A verifier MUST NOT infer meaning for a field that has no published grounding. It MAY reject a credential carrying such a field, or process the grounded fields and ignore the rest, and it records which it did. Trust resolution applies to the PDTF paths the fields translate to ([07 §3.5](/specs/07-state-assembly/)), so accepting another schema never widens what an issuer is authorised to assert.
+Accepting another organisation's schema never widens what an issuer may assert, because the issuer's Trust Mark has to name the instrument ([04 §6.1](/specs/04-openid-federation/)).
 
-**Beyond property.** Property data already shares anchors with other sectors: lenders and loans with finance (FIBO), energy performance with energy, identity with the identity sector, and the UPRN and INSPIRE with geography. Conditions 2 to 5 do not depend on property, and could serve as cross-sector interoperability criteria for Smart Data schemes: a scheme qualifies when its fields are grounded part by part in agreed ontologies, its mappings are published in an open format, each term states its authority, and its extensions go through a governed harmonisation process. That needs agreement on meaning, authority and process, not a single schema within a sector or across sectors. This is a proposal, related to consultation Q-SMART-DATA, and not something PDTF can settle alone.
+**Beyond property.** Property data already shares anchors with other sectors: lenders and loans with finance (FIBO), energy performance with energy, identity with the identity sector, and the UPRN and INSPIRE with geography. Conditions 2 to 4 of [19 §7.1](/specs/19-instruments/) do not depend on property, and could serve as cross-sector interoperability criteria for Smart Data schemes: a scheme qualifies when its fields are grounded part by part in agreed ontologies, its mappings are published in an open format, each term states its authority, and its extensions go through a governed harmonisation process. That needs agreement on meaning, authority and process, not a single schema within a sector or across sectors. This is a proposal, related to consultation Q-SMART-DATA, and not something PDTF can settle alone.
 
 ### 15.2 Credentials in Other Formats
 
@@ -3062,7 +2970,7 @@ Cryptographic binding across formats (one key, or a proof linking keys) is possi
 | D3 | Representation to Organisations, not Persons | ⚪ Superseded by D33 | §3.5 — the representative is the instructed party (Person or Organisation); the firm is on the Transaction roster |
 | D32 | Role lives only on the relationship credential; every credential references the Transaction | ✅ Confirmed | §3.4–3.7a, §7.4 — no role on the roster; nothing nests |
 | D33 | One Representation per (representative, represented party) pair | ✅ Confirmed | §3.5 |
-| D4 | Property-level VCs, not first-class entity VCs | ✅ Confirmed | §3.2, §4.4 — EPC is a PropertyCredential, not EPCCredential, including where its schema is an instrument |
+| D4 | Property-level VCs, not first-class entity VCs | ✅ Confirmed | §3.2, §4.4 — an EPC is a PropertyCredential, not an EPCCredential; its instrument says it is an EPC |
 | D5 | Sparse objects + dependency pruning | ✅ Decided (Dec 2026) | §5 — Claims representation model |
 | D6 | Simpler evidence model | ✅ Confirmed | §6 — Four evidence types replacing OIDC-derived schema |
 | D7 | Provider-hosted did:web for persons by default, did:key for self-custody; did:web for organisations, transactions and adapters | 🔄 Revised (provisional, Q4) | §3.2.1, [03 §1.3](/specs/03-did-methods/) |
@@ -3078,13 +2986,13 @@ Cryptographic binding across formats (one key, or a proof linking keys) is possi
 ```
 PropertyCredential
   subject: urn:pdtf:uprn:{uprn}
-  claims: property facts (EPC, flood, heating, fixtures, searches, ...)
-  issuer: trusted proxy / root issuer / platform (for user attestations)
+  claims: the answers to one instrument (EPC, search, property information form, ...)
+  issuer: the source, a proxy for it, a professional, or the seller
 
 TitleCredential
   subject: urn:pdtf:titleNumber:{n} | urn:pdtf:unregisteredTitle:{id}
-  claims: register extract, ownership type, leasehold terms
-  issuer: HMLR proxy / HMLR root issuer
+  claims: the answers to one instrument (title register, leasehold pack, ...)
+  issuer: the source, a proxy for it, a professional, or the seller
 
 SellerCapacityCredential                                  ⇒ Seller
   subject: urn:pdtf:capacity:{id}

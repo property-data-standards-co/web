@@ -365,7 +365,7 @@ See [02 §3.10](/specs/02-vc-data-model/#310-personcredential).
 It comes in two kinds, told apart by who issues it:
 
 - **The person's own details**, such as name, date of birth and contact details. The person issues it under their own DID, and the details are unproven until a check confirms them.
-- **A check**, such as an identity check or a source-of-funds check. The provider of the check issues it. It says which details it confirmed, by kind, and does not repeat them.
+- **A check**, such as an identity check or a source-of-funds check. The provider of the check issues it. It says which details it confirmed, by kind, and does not repeat them. Screening against sanctions and similar lists is a credential of its own, apart from the identity check, with a short life.
 
 It names no transaction. The person joins a sale through a relationship credential, such as `SellerCapacityCredential` or `OfferCredential`. A relying party follows the relationships it may read, and reaching a person does not open the credentials about them.
 
@@ -390,6 +390,7 @@ It names no transaction. The person joins a sale through a relationship credenti
 | `DocumentExtraction` | data extracted from source document |
 | `UserAttestation` | data declared by a person; `source` is their DID. Optional on a credential the person issues themselves; used when a provider issues under its own DID on the strength of what the person told it, as on SellerCapacity |
 | `ProfessionalVerification` | data verified by professional |
+| `CredentialReference` | another PDTF credential that this one rests on |
 
 ## Terms of use
 
@@ -400,9 +401,13 @@ PDTF uses `PdtfAccessPolicy` in `termsOfUse`.
 | `confidentiality` | `public`, `transactionParticipants`, `roleRestricted`, `partyOnly` |
 | `pii` | whether credential contains personal data |
 | `roleRestrictions` | allowed requester roles, required when `confidentiality` is `roleRestricted`; v3 role strings such as `Seller's Conveyancer`, `Buyer's Conveyancer`, `Lender` |
+| `recipients` | optional; narrows access to the DIDs listed |
+| `relyingParty` | optional; the one party this credential was issued for, to rely on. Without it, the credential is shared evidence |
+| `relianceTerms`, `relianceBasis` | required with `relyingParty`: where the terms are, and the kind of commitment (`contract` or `regulation39`) |
+| `relianceFor` | optional, with `relyingParty`: the one transaction the commitment covers |
 
 :::note[Provisional]
-The classification vocabulary and role identifiers are stated in [02 §7.2–7.4](/specs/02-vc-data-model/#73-confidentiality-levels) (consultation [Q-ACCESS-CONTROL](/consultation/#q-access-control) and [Q-FILE-ACCESS](/consultation/#q-file-access)).
+The classification vocabulary and role identifiers are stated in [02 §7.2–7.4](/specs/02-vc-data-model/#73-confidentiality-levels) (consultation [Q-ACCESS-CONTROL](/consultation/#q-access-control) and [Q-FILE-ACCESS](/consultation/#q-file-access)). The reliance fields are stated in [02 §7.8](/specs/02-vc-data-model/#78-reliance) (consultation [Q-RELIANCE](/consultation/#q-reliance)).
 :::
 
 ## Revocation

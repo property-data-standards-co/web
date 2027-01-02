@@ -69,14 +69,18 @@ A lender wants to read a title credential held by a separate repository.
 
 A buyer's offer gives them the role of Prospective Buyer as soon as they make it, without waiting for the seller to accept. A serious bidder can then read early every credential whose terms of use admit that role, and nobody stands between a buyer and a sale.
 
-The cost is that anyone willing to sign an offer can read what is classified for transaction participants: the title register, searches and the seller's answers. Offers are signed, reads can be recorded, and an issuer can restrict anything more sensitive to named roles or recipients. Whether this is the right balance is part of [Q-ACCESS-CONTROL](/consultation/#q-access-control).
+The cost is that anyone willing to sign an offer can read every credential whose issuer opened it to transaction participants. Offers are signed, reads can be recorded, and an issuer can restrict anything more sensitive to named roles or recipients. Whether this is the right balance is part of [Q-ACCESS-CONTROL](/consultation/#q-access-control).
 
 ## AI agents
 
 An AI agent uses the same operations through the Model Context Protocol (MCP). It acts under the identity and roles of the party it works for, and gains no access of its own. See [AI Agents & MCP](/docs/concepts/agents/).
 
-## Keeping copies in step
+## One home for each record
 
-A system that serves several parties can keep its own copy of a transaction by watching it and reading what changed. It receives only what its parties may see.
+The record of a transaction has one home at a time, named in the transaction's DID document. The home is the system running the sale, or a repository it has chosen. Every party reads the record there, so access is decided in one place, and systems don't mirror each other's records. The cost is dependence on the home while it is unavailable. This is a working assumption under [Q-EXCHANGE](/consultation/#q-exchange), set out in [11 §3.1](/specs/11-api-design/#31-one-home-for-each-record).
+
+A system that serves several parties can still keep its own copy by watching the record and reading what changed. It receives only what its parties may see, and keeps each party's access separate.
+
+An account holder can give their provider a standing permission to read and watch while they are away. It never lets the provider make a statement in their name ([11 §4.8](/specs/11-api-design/#48-reading-while-a-person-is-away)).
 
 Encrypted replication, in which systems also hold credentials they cannot read, is a target design and is not yet specified ([00 §12.4](/specs/00-architecture-overview/)).

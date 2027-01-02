@@ -4,11 +4,17 @@ description: "PDTF 2.0 specification document."
 ---
 
 
-**Version:** 0.12 (Draft)
-**Date:** 1 January 2027
+**Version:** 0.15 (Draft)
+**Date:** 2 January 2027
 **Author:** Ed Molyneux
 **Status:** Draft
 **Parent:** [00 — Architecture Overview](/specs/00-architecture-overview/)
+
+**Changes in v0.15:** §13: a reliance credential ([02 §7.8](/specs/02-vc-data-model/)) has no grace period when its status list is unavailable, and its status is checked each time it is used.
+
+**Changes in v0.14:** The list encoding in §4 and §9 follows the W3C recommendation, which the earlier text contradicted. §13 judges the age of a list by its own validity dates, since a list secured as `vc+jwt` has no `proof.created`. The example in §4 is shown as a `vc+jwt` payload. §4 says that a list is not a data credential, and which keys may sign it, and §9 follows both.
+
+**Changes in v0.13:** The full example is a response to the energy performance certificate instrument ([19 §2](/specs/19-instruments/)). No rule changes.
 
 **Changes in v0.12:** §16.5 and §16.6 point to sub-spec [11](/specs/11-api-design/), which defines the order that asks for a refresh and the form an event takes. Orchestrators and repositories may send events as well as issuers.
 
@@ -131,14 +137,14 @@ The status list itself is published as a Verifiable Credential, signed by the is
 │          credential  credential       credential        │
 │          #2 revoked  #6 revoked       #67890 revoked    │
 │                                                         │
-│  Compressed: gzip → base64 → encodedList field          │
+│  Compressed: gzip → base64url → encodedList field       │
 │  Published as: Verifiable Credential (signed by issuer) │
 └─────────────────────────────────────────────────────────┘
 ```
 
 ### Compression
 
-The bitstring is compressed using gzip and then base64-encoded into the `encodedList` field of the status list credential. A 16KB uncompressed bitstring (131,072 bits) compresses to a few hundred bytes when most bits are `0`, making status lists extremely efficient to transfer.
+The bitstring is compressed using gzip and then encoded into the `encodedList` field (§4) of the status list credential. A 16KB uncompressed bitstring (131,072 bits) compresses to a few hundred bytes when most bits are `0`, making status lists extremely efficient to transfer.
 
 ### Why Bitstring Status List
 
@@ -226,27 +232,28 @@ An EPC credential with revocation status:
 {
   "@context": [
     "https://www.w3.org/ns/credentials/v2",
-    "https://trust.propdata.org.uk/ns/pdtf/v2"
+    "https://trust.propdata.org.uk/ns/pdtf/v2",
+    "https://trust.propdata.org.uk/ns/instruments/energyPerformanceCertificate/v1"
   ],
   "type": ["VerifiableCredential", "PropertyCredential"],
-  "id": "urn:pdtf:vc:893705da-8d9c-5ac4-b163-f579ac6d8153",
+  "id": "urn:pdtf:vc:893705da-8d9c-4ac4-b163-f579ac6d8153",
   "issuer": "did:web:adapters.propdata.org.uk:epc",
   "validFrom": "2026-03-15T10:30:00Z",
   "credentialSubject": {
     "id": "urn:pdtf:uprn:100023456789",
-    "energyEfficiency": {
-      "certificate": {
-        "certificateNumber": "0123-4567-8901-2345-6789",
-        "currentEnergyRating": "C",
-        "currentEnergyEfficiency": 72
-      }
+    "ratings": {
+      "currentEnergyRating": "C",
+      "currentEnergyEfficiency": 72
     }
   },
   "evidence": [{
     "type": "ElectronicRecord",
     "source": "epc.opendatacommunities.org",
     "retrievedAt": "2026-03-15T10:29:00Z",
-    "method": "EPC API"
+    "method": "API",
+    "documentType": "energyPerformanceCertificate",
+    "documentIssuer": { "name": "Energy Performance of Buildings Register" },
+    "documentReference": "0123-4567-8901-2345-6789"
   }],
   "termsOfUse": [{
     "type": "PdtfAccessPolicy",
@@ -254,7 +261,7 @@ An EPC credential with revocation status:
     "pii": false
   }],
   "credentialSchema": {
-    "id": "https://trust.propdata.org.uk/schemas/v4/Property.json",
+    "id": "https://trust.propdata.org.uk/schemas/instruments/energyPerformanceCertificate/response/1.json",
     "type": "JsonSchema"
   },
   "credentialStatus": {
@@ -263,14 +270,6 @@ An EPC credential with revocation status:
     "statusPurpose": "revocation",
     "statusListIndex": "67890",
     "statusListCredential": "https://adapters.propdata.org.uk/status/epc/12345"
-  },
-  "proof": {
-    "type": "DataIntegrityProof",
-    "cryptosuite": "eddsa-jcs-2022",
-    "verificationMethod": "did:web:adapters.propdata.org.uk:epc#key-1",
-    "proofPurpose": "assertionMethod",
-    "created": "2026-03-15T10:30:00Z",
-    "proofValue": "z3FXQjecWufY46...yUzjGtJPQs8"
   }
 }
 ```
@@ -312,8 +311,9 @@ The status list itself is published as a Verifiable Credential. This is a key de
 
 ### Requirements
 
-- **Signed by the issuer, or by the issuer's host.** This is the single statement of who signs a status list; other sections and sub-specs defer to it. The status list credential MUST be signed by the DID that issued the credentials it covers, with a key currently listed in that DID's document. After a rotation the current key signs, so it need not be the key that signed each credential (§14 Q6). Where the issuing DID is hosted by an account provider, such as a person's, the provider MUST instead sign under its own DID, and that DID MUST be the `controller` named in the issuing DID's document ([02 §8.3](/specs/02-vc-data-model/), [04 §5.4](/specs/04-openid-federation/)). A verifier MUST reject a status list signed by any other DID. No separate status-list signing key is provisioned. This follows the Bitstring Status List convention that the status list's issuer is the credential's issuer, or here the party that controls it, and prevents an attacker from publishing a forged status list.
-- **Contains the encoded bitstring.** The `credentialSubject.encodedList` field contains the gzip-compressed, base64-encoded bitstring.
+- **Signed by the issuer, or by the issuer's host.** This is the single statement of who signs a status list; other sections and sub-specs defer to it. The status list credential MUST be signed by the DID that issued the credentials it covers, with a key currently listed in that DID's document. After a rotation the current key signs, so it need not be the key that signed each credential (§14 Q6). Where the issuing DID is hosted by an account provider, such as a person's, the provider MUST instead sign under its own DID, and that DID MUST be the `controller` named in the issuing DID's document ([02 §8.3](/specs/02-vc-data-model/), [04 §5.4](/specs/04-openid-federation/)). A verifier MUST reject a status list signed by any other DID. Where the signer is a member of the federation, the Trust Anchor MUST also have pinned that key ([04 §7.2](/specs/04-openid-federation/)), as for the credentials themselves. Otherwise whoever took over the issuer's web address could publish a list that hides a revocation. No separate status-list signing key is provisioned. This follows the Bitstring Status List convention that the status list's issuer is the credential's issuer, or here the party that controls it, and prevents an attacker from publishing a forged status list.
+- **Contains the encoded bitstring.** The `credentialSubject.encodedList` field contains the gzip-compressed bitstring, in base64url without padding, with the multibase prefix `u`. This is the encoding of the [W3C recommendation](https://www.w3.org/TR/vc-bitstring-status-list/). Index 0 is the left-most bit, the most significant bit of the first byte.
+- **Not a PDTF data credential.** A status list carries no `credentialStatus`, `credentialSchema`, `evidence` or `termsOfUse`, and needs no context beyond the W3C one.
 - **Minimum size.** The uncompressed bitstring MUST be at least 16KB (131,072 bits = 131,072 credential slots). This minimum ensures herd privacy — see [§12](#12-privacy-considerations).
 - **Identified by URL.** The `id` of the status list credential MUST match the URL at which it is hosted.
 
@@ -327,20 +327,13 @@ The status list itself is published as a Verifiable Credential. This is a key de
   "id": "https://adapters.propdata.org.uk/status/epc/12345",
   "type": ["VerifiableCredential", "BitstringStatusListCredential"],
   "issuer": "did:web:adapters.propdata.org.uk:epc",
-  "validFrom": "2026-01-01T00:00:00Z",
+  "validFrom": "2026-03-24T12:00:00Z",
+  "validUntil": "2026-03-25T12:00:00Z",
   "credentialSubject": {
     "id": "https://adapters.propdata.org.uk/status/epc/12345#list",
     "type": "BitstringStatusList",
     "statusPurpose": "revocation",
-    "encodedList": "H4sIAAAAAAAAA-3BMQEAAADCoPVPbQwfoAAAAAAAAAAAAAAAAAAAAIC3AYbSVKsAQAAA"
-  },
-  "proof": {
-    "type": "DataIntegrityProof",
-    "cryptosuite": "eddsa-jcs-2022",
-    "verificationMethod": "did:web:adapters.propdata.org.uk:epc#key-1",
-    "proofPurpose": "assertionMethod",
-    "created": "2026-03-24T12:00:00Z",
-    "proofValue": "z4dahJ1WnWwGGQ...8Xq5hTHFZVCR"
+    "encodedList": "uH4sIAAAAAAAAA-3BMQEAAADCoPVPbQwfoAAAAAAAAAAAAAAAAAAAAIC3AYbSVKsAQAAA"
   }
 }
 ```
@@ -352,11 +345,11 @@ The status list itself is published as a Verifiable Credential. This is a key de
 | `id` | MUST match the hosted URL. This is the value referenced by `statusListCredential` in individual credentials. |
 | `type` | MUST include `"BitstringStatusListCredential"` |
 | `issuer` | MUST match the issuer DID of the credentials this list covers |
-| `validFrom` | Timestamp of list creation |
+| `validFrom` | When this version of the list was signed |
+| `validUntil` | The latest time this version may be used (§13) |
 | `credentialSubject.type` | MUST be `"BitstringStatusList"` |
 | `credentialSubject.statusPurpose` | `"revocation"` or `"suspension"` — MUST match the purpose in referencing credentials |
-| `credentialSubject.encodedList` | Base64-encoded, gzip-compressed bitstring. Multibase prefix omitted (raw base64). |
-| `proof` | Data Integrity proof using `eddsa-jcs-2022` cryptosuite |
+| `credentialSubject.encodedList` | Gzip-compressed bitstring in base64url without padding, with the multibase prefix `u` |
 
 ### Encoding the List
 
@@ -366,16 +359,19 @@ To produce the `encodedList` value:
 1. Start with a bitstring of at least 131,072 bits (all zeros initially)
 2. For each revoked credential, set the bit at its statusListIndex to 1
 3. Compress the bitstring using gzip (RFC 1952)
-4. Encode the compressed bytes as base64 (RFC 4648, no padding)
+4. Encode the compressed bytes as base64url (RFC 4648 §5, no padding)
+5. Put the multibase prefix "u" in front
 ```
 
 To decode:
 
 ```
-1. Base64-decode the encodedList value
-2. Gzip-decompress the result
-3. The result is the raw bitstring
-4. Read the bit at the target statusListIndex
+1. Check that the encodedList value begins with "u", and remove it
+2. Base64url-decode the rest
+3. Gzip-decompress the result
+4. The result is the raw bitstring
+5. Read the bit at the target statusListIndex, counting from the most
+   significant bit of the first byte
 ```
 
 ### Size Characteristics
@@ -446,7 +442,7 @@ Status list endpoints MUST support the following:
 
 ```http
 HTTP/1.1 200 OK
-Content-Type: application/vc+ld+json
+Content-Type: application/vc+jwt
 Cache-Control: public, max-age=300
 ETag: "a1b2c3d4"
 Access-Control-Allow-Origin: *
@@ -873,7 +869,7 @@ Every verifier in the PDTF 2.0 ecosystem MUST check the revocation status of a c
 │     │     └─ If stale/missing → fetch from URL                   │
 │     │                                                            │
 │     │  b. Fetch statusListCredential from URL                    │
-│     │     ├─ HTTP GET with Accept: application/vc+ld+json        │
+│     │     ├─ HTTP GET with Accept: application/vc+jwt            │
 │     │     ├─ Respect Cache-Control headers                       │
 │     │     └─ If fetch fails → see §13 (fail-closed)             │
 │     │                                                            │
@@ -882,7 +878,7 @@ Every verifier in the PDTF 2.0 ecosystem MUST check the revocation status of a c
 │     │     └─ If invalid → REJECT                                │
 │     │                                                            │
 │     │  d. Decode encodedList                                     │
-│     │     ├─ Base64 decode                                       │
+│     │     ├─ Remove "u" prefix, base64url decode                 │
 │     │     ├─ Gzip decompress                                     │
 │     │     └─ Result: raw bitstring                               │
 │     │                                                            │
@@ -909,6 +905,7 @@ async function checkRevocationStatus(credential) {
     ? credential.credentialStatus
     : [credential.credentialStatus];
 
+  const set = [];
   for (const entry of statusEntries) {
     if (entry.type !== 'BitstringStatusListEntry') {
       throw new UnsupportedStatusType(entry.type);
@@ -926,17 +923,14 @@ async function checkRevocationStatus(credential) {
       throw new InvalidStatusList('Signature verification failed');
     }
 
-    // Verify issuer match
-    if (statusListVC.issuer !== credential.issuer) {
-      throw new IssuerMismatch(
-        `Status list issuer ${statusListVC.issuer} does not match ` +
-        `credential issuer ${credential.issuer}`
-      );
+    // Verify who signed it: the issuer, or the account provider hosting it (§4)
+    if (!permittedSigners(credential.issuer).includes(statusListVC.issuer)) {
+      throw new InvalidStatusList('Signed by another DID');
     }
 
     // Decode the bitstring
-    const compressed = base64Decode(
-      statusListVC.credentialSubject.encodedList
+    const compressed = base64urlDecode(
+      statusListVC.credentialSubject.encodedList.slice(1) // multibase "u"
     );
     const bitstring = gzipDecompress(compressed);
 
@@ -946,15 +940,12 @@ async function checkRevocationStatus(credential) {
     const bitIndex = index % 8;
     const bit = (bitstring[byteIndex] >> (7 - bitIndex)) & 1;
 
-    if (bit === 1) {
-      return {
-        status: entry.statusPurpose, // 'revocation' or 'suspension'
-        index: entry.statusListIndex,
-        listCredential: entry.statusListCredential
-      };
-    }
+    if (bit === 1) set.push(entry.statusPurpose);
   }
 
+  // Revocation takes precedence, whichever entry comes first (§8)
+  if (set.includes('revocation')) return { status: 'revocation' };
+  if (set.includes('suspension')) return { status: 'suspension' };
   return { status: 'active' };
 }
 ```
@@ -977,7 +968,7 @@ Verifiers SHOULD:
 
 ### Issuer Matching
 
-The status list credential's `issuer` MUST match the original credential's `issuer`. This prevents an attacker from standing up a fake status list that claims a credential is not revoked:
+The status list credential's `issuer` MUST match the original credential's `issuer`, or be the `controller` of that issuer's DID document where the issuer is hosted by an account provider (§4). This prevents an attacker from standing up a fake status list that claims a credential is not revoked:
 
 ```
 Credential issuer:    did:web:adapters.propdata.org.uk:epc
@@ -1162,6 +1153,7 @@ PDTF 2.0 mandates **fail closed** for high-stakes credentials:
 | RepresentationCredential | **REJECT** | Cannot risk accepting revoked mandate |
 | OfferCredential, GiftCredential, TransactionRoleCredential | **REJECT** | Cannot risk accepting a revoked role |
 | Property data VCs | **ACCEPT within the grace period, then REJECT** | Lower risk than a relationship, but an unbounded fallback would leave no path from a revocation to the relying party (D18.5) |
+| Reliance credential, of any type: one with `relyingParty` ([02 §7.8](/specs/02-vc-data-model/)) | **REJECT** | It carries a commitment that can be withdrawn at any moment |
 | User DID credential | **REJECT** | Cannot verify identity without status |
 
 Verifiers SHOULD:
@@ -1171,6 +1163,8 @@ Verifiers SHOULD:
 - Alert operators when status list endpoints become unreachable
 
 **Grace period for property data.** When a property-data credential's status list cannot be fetched, a verifier MAY rely on the last status list it validated for that credential for up to **24 hours** after that list was fetched. It MUST record that the credential was accepted on a cached status and when that list was fetched, so the acceptance can be shown in the provenance ([07 §7.5](/specs/07-state-assembly/)). After 24 hours, or if it holds no validated list, it MUST exclude the credential, as for a relationship credential. A verifier MAY set a shorter period. The 24-hour bound is a working value, to be revisited with evidence from the proof of concept.
+
+**Reliance credentials.** The grace period does not apply to a credential with `relyingParty`, whatever its type. The relying party MUST check its status each time it uses the credential, including again at exchange and at completion where it is relied on then, and MUST NOT use a status list past its cache lifetime (§9). If the status cannot be checked, the credential is not accepted until it can be. A revocation entry gives no reason, and a system that reports it MUST NOT add one.
 
 ### Denial of Service
 
@@ -1185,7 +1179,7 @@ An attacker could target status list endpoints to prevent revocation checks, for
 
 A status list is a point-in-time snapshot. An attacker who captures an older version of a status list (before a revocation) could attempt to serve it to verifiers.
 
-**Mitigation:** The status list credential includes a `proof.created` timestamp. Verifiers SHOULD reject status lists that are significantly older than expected (e.g., more than 1 hour old when the TTL is 5 minutes). However, this check must be balanced against clock skew and legitimate caching.
+**Mitigation (proposed):** Each version of a list states when it was signed, in `validFrom`, and the latest time it may be used, in `validUntil`. An issuer SHOULD set `validUntil` no more than 24 hours after `validFrom`, and sign the list again before then even if nothing has changed. A verifier MUST reject a list before its `validFrom` or after its `validUntil`, allowing for clock skew of up to 60 seconds. The 24 hours matches the longest grace above, so a captured list is never useful for longer than an unreachable one. A list with no `validUntil` gives no such protection, and a verifier MAY refuse it.
 
 ---
 
@@ -1378,7 +1372,7 @@ A request for a new credential is an order that names the credential it would br
 
 ### 16.6 Change Notification
 
-The status list is polled, so a revocation is seen at the next fetch: within the list's cache lifetime (§5, five minutes by default) when the list is reachable, and within the 24-hour grace of §13 for property data when it is not. A party that needs to know sooner can subscribe.
+The status list is polled, so a revocation is seen at the next fetch: within the list's cache lifetime (§5, five minutes by default) when the list is reachable, and within the 24-hour grace of §13 for property data when it is not. Reliance credentials have no grace. A party that needs to know sooner can subscribe.
 
 - **Offer.** An issuer MAY offer change notification. It advertises the endpoint as a `PdtfChangeNotification` service in its DID document. An orchestrator or repository offers it for the credentials it holds ([11 §3, §9](/specs/11-api-design/)), and the rules below apply to it as they do to an issuer.
 - **Subscription.** A party subscribes to a credential, or to every credential about a subject, after proving control of its DID. An issuer MUST accept a subscription only from a party that may read the credential under its `termsOfUse` ([02 §7.5](/specs/02-vc-data-model/)), and MUST end it when that stops being true.

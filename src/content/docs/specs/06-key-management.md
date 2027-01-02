@@ -4,11 +4,15 @@ description: "PDTF 2.0 specification document."
 ---
 
 
-**Version:** 0.10 (Draft)
-**Date:** 30 December 2026
+**Version:** 0.12 (Draft)
+**Date:** 2 January 2027
 **Author:** Ed Molyneux
 **Status:** Draft
 **Parent:** [00 — Architecture Overview](/specs/00-architecture-overview/)
+
+**Changes in v0.12:** §8 and §9 signed a further SHA-256 of the two joined hashes, which `eddsa-jcs-2022` does not do; the message is the 64 joined bytes. §9.2 finds the issuer's trust through the federation, not a registry. The Trust Mark claim is `pdtf_authority` ([04 §5.1](/specs/04-openid-federation/)), and the §8.3 example is a response to the title register instrument ([19 §2](/specs/19-instruments/)).
+
+**Changes in v0.11:** §3.2 separates signing a user's statements, which needs their action each time, from authenticating to read for them, which a standing permission can cover ([11 §4.8](/specs/11-api-design/), D42).
 
 **Changes in v0.10:** Adapter Trust Marks name instruments in place of paths ([04 §6](/specs/04-openid-federation/)).
 
@@ -156,7 +160,7 @@ Adapter keys are the workhorses of the system. Each trusted proxy adapter — HM
 **Why one key per adapter:**
 - **Blast radius containment.** If a key is compromised, only one adapter's credentials are affected.
 - **Independent rotation.** Each adapter can rotate keys on its own schedule.
-- **Federation granularity.** Trust Mark `delegation.authorised_instruments` names the instruments each issuer DID may issue. One DID per adapter means fine-grained trust delegation.
+- **Federation granularity.** Trust Mark `pdtf_authority.authorised_instruments` names the instruments each issuer DID may issue. One DID per adapter means fine-grained trust delegation.
 
 ### 3.2 User Keys
 
@@ -164,7 +168,7 @@ Adapter keys are the workhorses of the system. Each trusted proxy adapter — HM
 |----------|-------|
 | **Purpose** | The user's signing key: signs credentials recording the user's own statements, under the user's DID ([02 §3.2.1](/specs/02-vc-data-model/)); holder-binding (`cnf`) key; signs the user's presentations (`vp+jwt`, [02 §9](/specs/02-vc-data-model/)) |
 | **DID method** | `did:web` hosted by the account provider, e.g. `did:web:platform.example.com:people:{opaque-id}`; `did:key` only for a user holding their own key in a wallet (§10) |
-| **Cardinality** | One key per user |
+| **Cardinality** | One key per user, and a second for authentication only where the user has given a standing permission to read |
 | **Storage** | KMS (software-protected, custodial) |
 | **Rotation** | In place, by updating the hosted DID document (§7.1); a self-custody `did:key` needs a new DID (§7.2) |
 | **Example** | `did:web:platform.example.com:people:4f7a2c91` for a seller, buyer, or conveyancer |
@@ -172,6 +176,8 @@ Adapter keys are the workhorses of the system. Each trusted proxy adapter — HM
 User keys establish individual identity in the PDTF ecosystem. Each person (seller, buyer, conveyancer, estate agent) gets a key pair at onboarding, and their account provider publishes a DID document for them under its own domain, listing the key and naming the provider as `controller` ([03 §4.1](/specs/03-did-methods/)). That DID is their identity across all credentials, and it survives a change of key. Organisations onboarded by a provider are handled the same way, under an `orgs` path ([03 §4.2.1](/specs/03-did-methods/)).
 
 **Who issues a user's assertions.** Under the working assumption stated in [02 §3.2.1](/specs/02-vc-data-model/) (provisional, consultation Q-CONSUMER-WALLET), the user is the issuer, under their hosted DID, and their account provider signs with the user's KMS key when the user makes a statement. The same key is the holder key, and proves possession at presentation. The account provider MUST sign under a user's key only in response to that user's action in an authenticated session, and SHOULD log each signing operation against the session that caused it.
+
+**Reading for a user who is away.** The one exception is a signature that only authenticates a request to read, made under the standing permission of [11 §4.8](/specs/11-api-design/). A provider that offers it SHOULD hold a second key for the user, listed in their DID document under `authentication` and not under `assertionMethod`. A signature made with it then cannot be taken for a statement by the user.
 
 **Current model: custodial.**
 The account provider generates and holds user keys in its KMS. Users don't directly interact with their key material. This is a pragmatic choice — most property professionals don't have digital wallets, and the onboarding friction of self-sovereign keys would be a barrier to adoption.
@@ -398,27 +404,27 @@ KMS
 │   ├── hmlr-proxy-key
 │   │   ├── DID: did:web:adapters.propdata.org.uk:hmlr
 │   │   ├── Signs: Title VCs, register extract VCs
-│   │   └── Trust Mark delegation: Title.*, Title.registerExtract.*
+│   │   └── Trust Mark instrument: title register
 │   │
 │   ├── epc-proxy-key
 │   │   ├── DID: did:web:adapters.propdata.org.uk:epc
 │   │   ├── Signs: Property.energyPerformance VCs
-│   │   └── Trust Mark delegation: Property.energyPerformance.*
+│   │   └── Trust Mark instrument: energy performance certificate
 │   │
 │   ├── ea-flood-proxy-key
 │   │   ├── DID: did:web:adapters.propdata.org.uk:ea-flood
 │   │   ├── Signs: Property.environmental.flooding VCs
-│   │   └── Trust Mark delegation: Property.environmental.flooding.*
+│   │   └── Trust Mark instrument: environmental report
 │   │
 │   ├── local-auth-proxy-key
 │   │   ├── DID: did:web:adapters.propdata.org.uk:llc
 │   │   ├── Signs: Local authority search VCs
-│   │   └── Trust Mark delegation: Property.localAuthority.*
+│   │   └── Trust Mark instrument: local land charges
 │   │
 │   └── os-proxy-key
 │       ├── DID: did:web:adapters.propdata.org.uk:os
 │       ├── Signs: Property.address VCs (OS Places)
-│       └── Trust Mark delegation: Property.address.*
+│       └── Trust Mark instrument: to be written
 │
 ├── User Keys (hosted did:web, per-user)
 │   │
@@ -500,7 +506,7 @@ Adapter keys are generated when a new trusted proxy adapter is provisioned.
    → Publish DID document at https://adapters.propdata.org.uk/{adapter}/did.json
 
 5. Issue a `pdtf-verified-issuer` Trust Mark and Subordinate Entity Statement for the adapter DID
-   → Populate `delegation.authorised_instruments` with the adapter's instruments, each with its trust level and source
+   → Populate `pdtf_authority.authorised_instruments` with the adapter's instruments, each with its trust level and source
    → Sign with the Trust Anchor key
 ```
 
@@ -748,12 +754,12 @@ This section defines how a Verifiable Credential is signed using the `eddsa-jcs-
            │
            ▼
 ┌─────────────────────┐
-│   Hash (SHA-256)     │  → 32-byte digest
+│   Hash (SHA-256)     │  proof hash || VC hash → 64 bytes
 └──────────┬──────────┘
            │
            ▼
 ┌─────────────────────┐
-│   Sign in the KMS    │  sign(keyRef, digest)
+│   Sign in the KMS    │  sign(keyRef, hashData)
 │   (Ed25519)          │  → 64-byte signature
 └──────────┬──────────┘
            │
@@ -828,21 +834,19 @@ async function signCredential(
   const vcHash = sha256(new TextEncoder().encode(canonicalVC));
   const proofHash = sha256(new TextEncoder().encode(canonicalProof));
 
-  // Step 5: Combine hashes (proof hash || vc hash)
-  const combinedHash = new Uint8Array(64);
-  combinedHash.set(proofHash, 0);
-  combinedHash.set(vcHash, 32);
+  // Step 5: Join the hashes (proof hash || vc hash). This is the message
+  // to sign; it is not hashed again.
+  const hashData = new Uint8Array(64);
+  hashData.set(proofHash, 0);
+  hashData.set(vcHash, 32);
 
-  // Step 6: Hash the combined value
-  const finalDigest = sha256(combinedHash);
+  // Step 6: Sign it using KMS
+  const signatureBytes = await kms.sign(keyRef, hashData);
 
-  // Step 7: Sign the digest using KMS
-  const signatureBytes = await kms.sign(keyRef, finalDigest);
-
-  // Step 8: Encode signature as multibase (base58btc)
+  // Step 7: Encode signature as multibase (base58btc)
   const proofValue = base58btc.encode(signatureBytes);
 
-  // Step 9: Attach proof to VC
+  // Step 8: Attach proof to VC
   return {
     ...vc,
     proof: {
@@ -859,7 +863,8 @@ async function signCredential(
 {
   "@context": [
     "https://www.w3.org/ns/credentials/v2",
-    "https://trust.propdata.org.uk/ns/pdtf/v2"
+    "https://trust.propdata.org.uk/ns/pdtf/v2",
+    "https://trust.propdata.org.uk/ns/instruments/titleRegister/v1"
   ],
   "type": ["VerifiableCredential", "TitleCredential"],
   "id": "urn:pdtf:vc:223df20b-16fb-5bc3-bb16-f15d6307f694",
@@ -867,19 +872,20 @@ async function signCredential(
   "validFrom": "2026-03-24T10:00:00Z",
   "credentialSubject": {
     "id": "urn:pdtf:titleNumber:ABC123456",
-    "titleNumber": "ABC123456",
-    "tenure": "freehold",
-    "registerExtract": {
-      "proprietorship": {
-        "owners": ["did:key:z6MkhR7dwAfmApGgfkMbZGaQmR5MoDxjTQR3TVRii5YDE4We"]
-      }
+    "title": {
+      "classOfTitle": "Absolute Freehold"
+    },
+    "proprietorship": {
+      "registeredProprietors": [
+        { "id": "p1", "forenames": "Jane", "surname": "Smith" }
+      ]
     }
   },
   "evidence": [{
     "type": "ElectronicRecord",
     "source": "landregistry.data.gov.uk",
     "retrievedAt": "2026-03-24T09:58:00Z",
-    "method": "OC1 API"
+    "method": "API"
   }],
   "termsOfUse": [{
     "type": "PdtfAccessPolicy",
@@ -887,7 +893,7 @@ async function signCredential(
     "pii": true
   }],
   "credentialSchema": {
-    "id": "https://trust.propdata.org.uk/schemas/v4/Title.json",
+    "id": "https://trust.propdata.org.uk/schemas/instruments/titleRegister/response/1.json",
     "type": "JsonSchema"
   },
   "credentialStatus": {
@@ -912,7 +918,7 @@ async function signCredential(
 
 The signing call passes the message to the KMS, identified by a reference to the key version, and receives the 64-byte Ed25519 signature.
 
-Ed25519 is not a pre-hash scheme. The KMS signs the message bytes, hashing internally with SHA-512 as the algorithm requires. The SHA-256 value from Step 6 above is the **proof hash** defined by `eddsa-jcs-2022`, and it is the message the KMS signs. A KMS that offers only Ed25519ph, the pre-hashed variant, produces a different signature and cannot be used.
+Ed25519 is not a pre-hash scheme. The KMS signs the message bytes, hashing internally with SHA-512 as the algorithm requires. The 64 bytes from Step 5 above are the **hash data** defined by `eddsa-jcs-2022`, and they are the message the KMS signs. A KMS that offers only Ed25519ph, the pre-hashed variant, produces a different signature and cannot be used.
 
 Key references, client libraries and call parameters are deployment-specific and left to implementers.
 
@@ -947,7 +953,7 @@ Verification is the counterpart to signing — and it's the more important opera
            │
            ▼
 ┌─────────────────────┐
-│   Hash (SHA-256)     │  Same combined hash as signing
+│   Hash (SHA-256)     │  Same 64 bytes as signing
 └──────────┬──────────┘
            │
            ▼
@@ -1043,10 +1049,9 @@ async function verifyCredential(
   // Step 7: Hash
   const vcHash = sha256(new TextEncoder().encode(canonicalVC));
   const proofHash = sha256(new TextEncoder().encode(canonicalProof));
-  const combinedHash = new Uint8Array(64);
-  combinedHash.set(proofHash, 0);
-  combinedHash.set(vcHash, 32);
-  const finalDigest = sha256(combinedHash);
+  const hashData = new Uint8Array(64);
+  hashData.set(proofHash, 0);
+  hashData.set(vcHash, 32);
 
   // Step 8: Decode signature from multibase
   const signatureBytes = base58btc.decode(proof.proofValue);
@@ -1054,7 +1059,7 @@ async function verifyCredential(
   // Step 9: Verify Ed25519 signature
   const signatureValid = ed25519.verify(
     signatureBytes,
-    finalDigest,
+    hashData,
     rawPublicKey
   );
 
@@ -1066,12 +1071,12 @@ async function verifyCredential(
     };
   }
 
-  // Step 10: Resolve federation trust chain — is this issuer trusted for this credential type?
-  const issuerTrusted = await tirRegistry.isIssuerTrusted(
-    signedVC.issuer,
-    signedVC.type,
-    signedVC.credentialSubject
-  );
+  // Step 10: Resolve the federation trust chain (04 §7). Is this issuer
+  // authorised for this credential's instrument, and is the key that
+  // signed it one the Trust Anchor has pinned (04 §7.2)? A person's own
+  // statement is authorised by relationship instead (04 §6.5).
+  const trust = await federationResolver.resolve(signedVC, rawPublicKey);
+  const issuerTrusted = trust.trusted;
 
   // Step 11: Check revocation status
   const notRevoked = signedVC.credentialStatus

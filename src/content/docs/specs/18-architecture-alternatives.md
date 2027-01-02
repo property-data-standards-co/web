@@ -125,7 +125,7 @@ The strongest case for a shared repository is the gap left by A: between sales t
 
 ## 8. What Would Change This Comparison
 
-- **The federated query proves incomplete in practice.** If repositories do not answer reliably, the case for D or C1 strengthens. The obligation in [03 §6.5](/specs/03-did-methods/) is testable at Level 2, so this can be measured.
+- **The federated query proves incomplete in practice.** If repositories do not answer reliably, the case for D or C1 strengthens. The obligation in [03 §6.5](/specs/03-did-methods/) is tested for the Repository role, so this can be measured.
 - **A single hub can be governed with published, appealable admission and statutory backing.** If so, C1 matches A on R-PARTICIPATION and R-ENTRY, and the remaining difference is concentration of activity.
 - **Ciphertext held by a hub is treated as personal data with the hub as controller.** That bears on A's repositories as well, but it costs C1 and C2 most, because they hold everything.
 - **Metadata can be protected.** If private information retrieval, or something like it, can hide the access pattern from the store at acceptable cost, C1 loses its main privacy disadvantage.

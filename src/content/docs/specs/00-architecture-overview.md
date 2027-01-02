@@ -4,9 +4,15 @@ description: "PDTF 2.0 specification document."
 ---
 
 
-**Version:** 0.18 (Draft)
-**Date:** 1 January 2027
+**Version:** 0.21 (Draft)
+**Date:** 2 January 2027
 **Author:** Ed Molyneux
+
+**Changes in v0.21:** Q4.2 follows [02 §7.8](/specs/02-vc-data-model/): a lender may use a shared check as evidence or ask for a reliance credential.
+
+**Changes in v0.20:** Every data credential answers an instrument ([19](/specs/19-instruments/), D39), and meaning is set out as a foundation beside signatures and trust ([20](/specs/20-meaning/)). §1, §1.1, §3.7, §4.1, §4.3, §4.6, §6.2, §9.2 and the index follow. The Trust Mark example uses the names of the final OpenID Federation 1.0.
+
+**Changes in v0.19:** The record of a transaction has one home, which may be a repository and not the orchestrator ([11 §3.1](/specs/11-api-design/), D41, provisional, consultation Q-EXCHANGE). §6.6.1, §6.6.2 and §12.4 follow. §12.4 no longer says that platforms need to replicate each other's records.
 
 **Changes in v0.18:** Sub-spec [11](/specs/11-api-design/) is written, and owns how credentials are requested, delivered and read: one property API between systems, and OpenID4VCI and OpenID4VP for wallets (D37, provisional, consultation Q-EXCHANGE). §1, §2, §4.2, §4.5, §5.3, §5.4, §6, §9, §11 and §12 follow. §12.1 no longer lists JARM, which the FAPI 2.0 Security Profile does not require. §3.4 and §5.4: when a role counts for access and what it reaches are stated in 11 §4.3 and §4.4 (provisional, consultation Q-ACCESS-CONTROL). §6.6.2: an orchestrator admits parties whose role rests on a TransactionRole; others join by their own credentials.
 
@@ -50,7 +56,14 @@ PDTF 2.0 is the property-specific domain profile for the emerging UK digital ide
 
 Where PDTF v1 bound property data to a single platform's verified claims model, PDTF 2.0 makes property data portable, independently verifiable, and interoperable — by adopting the same standards that UK Smart Data, GOV.UK Wallet, and the EU Digital Identity Architecture are converging on: **OpenID Federation** for trust, **FAPI 2.0** for high-assurance API security, and **OID4VCI** and **OID4VP** where a credential moves into or out of a person's wallet.
 
-PDTF's unique contribution is the **domain layer**: an entity graph that decomposes a property transaction into its constituent parts (Transaction, Property, Title, Person, Organisation, and the relationship credentials SellerCapacity, Offer, Gift, Representation, TransactionRole and PropertyTitleLink), a schema system that defines what property credentials contain, and composition rules that assemble individual credentials into coherent transaction state.
+PDTF's own contribution is the **domain layer**, in four parts:
+
+1. **The entity graph** says what there is to talk about: Transaction, Property, Title, Person and Organisation, and the relationship credentials that connect them (SellerCapacity, Offer, Gift, Representation, TransactionRole and PropertyTitleLink) (§3).
+2. **Instruments** say what was asked and answered. Every form, certificate, register entry, search and report is described once, in its own words, and a credential is the signed envelope around the answers ([19](/specs/19-instruments/)).
+3. **Grounding** says what each answer means, in published definitions that software can follow, so that answers from different forms and sources become facts in one knowledge graph ([20](/specs/20-meaning/)).
+4. **Composition** assembles those facts into the state of a transaction, for each party, from what that party may see ([07](/specs/07-state-assembly/)).
+
+Signatures show who said something. Trust Marks show that they were entitled to. Grounding shows what they meant. A framework that lacks any one of the three leaves its readers to guess.
 
 This document is the master reference for the PDTF 2.0 implementation. It links to sub-specs for each workstream and captures architectural decisions as they're made.
 
@@ -66,9 +79,9 @@ This section states what this specification covers. It is the scope of the speci
 
 **Property and tenure.** Residential property held as freehold, leasehold or a commonhold unit, on registered or unregistered land. A property with no UPRN yet, such as a new build, and a title that is not yet registered are recognised, and how their identifiers evolve, and who mints an identifier for unregistered land, are questions for implementers ([01 §9.1](/specs/01-entity-graph/), items 5 and 7). Commercial property is not modelled. Social housing and shared ownership are not modelled as such: a sale of either is a sale like any other, and their particular terms have no dedicated fields.
 
-**Data.** Whatever the PDTF schema carries: the fields of the v3 schema, about 4,000 paths covering the property information forms, searches, title, and identity and verification results, decomposed into entities ([01 §2.3](/specs/01-entity-graph/)). Credentials built to other grounded schemas are admissible as well ([02 §15.1](/specs/02-vc-data-model/); provisional, consultation Q-GROUNDING), so the set of fields is not closed. There is no separate list of data categories in or out of scope.
+**Data.** Whatever an instrument asks. The PDTF library covers the property information forms, the title register, searches, energy performance, management packs, and identity and funds checks ([19 Appendix A](/specs/19-instruments/)). Anyone can publish another ([19 §7](/specs/19-instruments/); provisional, consultation Q-GROUNDING), so the set is not closed. The composed view has the fields of the v3 schema, about 4,000 paths, decomposed into entities ([01 §2.3](/specs/01-entity-graph/)). There is no separate list of data categories in or out of scope.
 
-**Credential types.** Eleven named types, flat: one for each data entity (Property, Title, Transaction), one for each relationship (SellerCapacity, Offer, Gift, Representation, TransactionRole, PropertyTitleLink), and two about a person: the PersonCredential, which is proposed, and the IdentityBindingCredential ([02 §3](/specs/02-vc-data-model/)). Types do not nest or inherit, and there are no types per category of data: an EPC is a PropertyCredential ([02 §3.2](/specs/02-vc-data-model/), D4). Status list credentials are infrastructure, not a PDTF type. An Organisation has no credential type of its own; it is identified by its DID.
+**Credential types.** Eleven named types, flat: one for each data entity (Property, Title, Transaction), one for each relationship (SellerCapacity, Offer, Gift, Representation, TransactionRole, PropertyTitleLink), and two about a person: the PersonCredential, which is proposed, and the IdentityBindingCredential ([02 §3](/specs/02-vc-data-model/)). Types do not nest or inherit, and there are no types per category of data: an EPC is a PropertyCredential ([02 §3.2](/specs/02-vc-data-model/), D4), and its instrument says that it is an EPC. Status list credentials are infrastructure, not a PDTF type. An Organisation has no credential type of its own; it is identified by its DID.
 
 **No catch-all type.** Every field of the v3 schema has a home in an entity, and the schema generator fails the build if one does not ([01 §2.3](/specs/01-entity-graph/)). A grounded fact with no PDTF equivalent is kept in a `_grounded` sidecar on its entity ([07 §3.5](/specs/07-state-assembly/)), not in a generic credential.
 
@@ -79,7 +92,8 @@ This section states what this specification covers. It is the scope of the speci
 | Aspect | PDTF v1 (Current) | PDTF 2.0 |
 |--------|-------------------|-----------|
 | **Data model** | Monolithic `pdtf-transaction.json` (~4,000 paths) | Entity graph: Transaction, Property, Title, Person, Organisation, plus role-embodying relationship credentials SellerCapacity, Offer, Gift, Representation, TransactionRole, and the standing PropertyTitleLink |
-| **Claims** | OpenID Connect verified claims with pathKey:value REPLACE semantics | W3C Verifiable Credentials with sparse objects |
+| **Claims** | OpenID Connect verified claims with pathKey:value REPLACE semantics | W3C Verifiable Credentials, each holding the answers to one instrument ([19](/specs/19-instruments/)) |
+| **Meaning** | Carried by a field's place in one schema | Published for each answer, and followed by software across instruments ([20](/specs/20-meaning/)) |
 | **Identity** | Platform account identifiers, no universal identifiers | DIDs (`did:web` for persons, organisations and transactions, hosted by account providers where they hold the key; `did:key` for a person holding their own) within a governed OpenID Federation |
 | **Entity identifiers** | Internal database document IDs | URNs: `urn:pdtf:titleNumber:{value}`, `urn:pdtf:uprn:{value}` |
 | **Verification** | Trust the platform serving the data | Cryptographic proof — verify the credential signature, check issuer trust via federation chain |
@@ -88,7 +102,7 @@ This section states what this specification covers. It is the scope of the speci
 | **Access control** | Platform-enforced role checks | Per-credential `termsOfUse`, applied to the roles a party's relationship credentials give it |
 | **Trust** | Single platform trust | OpenID Federation trust chain with property-specific trust marks |
 | **Interoperability** | REST API, platform-specific | FAPI 2.0 security profile, MCP + OpenAPI interface, federation metadata discovery |
-| **Data sync** | Platform-to-platform API calls | Encrypted VC replication — GDPR-safe sync with per-recipient envelope encryption *(target architecture; Phase 1 uses platform-level access control)* |
+| **Data sync** | Platform-to-platform API calls | One home for each transaction's record, read there by every party ([11 §3.1](/specs/11-api-design/)). An encrypted spare copy is a later option (§12.4) |
 
 The key shift is not "OIDC → DIDs" but **"platform-bound claims → portable credentials within a federated trust ecosystem."** DIDs remain useful as identifiers for organisations, transactions, and persons — but they sit within a governed federation, not as standalone trust roots.
 
@@ -198,7 +212,7 @@ Transaction (did:web:platform.example.com:transactions:*)
 - **SellerCapacity establishes the right to sell** — the seller asserts the capacity in which they sell, and their account provider issues the SellerCapacity credential linking their DID to the Transaction, after cross-referencing the proprietorship register ([02 §3.2.1, §3.4](/specs/02-vc-data-model/)). This is what puts a title "for sale". No separate "listing" entity is needed.
 - **Role lives only on the relationship credential (D32)** — the roster has no `role` field. Revoking the credential removes the role with it.
 - **ID-keyed collections** — v4 moves from arrays (participants[], searches[]) to ID-keyed maps (like current offers). Where order carried meaning it lives on the Transaction's reference lists. Breaking change to schema structure but not to the underlying data — path handling code updates required.
-- **Property-level VCs** — EPC, flood risk, searches etc. are Property VCs with paths like `/energyEfficiency/certificate`, not first-class entity VCs. Primary issuers will use the same paths when they adopt the standard.
+- **Property-level VCs** — EPC, flood risk, searches etc. are Property VCs, each answering its own instrument, not first-class entity VCs. A primary source that starts to issue for itself uses the instrument its proxy used ([04 §11.2](/specs/04-openid-federation/)).
 
 ### 3.8 Entity Separation Principle — The Logbook Test
 
@@ -231,14 +245,15 @@ Each piece of property data becomes a signed Verifiable Credential. PDTF defines
 {
   "@context": [
     "https://www.w3.org/ns/credentials/v2",
-    "https://trust.propdata.org.uk/ns/pdtf/v2"
+    "https://trust.propdata.org.uk/ns/pdtf/v2",
+    "https://trust.propdata.org.uk/ns/instruments/energyPerformanceCertificate/v1"
   ],
   "id": "urn:pdtf:vc:9b2e4f71-3c5a-4d8e-a1f6-2b7c9d0e3f45",
   "type": ["VerifiableCredential", "PropertyCredential"],
   "issuer": "did:web:adapters.propdata.org.uk:epc",
   "validFrom": "2026-03-23T06:30:00Z",
   "credentialSchema": {
-    "id": "https://trust.propdata.org.uk/schemas/v4/Property.json",
+    "id": "https://trust.propdata.org.uk/schemas/instruments/energyPerformanceCertificate/response/1.json",
     "type": "JsonSchema"
   },
   "credentialStatus": {
@@ -250,20 +265,19 @@ Each piece of property data becomes a signed Verifiable Credential. PDTF defines
   },
   "credentialSubject": {
     "id": "urn:pdtf:uprn:100023456789",
-    "energyEfficiency": {
-      "certificate": {
-        "certificateNumber": "1234-5678-9012-3456-7890",
-        "currentEnergyRating": "C",
-        "currentEnergyEfficiency": 72,
-        "lodgementDate": "2024-01-15"
-      }
+    "ratings": {
+      "currentEnergyRating": "C",
+      "currentEnergyEfficiency": 72
     }
   },
   "evidence": [{
     "type": "ElectronicRecord",
     "source": "get-energy-performance-data.communities.gov.uk",
     "retrievedAt": "2026-03-23T06:30:00Z",
-    "method": "API"
+    "method": "API",
+    "documentType": "energyPerformanceCertificate",
+    "documentIssuer": { "name": "Energy Performance of Buildings Register" },
+    "documentReference": "1234-5678-9012-3456-7890"
   }],
   "termsOfUse": [{
     "type": "PdtfAccessPolicy",
@@ -273,14 +287,14 @@ Each piece of property data becomes a signed Verifiable Credential. PDTF defines
 }
 ```
 
-The `@context` gives each field its meaning, grounded in shared ontologies (§4.6). The signature is the enclosing JWS ([02 §9](/specs/02-vc-data-model/)), not an embedded `proof`.
+`credentialSchema` names the instrument whose questions these are ([19](/specs/19-instruments/)), and the contexts lead from each answer to its published meaning (§4.6). The signature is the enclosing JWS ([02 §9](/specs/02-vc-data-model/)), not an embedded `proof`.
 
 ### 4.2 Relationship to OpenID Verified Claims
 
 PDTF v1 used OpenID Connect verified claims with a `pathKey:value` model. PDTF 2.0 moves to W3C Verifiable Credentials, but the transition is enabled — not complicated — by the OpenID ecosystem's own evolution. OID4VCI and OID4VP now provide standard protocols for moving VCs into and out of wallets, so PDTF credentials can live within the same ecosystem as the v1 OIDC claims, in a more expressive and portable format.
 
 Implementers migrating from v1 should note:
-- The `credentialSubject` sparse object replaces `claimPath` + `claimValue`
+- The answers to an instrument, in `credentialSubject`, replace `claimPath` + `claimValue` ([02 §12](/specs/02-vc-data-model/))
 - The `evidence` model simplifies the deeply nested OIDC evidence schema
 - `termsOfUse` carries the same confidentiality/PII/role semantics as before
 - The `credentialStatus` entry adds revocation capability, which v1 lacked ([14 §1](/specs/14-credential-revocation/))
@@ -288,7 +302,7 @@ Implementers migrating from v1 should note:
 
 ### 4.3 Claims Representation — Sparse Objects + Dependency Pruning
 
-**Decision (Q1.1, December 2026):** Move away from pathKey:value REPLACE semantics to sparse objects with MERGE semantics and schema-driven dependency pruning. The rule is stated in [02 §5](/specs/02-vc-data-model/) and the algorithm in [07 §6](/specs/07-state-assembly/).
+**Decision (Q1.1, December 2026):** Move away from pathKey:value REPLACE semantics to sparse objects with MERGE semantics and schema-driven dependency pruning. The rule is stated in [02 §5](/specs/02-vc-data-model/) and the algorithm in [07 §6](/specs/07-state-assembly/). It governs how facts are composed. What an issuer signs is a response to an instrument, and the facts are derived from it ([07 §3.6](/specs/07-state-assembly/)).
 
 **Current approach (v1):**
 ```json
@@ -297,15 +311,12 @@ Implementers migrating from v1 should note:
 ```
 When `heatingType` changes from "Central heating" to "None", the `centralHeatingDetails` claim still exists in the database — REPLACE only overwrites the specific path.
 
-**New approach (v2):**
+**New approach (v2).** A later response says there is no heating, and its facts give this sparse object for the property:
 ```json
 {
-  "credentialSubject": {
-    "id": "urn:pdtf:uprn:100023456789",
-    "heating": {
-      "heatingSystem": {
-        "heatingType": "None"
-      }
+  "heating": {
+    "heatingSystem": {
+      "heatingType": "None"
     }
   }
 }
@@ -383,12 +394,12 @@ The `format` value for the PDTF credential is illustrative until the profile not
 ### 4.6 Semantic Grounding and Schema Neutrality
 
 :::caution[Provisional: consultation Q-GROUNDING]
-Stated in [01 §2.4](/specs/01-entity-graph/) and [02 §10, §15.1](/specs/02-vc-data-model/). This section summarises them.
+Stated in [01 §2.4](/specs/01-entity-graph/), [02 §10](/specs/02-vc-data-model/) and [19 §6, §7](/specs/19-instruments/), and explained in [20](/specs/20-meaning/). This section summarises them.
 :::
 
-A schema path is not a meaning. The same fact reaches a transaction from a property information form, the register, a search, a lease and an enquiry, and each puts it somewhere different. PDTF therefore grounds the meaning of each field, not just its position: each field is decomposed into its parts (what it is about, the thing or event, its kind, the relation, the part or place, the time, and who says so) and each part is anchored to a recognised standard where one exists, such as schema.org, PROV-O, ISO 19152 LADM, W3C BOT, OWL-Time, legislation.gov.uk or the HM Land Registry register structure. Where none exists, a provisional term is minted with mappings to the nearest standards, and proposed to a body others trust. The grounding is published as the JSON-LD context, an SSSOM mapping set and term definitions, and each term states its level of authority, from legislature down to a single organisation ([02 §10](/specs/02-vc-data-model/)). Grounding the v4 entity schemas is in progress ([01 §3.1.1](/specs/01-entity-graph/)).
+A schema path is not a meaning. The same fact reaches a transaction from a property information form, the register, a search, a lease and an enquiry, and each puts it somewhere different. PDTF therefore grounds the meaning of each answer, not just its position: each is decomposed into its parts (what it is about, the thing or event, its kind, the relation, the part or place, the time, and who says so) and each part is anchored to a recognised standard where one exists, such as schema.org, PROV-O, ISO 19152 LADM, W3C BOT, OWL-Time, legislation.gov.uk or the HM Land Registry register structure. Where none exists, a provisional term is minted with mappings to the nearest standards, and proposed to a body others trust. The grounding is published as the JSON-LD context, an SSSOM mapping set and term definitions, and each term states its level of authority, from legislature down to a single organisation ([02 §10](/specs/02-vc-data-model/)). The work is in draft, and its state is in [02 §10.6](/specs/02-vc-data-model/).
 
-Grounding is what makes PDTF **schema-neutral**. PDTF proposes its v4 entity schemas for each entity's shape, but a verifier accepts claims built to any other property-data schema that is grounded in the same way, because it can resolve every incoming field to the same anchored parts ([02 §15.1](/specs/02-vc-data-model/)). One grounding per scheme replaces a mapping from every scheme to every other. The entities, their identifiers and the relationship credentials are shared; the field vocabulary within an entity is open. The same conditions could serve as interoperability criteria across Smart Data sectors.
+Grounding is what makes PDTF **schema-neutral**. Any organisation can publish its own form or schema as an instrument, with terms of its own where no shared one fits, and a reader that has never seen it can still learn what each answer is about ([19 §7](/specs/19-instruments/)). One grounding per scheme replaces a mapping from every scheme to every other. The entities, their identifiers and the relationship credentials are shared; the vocabulary is open. The same conditions could serve as interoperability criteria across Smart Data sectors.
 
 ### 4.7 Other Credential Formats and General-Purpose Wallets
 
@@ -531,7 +542,7 @@ PDTF 2.0 uses **[OpenID Federation 1.0](https://openid.net/specs/openid-federati
     }
   },
   "trust_marks": [{
-    "id": "https://propdata.org.uk/trust-marks/pdtf-verified-issuer",
+    "trust_mark_type": "https://propdata.org.uk/trust-marks/pdtf-verified-issuer",
     "trust_mark": "eyJhbGciOiJFZERTQSIs..."
   }],
   "authority_hints": ["https://propdata.org.uk"]
@@ -545,7 +556,7 @@ Trust marks are the PDTF-specific mechanism for expressing what an entity is aut
 Each trust mark is a signed JWT issued by the trust anchor (or a delegated trust mark issuer), asserting that an entity meets the requirements for a specific role.
 
 :::note[Catalogue: provisional, consultation Q-TRUST-MARKS]
-The trust mark catalogue is stated once, in [04 §5](/specs/04-openid-federation/): `pdtf-verified-issuer`, `account-provider` and `regulated-conveyancer`. It is provisional pending consultation [Q-TRUST-MARKS](/consultation/#q-trust-marks). Data-category authority, such as title data or EPC data, is not a separate trust mark. It is the instruments named in `delegation.authorised_instruments` inside a `pdtf-verified-issuer` mark.
+The trust mark catalogue is stated once, in [04 §5](/specs/04-openid-federation/): `pdtf-verified-issuer`, `account-provider` and `regulated-conveyancer`, with `orchestrator` and `repository` proposed. It is provisional pending consultation [Q-TRUST-MARKS](/consultation/#q-trust-marks). Data-category authority, such as title data or EPC data, is not a separate trust mark. It is the instruments named in `pdtf_authority.authorised_instruments` inside a `pdtf-verified-issuer` mark.
 :::
 
 **Trust mark structure** (see [04 §5.1](/specs/04-openid-federation/)):
@@ -554,23 +565,24 @@ The trust mark catalogue is stated once, in [04 §5](/specs/04-openid-federation
 {
   "iss": "https://propdata.org.uk",
   "sub": "https://adapters.propdata.org.uk/hmlr",
-  "id": "https://propdata.org.uk/trust-marks/pdtf-verified-issuer",
+  "trust_mark_type": "https://propdata.org.uk/trust-marks/pdtf-verified-issuer",
   "iat": 1713186000,
   "exp": 1713790800,
   "ref": "https://propdata.org.uk/trust-marks/pdtf-verified-issuer/policy",
-  "delegation": {
+  "pdtf_authority": {
     "authorised_instruments": [
       {
         "instrument": "https://trust.propdata.org.uk/schemas/instruments/titleRegister.json",
         "trust_level": "trusted_proxy",
-        "proxy_for": "https://hmlr.gov.uk"
+        "proxy_for": "https://hmlr.gov.uk",
+        "sources": ["landregistry.data.gov.uk"]
       }
     ]
   }
 }
 ```
 
-The `delegation` claim is a PDTF extension to the standard trust mark. It names the **instruments** the issuer may issue ([02 §4.4](/specs/02-vc-data-model/)): which certificates, register entries, searches or reports, and for each its trust level and the source it stands in for. This is PDTF's domain-specific contribution to the trust mark: not just "this entity is a verified issuer" but "this entity is authorised to issue this certificate, on behalf of this source". Authority by entity type and path, which earlier drafts used throughout, remains only for a source with no instrument yet ([04 §6.6](/specs/04-openid-federation/)).
+The `pdtf_authority` claim is a PDTF extension to the standard trust mark. It names the **instruments** the issuer may issue ([02 §4.4](/specs/02-vc-data-model/)): which certificates, register entries, searches or reports, and for each its trust level and the source it stands in for. This is PDTF's domain-specific contribution to the trust mark: not just "this entity is a verified issuer" but "this entity is authorised to issue this certificate, on behalf of this source".
 
 ### 6.3 Issuer Accreditation
 
@@ -658,7 +670,7 @@ The framework has two sets of roles. **Transaction roles** (Seller, Buyer, Conve
 | **Trust Mark issuer** | Accredits entities for a role against published criteria ([04 §10.5](/specs/04-openid-federation/)). May be the Trust Anchor or a body it authorises, such as a regulator for conveyancers | Trust Marks | The mark policy at its `ref` URL | Named as a mark issuer in the Trust Anchor's configuration |
 | **Data provider** | Issues credentials about assets. A primary source issuing from its own records is a `root_issuer`; an adapter reproducing a source that does not issue is a `trusted_proxy` and names the source in `proxy_for` ([04 §8](/specs/04-openid-federation/)) | Responses to the instruments it is authorised for, as Property and Title credentials, and PropertyTitleLink credentials where the link's rule makes it the issuer ([01 §3.2](/specs/01-entity-graph/)) | Its status lists, and an order endpoint ([11 §5](/specs/11-api-design/)) where it fetches data on request | `pdtf-verified-issuer`, naming each instrument and its trust level |
 | **Account provider** | Holds accounts for persons and firms that do not run their own infrastructure: hosts their DIDs, holds their keys, and signs their assertions only on their action ([02 §3.2.1](/specs/02-vc-data-model/); [06 §3.2](/specs/06-key-management/)). Verifies identity and binds it to the DID | IdentityBinding and SellerCapacity credentials; a person's or firm's own credentials, under that party's DID | Hosted DID documents (`did:web:{provider}:…`), and the status lists for what it issues | `account-provider`, with `delegation.hosted_dids` ([04 §5.4](/specs/04-openid-federation/)) |
-| **Orchestrator** | Runs a transaction. Mints the Transaction DID, hosts its DID document and service endpoints, keeps the roster, admits parties by issuing role credentials, and records milestones. "Orchestration" in other descriptions of a property data exchange | TransactionCredential and TransactionRole credentials | The Transaction DID document and its `PdtfTransactionEndpoint` ([03 §4.3, §6.1](/specs/03-did-methods/)); the transaction's credentials, or pointers to where they are held | `orchestrator` (proposed, [04 §5](/specs/04-openid-federation/)) |
+| **Orchestrator** | Runs a transaction. Mints the Transaction DID, hosts its DID document and service endpoints, keeps the roster, admits parties by issuing role credentials, and records milestones. "Orchestration" in other descriptions of a property data exchange | TransactionCredential and TransactionRole credentials | The Transaction DID document and its `PdtfTransactionEndpoint` ([03 §4.3, §6.1](/specs/03-did-methods/)); the transaction's credentials, unless it has chosen a repository as the home of the record ([11 §3.1](/specs/11-api-design/)) | `orchestrator` (proposed, [04 §5](/specs/04-openid-federation/)) |
 | **Repository** | Holds credentials about subjects on behalf of others, and answers subject queries ([03 §6.5](/specs/03-did-methods/)). A repository that keeps Property and Title credentials after a sale completes is a *custodian* for the enduring record | Nothing of its own. It serves what others issued, under their access policies ([07 §4.5](/specs/07-state-assembly/)) | Credentials it holds for others; a `PdtfSubjectQuery` service | `repository` (proposed, [04 §5](/specs/04-openid-federation/)) |
 | **Relying party** | Requests credentials, verifies them, composes state and acts on it: a lender, a conveyancer, a valuer, a buyer. Publishes its acceptance policies ([14 §16.4](/specs/14-credential-revocation/)) and may be issued credentials it can rely on ([02 §7.8](/specs/02-vc-data-model/)) | Nothing required | Nothing required | Its role credential in the transaction; no Trust Mark is needed to rely |
 | **Holder** | A person or firm holding its own credentials in a wallet, under a key it controls (`did:key`, or its own `did:web`) | Its own assertions | Its own DID document, if `did:web` | Its DID; no Trust Mark is needed |
@@ -673,6 +685,7 @@ The orchestrator is the role earlier versions of this specification called "the 
 
 - **One orchestrator per Transaction.** The Transaction DID is minted under the orchestrator's domain, and its DID document names the orchestrator as `controller`. Other systems taking part in the sale are parties to it, through a TransactionRole such as `platformSupport` ([16 §6.2](/specs/16-framework-ontology/)), or repositories holding its credentials. They do not issue role credentials for it.
 - **Admission on published criteria.** Sellers, buyers, giftors and representatives join by their own relationship credentials, and need no admission from the orchestrator ([11 §4.3, §8](/specs/11-api-design/)). A party whose role rests on a TransactionRole, such as a lender, is admitted by the orchestrator, which issues that credential on evidence of the role, such as an accepted Offer. It publishes the evidence it accepts for each role, records each refusal with the reason, and gives the refused party that record, as a Trust Mark issuer does ([04 §10.5](/specs/04-openid-federation/)). An orchestrator that could refuse a party holding the evidence it publishes would be the single point of refusal R-PARTICIPATION tests for.
+- **The record can be held elsewhere.** An orchestrator can choose a repository as the home of a transaction's record. It then runs the sale and has no right to read the record by reason of running it ([11 §3.1](/specs/11-api-design/)).
 - **Withdrawal.** When a party leaves the sale, the orchestrator revokes its role credential, which removes its access ([14 §7](/specs/14-credential-revocation/)).
 - **Change of orchestrator.** How a Transaction moves to another orchestrator, for example when a firm changes system mid-sale, is not yet specified. The DID cannot move without changing its identifier, so the likely route is a successor Transaction DID that names its predecessor in `alsoKnownAs`, with role credentials reissued under it. This is left open.
 
@@ -851,16 +864,16 @@ Each adapter is a **data provider** (§6.6) and an **OpenID Federation leaf enti
 
 ### 9.2 Initial Adapters (from existing collectors)
 
-Every adapter holds the `pdtf-verified-issuer` trust mark ([04 §5](/specs/04-openid-federation/); catalogue provisional, consultation Q-TRUST-MARKS). What differs between adapters is the instruments named inside it. Two of these have an instrument in review; the others are authorised by path until theirs is written ([04 §6.6](/specs/04-openid-federation/)).
+Every adapter holds the `pdtf-verified-issuer` trust mark ([04 §5](/specs/04-openid-federation/); catalogue provisional, consultation Q-TRUST-MARKS). What differs between adapters is the instruments named inside it. Those marked † exist as drafts ([19 Appendix A](/specs/19-instruments/)); an adapter cannot issue until its instrument is published ([19 §2.1](/specs/19-instruments/)).
 
-| Adapter | Source API | Credential Types | Authorised for (`delegation`) | Priority |
+| Adapter | Source API | Credential type | Instrument | Priority |
 |---------|-----------|-----------------|------------|----------|
-| `hmlr` | HMLR OC1/OC2 | `TitleCredential` | The title register instrument | High |
-| `epc` | MHCLG EPC API | `PropertyCredential` | The energy performance certificate instrument | High (just rebuilt) |
-| `ea-flood` | EA Flood Risk API | `PropertyCredential` (flood paths) | `Property:/environmentalIssues/flooding/*` | High |
-| `llc` | HMLR LLC API | `PropertyCredential` (LLC paths) | `Property:/localSearches/*` | Medium |
-| `bsr` | BSR Register API | `PropertyCredential` (building safety) | building safety paths | Medium |
-| `voa` | VOA Council Tax | `PropertyCredential` (council tax) | `Property:/councilTax/*` | Lower |
+| `hmlr` | HMLR OC1/OC2 | `TitleCredential` | Title register † | High |
+| `epc` | MHCLG EPC API | `PropertyCredential` | Energy performance certificate † | High |
+| `ea-flood` | EA Flood Risk API | `PropertyCredential` | Environmental report †, for the flood sections | High |
+| `llc` | HMLR LLC API | `PropertyCredential` | Local land charges † | Medium |
+| `bsr` | BSR Register API | `PropertyCredential` | Building safety register entry, to be written | Medium |
+| `voa` | VOA Council Tax | `PropertyCredential` | Council tax band † | Lower |
 
 ### 9.3 Adapter Credential Issuance Flow
 
@@ -868,7 +881,7 @@ Every adapter holds the `pdtf-verified-issuer` trust mark ([04 §5](/specs/04-op
 Order (instrument, subject)
   → Adapter authenticates the client, and checks any evidence it requires
   → Adapter calls source API
-  → Adapter records the response as answers to its instrument (or, with no instrument yet, maps it to the entity schema)
+  → Adapter records the response as answers to its instrument
   → Adapter signs VC with its own key
   → Returns the signed VC, or deposits it with the system the order names
 ```
@@ -1005,7 +1018,7 @@ A presentation earns a token. It is never itself sent in place of one.
 
 > **Phase 1 note:** Envelope encryption is the target architecture for multi-platform sync. In Phase 1, where the reference platform is the sole platform, VC encryption is not implemented — data access is controlled through platform-level authentication and `termsOfUse` filtering. The encryption model described here will be specified in detail in Sub-spec 12 when multi-platform sync is introduced.
 
-Platforms (data hubs, conveyancer software, orchestrators) need to sync VC collections to ensure all participants have the latest data. The challenge: GDPR exposure. A platform shouldn't hold decryptable personal data for transactions it's not a participant in.
+Each transaction's record has one home, and other systems read it there for the parties they serve ([11 §3.1, §7.3](/specs/11-api-design/)). Platforms do not need to replicate each other's records for participants to have the latest data. Replication remains useful for one purpose: a spare copy, held by a system that may not read all of it. The challenge: GDPR exposure. A platform shouldn't hold decryptable personal data for transactions it's not a participant in.
 
 **Solution: Envelope encryption on credential content.**
 
@@ -1034,7 +1047,7 @@ PDTF uses **ECDH-ES+A256KW** (Elliptic Curve Diffie-Hellman Ephemeral Static + A
 
 #### Sync Model
 
-With envelope encryption, platforms can sync freely:
+With envelope encryption, a system can hold a spare copy of a record it may not read:
 
 - **Replicate all encrypted VCs** for a transaction — they're opaque blobs to non-participants
 - **Only participants with a wrapped key can decrypt** — decryption requires the X25519 private key matching one of the `recipients`
@@ -1149,10 +1162,12 @@ For local development and unit testing, `did:key` eliminates all infrastructure 
 | 12 | `12-access-control-and-encryption.md` | TODO | VC envelope encryption *(Phase 2+)*, platform sync. Authentication and role are in 11 §4 |
 | 13 | `13-reference-implementations.md` | DRAFTED | VC validator, federation client, graph composer, DID resolver specs |
 | 14 | `14-credential-revocation.md` | DRAFTED | Status mechanism (Bitstring Status List, provisional), status list hosting, revocation flows, cache strategy |
-| 15 | `15-conformance-testing.md` | DRAFTED | Conformance levels, test vectors, interop protocols |
+| 15 | `15-conformance-testing.md` | DRAFTED | Conformance by role, refusal reasons, kinds of test |
 | 16 | [`16-framework-ontology.md`](/specs/16-framework-ontology/) | Draft proposal | The framework's own model as an ontology: entity definitions, role vocabulary, constraints, access policy as an ODRL profile, issuing authority, competency questions |
 | 17 | [`17-decision-trace.md`](/specs/17-decision-trace/) | Draft | For each decision in the governance decision map, the option this specification's design corresponds to, in requirement terms, with the strongest counter-argument. Evidence, not a decision |
 | 18 | [`18-architecture-alternatives.md`](/specs/18-architecture-alternatives/) | Draft | The ecosystem architecture of §6.6 compared with the alternatives (a single hub, an encrypted single repository, a central index, point-to-point APIs, replication, holder wallets), requirement by requirement. Evidence, not a decision |
+| 19 | [`19-instruments.md`](/specs/19-instruments/) | Draft | What a data credential contains: what an instrument is, what its publisher provides, who can publish one, how new meanings are introduced, and how editions, formats and meanings are versioned |
+| 20 | [`20-meaning.md`](/specs/20-meaning/) | Draft | Why meaning is part of the infrastructure: from a signed answer to a grounded fact to a knowledge graph, with the evidence and the case against |
 
 ---
 
@@ -1165,12 +1180,12 @@ All architectural decisions made through v0.4 of this document are baked into th
 | # | Question | Decision | Date |
 |---|----------|----------|------|
 | Q1.1 | Claims merge strategy: REPLACE vs MERGE vs hybrid | MERGE with schema-driven dependency pruning. Credentials are sparse objects deep-merged per entity; after merging, the composer MUST remove every branch that the entity schema's `if/then/else` and `oneOf` discriminators make inapplicable. Pruning changes the composed view only: the pruned credentials remain valid and are listed in the provenance. Section-level REPLACE is not adopted, because it requires each issuer to know the path boundaries of data it did not issue, and seller-attested data arrives piecemeal. ([02 §5.7](/specs/02-vc-data-model/), [07 §6](/specs/07-state-assembly/)) | Dec 2026 |
-| Q1.2 | Credential granularity for seller attestations | PDTF does not prescribe granularity. Issuers choose what subtree to assert per credential, and SHOULD put data of different confidentiality classes in separate credentials, because `termsOfUse` applies to a whole credential ([02 §7](/specs/02-vc-data-model/)). MERGE with pruning (Q1.1) makes any granularity compose correctly. | Dec 2026 |
+| Q1.2 | Credential granularity for seller attestations | PDTF does not prescribe granularity. An issuer may sign a response whole or by section ([02 §4.4](/specs/02-vc-data-model/)), and SHOULD put data of different confidentiality classes in separate credentials, because `termsOfUse` applies to a whole credential ([02 §7](/specs/02-vc-data-model/)). MERGE with pruning (Q1.1) makes any granularity compose correctly. | Dec 2026 |
 | Q1.3 | Multi-credential merge conflicts | PDTF does not prescribe how a relying party resolves conflicting claims. Every contributing credential remains available for inspection, and a verifier may apply its own policy (trust level weighting, recency, source preference). The reference composer's default is stated once, in [07 §7](/specs/07-state-assembly/): higher trust level first, then the later `validFrom`. | Dec 2026 |
-| Q2.2 | Trust-level conflict visibility | How a conflict is shown is a verifier and interface concern. A Level 2 composer records every credential that loses a conflict in the provenance ([07 §7.5](/specs/07-state-assembly/); [15](/specs/15-conformance-testing/)), and trust levels and sources travel in the credentials, so consumers can surface conflicts however they wish. | Dec 2026 |
+| Q2.2 | Trust-level conflict visibility | How a conflict is shown is a verifier and interface concern. A Composer records every credential that loses a conflict in the provenance ([07 §7.5](/specs/07-state-assembly/); [15](/specs/15-conformance-testing/)), and trust levels and sources travel in the credentials, so consumers can surface conflicts however they wish. | Dec 2026 |
 | Q3.3 | Credential `id` required | Yes — every credential MUST include an `id` for deduplication during state assembly. Privacy implications of credential correlation are secondary to assembly determinism. Format: `urn:pdtf:vc:{uuid}`. | Apr 2026 |
 | Q4.1 | Organisation DID hosting for small firms | Both self-hosted `did:web` and orchestrator-hosted DIDs are supported. In Phase 1 and beyond, small firms are expected to use orchestrator-hosted identities — orchestrators provide the account and auth UX firms already rely on, and host their DIDs under the provider's domain, holding the keys ([03 D35](/specs/03-did-methods/), revised Dec 2026). | Apr 2026 |
-| Q4.2 | Lender access pattern | **Revised Oct 2026 (D32).** Lenders are parties to the transaction: added to the roster and issued a TransactionRoleCredential (`role: "Lender"`) per application (see sub-spec 02 §3.7). Restricted data requires a relationship credential on the transaction (SellerCapacity / Offer / Representation / TransactionRole), composed with `termsOfUse.roleRestrictions`. The earlier DelegatedConsentCredential, which carried an access `scope` and expiry, is withdrawn as an entity; whether a scoped consent credential should be layered on top for finer-grained access is an open consultation question. A credential can now be restricted to named parties with `termsOfUse.recipients` (02 §7.7), and a lender that must rely on a check requests a reliance credential addressed to it (02 §7.8). No role-based lender pooling. | Oct 2026 |
+| Q4.2 | Lender access pattern | **Revised Oct 2026 (D32).** Lenders are parties to the transaction: added to the roster and issued a TransactionRoleCredential (`role: "Lender"`) per application (see sub-spec 02 §3.7). Restricted data requires a relationship credential on the transaction (SellerCapacity / Offer / Representation / TransactionRole), composed with `termsOfUse.roleRestrictions`. The earlier DelegatedConsentCredential, which carried an access `scope` and expiry, is withdrawn as an entity; whether a scoped consent credential should be layered on top for finer-grained access is an open consultation question. A credential can now be restricted to named parties with `termsOfUse.recipients` (02 §7.7), and a lender can use a shared check as evidence in its own due diligence or ask for a reliance credential made out to it (02 §7.8). No role-based lender pooling. | Oct 2026 |
 | Q5.2 | Multiple issuers of the same data | Permitted and expected. Multiple commercial search providers, valuation services, and similar will legitimately issue responses to the same instrument, or state the same facts through different ones. Trust marks do not enforce exclusivity. | Apr 2026 |
 | Q6.1–Q6.3 | Migration strategy | Migration proceeds by running PDTF v1 and v2 operations in parallel. New transactions start on v2; in-flight transactions continue on v1 until they close. When all active transactions support v2 output, v1 is retired. State assembly supports both formats throughout the overlap. | Apr 2026 |
 
@@ -1181,7 +1196,7 @@ All architectural decisions made through v0.4 of this document are baked into th
 | Q2.1 | Multi-property transactions: how do overlays, form mappings, and v3 `propertyPack` (singular) handle multiple properties? | 01 §9.1 Q2, 07 §12.1 | Working assumption: one Property, one or more Titles per Transaction (01 §9.1 Q2). Held open by consultation Q-MULTI-TITLE. | |
 
 | Q8.1 | Credential format and securing mechanism | 02 §2.4, §13.4 | **Revised Dec 2026.** Working assumption: W3C VCDM 2.0 in compacted JSON-LD, issuers MUST issue `vc+jwt`, Data Integrity MAY be added alongside, Bitstring Status List. Open: whether Data Integrity stays permitted, and whether PDTF also defines an SD-JWT VC form of person-centric credentials. Consultation Q-CREDENTIAL-FORMAT. | Dec 2026 |
-| Q8.2 | Schema neutrality: may claims built to other grounded property-data schemas be accepted and composed? | 01 §2.4, 02 §10, §15.1, 07 §3.5 | Working assumption: yes, on the conditions in 02 §15.1. Open: authorisation over terms rather than paths (04 §13 Q6), and the harmonisation route for provisional terms. Consultation Q-GROUNDING. | Dec 2026 |
+| Q8.2 | Schema neutrality: may claims built to other grounded property-data schemas be accepted and composed? | 01 §2.4, 02 §10, §15.1, 07 §3.5 | Working assumption: yes, on the conditions in 02 §15.1. Another organisation's schema is an instrument it publishes (19 §7). Open: the harmonisation route for provisional terms. Consultation Q-GROUNDING. | Dec 2026 |
 | Q8.3 | Other credential formats and multi-format presentation | 02 §3.9, §15.2–15.3 | Working assumption: verified natively as first-class; bound to one holder by presentation and attribute matching, and by an account provider's `IdentityBindingCredential` recording a check it procured. Open: whether relying parties may rely on a binding for their own obligations, recognition of external trust frameworks (04 §13 Q7), and cryptographic binding across formats. Consultation Q-OTHER-FORMATS. | Dec 2026 |
 
 ### 14.2.1 Theme 7: Entity Model Boundaries

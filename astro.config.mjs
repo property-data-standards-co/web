@@ -138,6 +138,8 @@ export default defineConfig({
 								{ label: '16 — Framework Ontology', slug: 'specs/16-framework-ontology' },
 								{ label: '17 — Decision Trace', slug: 'specs/17-decision-trace' },
 								{ label: '18 — Architecture Alternatives', slug: 'specs/18-architecture-alternatives' },
+								{ label: '19 — Instruments', slug: 'specs/19-instruments' },
+								{ label: '20 — Meaning and the Knowledge Graph', slug: 'specs/20-meaning' },
 							],
 						},
 

@@ -99,11 +99,11 @@ A PDTF status list credential is itself a VC, signed by the issuer, or, for a DI
   "id": "https://adapters.propdata.org.uk/status/epc/list-042",
   "type": "BitstringStatusList",
   "statusPurpose": "revocation",
-  "encodedList": "H4sIAAAAAAAAA..."
+  "encodedList": "uH4sIAAAAAAAA..."
 }
 ```
 
-The `encodedList` value is a gzip-compressed, base64 string representing the raw bitstring.
+The `encodedList` value is the gzip-compressed bitstring in base64url without padding, with the multibase prefix `u`.
 
 ## 3. Decode and inspect the list manually
 
