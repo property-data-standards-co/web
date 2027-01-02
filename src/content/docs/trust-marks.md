@@ -70,7 +70,8 @@ Each trust mark is a signed JWT. The PDTF-specific `pdtf_authority` claim names 
       {
         "instrument": "https://trust.propdata.org.uk/schemas/instruments/energyPerformanceCertificate.json",
         "trust_level": "trusted_proxy",
-        "proxy_for": "https://www.gov.uk/government/organisations/ministry-of-housing-communities-local-government"
+        "proxy_for": "https://www.gov.uk/government/organisations/ministry-of-housing-communities-local-government",
+        "sources": ["get-energy-performance-data.communities.gov.uk"]
       }
     ]
   }
@@ -80,14 +81,14 @@ Each trust mark is a signed JWT. The PDTF-specific `pdtf_authority` claim names 
 Key points:
 - **`pdtf_authority.authorised_instruments`** lists the instruments the holder may issue. Identifiers match exactly, with no wildcards, so a new edition needs its own entry. This is what makes trust **granular**, not all-or-nothing.
 - **`trust_level`** is recorded for each instrument: `root_issuer` or `trusted_proxy`. One organisation can be the source of its own report and a proxy for a public register. An `account-provider` mark records `account_provider` for the mark as a whole. The taxonomy, including the credential-level `assertion`, is defined in [Sub-spec 04 §8](/specs/04-openid-federation/#8-trust-levels).
-- **`proxy_for`** names the source whose record a proxy reproduces.
+- **`proxy_for`** names the source whose record a proxy reproduces, and **`sources`** lists the hostnames that record is read from. The credential's evidence must name one of them.
 - **Short lifetimes.** Marks last days, not years: this example lasts seven days and is re-issued before it expires. The Trust Anchor's status endpoint gives faster revocation still.
 
 ## How trust marks are verified
 
 1. Extract the trust mark JWT from the entity's federation statement
 2. Verify the JWT signature against the Trust Anchor's public key
-3. Check `exp` hasn't passed (or query the [trust mark status endpoint](/docs/reference/federation-schema/#trust-mark-status-endpoint))
+3. Check that `exp` hasn't passed, and that the mark is still active at the [trust mark status endpoint](/docs/reference/federation-schema/#trust-mark-status-endpoint))
 4. Confirm that `pdtf_authority.authorised_instruments` names the instrument the credential responds to. If it does not, the whole credential is excluded. A credential recording a person's own statement, issued under the person's DID, is the exception: it is authorised by the person's relationship credential on the transaction, not by the trust mark ([04 §6.5](/specs/04-openid-federation/#65-authorisation-of-an-assertion)).
 
 ```typescript

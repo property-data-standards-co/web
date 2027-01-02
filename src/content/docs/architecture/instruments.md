@@ -38,6 +38,8 @@ Every credential about a property, a title or a person holds the answers to one 
 
 Credentials that create a relationship are different. A seller's capacity, an offer, a gift or an instruction to a conveyancer **is** the relationship, and answers no questions, so it has a fixed shape of its own. So do the sale's own record and the link between a property and its title.
 
+The envelope also carries the terms of use, which say who may read the credential. An instrument can suggest terms, but it doesn't set them. The issuer states them on each credential, and no kind of data has access rules of its own.
+
 ## Why not one schema for everything?
 
 Asking every source to restate its data in one shared shape has three costs. The source has to translate its own record before it can sign it. The question that was asked is lost, and with it the evidence of what the person was shown. And there is nothing firm to accredit, because nobody is responsible for a path in a schema.

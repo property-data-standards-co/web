@@ -97,7 +97,8 @@ Authority is **scoped** by the instruments named inside the `pdtf-verified-issue
       {
         "instrument": "https://trust.propdata.org.uk/schemas/instruments/energyPerformanceCertificate.json",
         "trust_level": "trusted_proxy",
-        "proxy_for": "https://www.gov.uk/government/organisations/ministry-of-housing-communities-local-government"
+        "proxy_for": "https://www.gov.uk/government/organisations/ministry-of-housing-communities-local-government",
+        "sources": ["get-energy-performance-data.communities.gov.uk"]
       }
     ]
   }
