@@ -99,16 +99,16 @@ That gives two essential checks:
 
 The credential data model (W3C VC) defines what a credential contains. But how do credentials actually move between systems?
 
-PDTF uses the **OpenID for Verifiable Credentials** protocol family:
+Under the spec's working assumption ([sub-spec 11](/specs/11-api-design/), consultation [Q-EXCHANGE](/consultation/#q-exchange)):
 
-- **OID4VCI** (Verifiable Credential Issuance) — how an adapter issues a signed credential to a wallet or platform. For example, the EPC adapter uses OID4VCI to deliver an energy credential to a seller's custodial wallet.
-- **OID4VP** (Verifiable Presentations) — how a verifier requests and receives credentials. A buyer's conveyancer uses OID4VP to request title credentials, receiving them as a signed Verifiable Presentation.
+- **Between systems**, one small property API. A conveyancer's software orders a search from a provider, the provider deposits the signed result with the transaction, and the other parties read it.
+- **With a person's wallet**, the OpenID protocols: **OpenID4VCI** to issue a credential into it, and **OpenID4VP** to receive one from it.
 
-Both protocols run on top of **FAPI 2.0** — a hardened OAuth 2.0 profile with DPoP token binding, pushed authorisation requests, and strong client authentication. This is the same security model used by UK Open Banking.
+Every authorised call is secured with **FAPI 2.0**, a hardened OAuth 2.0 profile. The caller signs in with the key in its DID document, and its access token works only with that key.
 
-For participants who don't have a mobile wallet app, PDTF supports **custodial cloud wallets** — server-side wallets operated by platforms on behalf of users. The exchange protocols are identical; only the wallet location differs.
+People who don't have a wallet take part through an account provider, which holds their key and signs when they act.
 
-→ [Read more about credential exchange protocols](/docs/concepts/oid4vc/)
+→ [Read more about credential exchange](/docs/concepts/oid4vc/)
 
 ## Why this matters
 

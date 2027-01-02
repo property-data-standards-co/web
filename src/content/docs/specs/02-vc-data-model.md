@@ -4,11 +4,13 @@ description: "PDTF 2.0 specification document."
 ---
 
 
-**Version:** 0.20 (Draft)
-**Date:** 31 December 2026
+**Version:** 0.21 (Draft)
+**Date:** 1 January 2027
 **Author:** Ed Molyneux
 **Status:** Draft
 **Parent:** [00 — Architecture Overview](/specs/00-architecture-overview/)
+
+**Changes in v0.21:** §7.5: a pending offer gives the Prospective Buyer role and an accepted one the Buyer role, as §7.4 says. §7.5 had given the Buyer role whatever the status. What a bidder can read is unchanged. Roles come from credentials the requester presents or the system already holds ([11 §4](/specs/11-api-design/)).
 
 **Changes in v0.20:** New §3.10 (proposed): a PersonCredential carries a person's own statement of their details, or the results of a check that confirms them. It says how a person joins a sale and how a transaction's credentials are found by following relationships. §13.3 question 12 is answered for people, and §7.8 no longer says that a source-of-funds type is to come.
 
@@ -1794,7 +1796,7 @@ Every PDTF credential MUST include exactly one `termsOfUse` entry of type `PdtfA
 - `roleRestrictions` SHOULD be omitted or empty
 - `pii` MUST be `false`
 
-**`transactionParticipants`** — Available to any party holding a valid role-bearing credential on the transaction (§7.4).
+**`transactionParticipants`** — Available to any party holding a role on the transaction (§7.4, §7.5).
 - Examples: title register extract, local authority searches, seller-attested property information (BASPI / TA6 answers), legal questions
 - `roleRestrictions` SHOULD be omitted
 - `pii` may be `true` or `false`. A register extract names the proprietors, so it is `transactionParticipants` with `pii: true`, not `public`
@@ -1834,7 +1836,7 @@ Role identifiers are the v3 participant role enum. Each is carried by exactly on
 
 When a requester queries transaction state (either via the API or through the graph composer), the system applies `termsOfUse` filtering:
 
-1. **Determine requester's roles** — from their presented credentials (SellerCapacity → `Seller`, Offer → `Buyer`, Gift → `Giftor`, Representation → its `role`, TransactionRole → its `role`). Each credential MUST reference the transaction being queried.
+1. **Determine requester's roles** — from relationship credentials the requester presents, or that the system already holds (SellerCapacity → `Seller`, Offer → `Buyer` if accepted and `Prospective Buyer` if pending, Gift → `Giftor`, Representation → its `role`, TransactionRole → its `role`). Each credential MUST reference the transaction being queried, and counts on the conditions of [11 §4.3](/specs/11-api-design/): for a Representation, the represented party must hold a role too.
 
 2. **Filter credentials** — for each credential in the entity graph:
    - If `confidentiality` is `public` → include
@@ -1846,21 +1848,21 @@ When a requester queries transaction state (either via the API or through the gr
 
 3. **Assemble filtered state** — compose state only from included credentials.
 
-This means different requesters see different views of the same transaction. A buyer's conveyancer sees title register details, AML status, and legal questions. A prospective buyer who has not made an offer holds no role on the transaction and sees only public data. Once they have issued an Offer credential they hold the `Buyer` role, whatever the offer's status, and see `transactionParticipants` data; terms they should not see before acceptance are `roleRestricted`.
+This means different requesters see different views of the same transaction. A buyer's conveyancer sees title register details, AML status, and legal questions. A prospective buyer who has not made an offer holds no role on the transaction and sees only public data. Once they have issued an Offer credential they hold the `Prospective Buyer` role and see `transactionParticipants` data, without waiting for the offer to be accepted (D38, [11 §4.3](/specs/11-api-design/)). Terms they should not see before acceptance are `roleRestricted`, to `Buyer` and the professionals concerned.
 
 ```
 Buyer's Conveyancer requests state
-  → Present RepresentationCredential (role: Buyer's Conveyancer)
+  → Role: Buyer's Conveyancer, from a RepresentationCredential held or presented
   → Filter: include public + transactionParticipants + roleRestricted where "Buyer's Conveyancer" ∈ roleRestrictions
   → Result: property data, title register, ownership claims, offer details, legal questions
 
 Estate Agent requests state
-  → Present RepresentationCredential (role: Estate Agent)
+  → Role: Estate Agent, from a RepresentationCredential held or presented
   → Filter: include public + transactionParticipants + roleRestricted where "Estate Agent" ∈ roleRestrictions
   → Result: property data, title register, basic offer info. NOT environmental search reports, NOT AML details
 
 Unauthenticated request
-  → No credential presented
+  → No role
   → Filter: include only public
   → Result: EPC rating, flood zone, address — nothing sensitive
 ```

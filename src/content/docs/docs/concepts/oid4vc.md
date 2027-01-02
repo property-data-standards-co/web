@@ -1,209 +1,94 @@
 ---
-title: "Credential Exchange Protocols"
-description: "How PDTF credentials are issued and verified using OID4VCI, OID4VP, and FAPI 2.0"
+title: "Credential Exchange"
+description: "How PDTF credentials move between systems and wallets: the property API, OpenID4VCI, OpenID4VP and FAPI 2.0"
 ---
 
-PDTF credentials use the **W3C Verifiable Credential** data model in JSON-LD, secured as **`vc+jwt`** under the spec's provisional securing mechanism ([02 §2.4](/specs/02-vc-data-model/#24-credential-format--securing-mechanism), consultation [Q-CREDENTIAL-FORMAT](/consultation/#q-credential-format)). But format alone doesn't define how credentials move between systems. The **OpenID for Verifiable Credentials** family of protocols handles the exchange — how an adapter issues a credential to a wallet, and how a verifier requests and checks one.
+PDTF credentials are **W3C Verifiable Credentials** in JSON-LD, secured as **`vc+jwt`** under the spec's provisional securing mechanism ([02 §2.4](/specs/02-vc-data-model/#24-credential-format--securing-mechanism), consultation [Q-CREDENTIAL-FORMAT](/consultation/#q-credential-format)). This page covers how they move.
 
-## The three protocols
+:::note[Draft and provisional]
+[Sub-spec 11](/specs/11-api-design/) owns this subject. Its exchange model is a working assumption, open in consultation [Q-EXCHANGE](/consultation/#q-exchange). The PDTF libraries do not implement it yet.
+:::
 
-| Protocol | What it does | PDTF example |
-|---|---|---|
-| **OID4VCI** | Issuer → Holder (credential issuance) | EPC adapter issues an energy credential to a seller's wallet |
-| **OID4VP** | Holder → Verifier (credential presentation) | Buyer's conveyancer requests and receives title credentials |
-| **FAPI 2.0** | Security layer underneath both | OAuth 2.0 with DPoP, PAR, and strong client authentication |
+## Which protocol, when
 
-## OID4VCI — How credentials are issued
+| You want to | Use |
+|---|---|
+| Ask a data provider for a certificate, register entry or report | Property API: order |
+| Deliver a credential to a transaction or repository | Property API: deposit |
+| Fetch credentials or composed state | Property API: read |
+| Learn that something changed | Property API: watch |
+| Issue a credential into a person's wallet | OpenID4VCI |
+| Receive a credential from a person's wallet | OpenID4VP |
 
-[OpenID for Verifiable Credential Issuance](https://openid.net/specs/openid-4-verifiable-credential-issuance-1_0.html) defines how a credential issuer delivers signed credentials to a holder.
+## Between systems: the property API
 
-In PDTF, the "issuers" are typically **adapters** — services that fetch data from primary sources (HMLR, EPC register, Environment Agency) and package it as signed Verifiable Credentials.
+### Order
 
-### The issuance flow
-
-```
-1. Wallet/Platform discovers the adapter's credential endpoint
-   (from the federation entity statement's openid_credential_issuer metadata)
-
-2. Platform authenticates using FAPI 2.0
-   (OAuth 2.0 with DPoP proof and Pushed Authorisation Request)
-
-3. Platform requests a specific credential type
-   POST /credentials
-   {
-     "credential_identifier": "TitleCredential",
-     "proof": { "proof_type": "jwt", "jwt": "..." }
-   }
-
-4. Adapter fetches the data from the primary source
-
-5. Adapter signs the credential and returns it
-   { "credential": "eyJhbGci...", "format": "jwt_vc_json-ld" }
-```
-
-`jwt_vc_json-ld` is the OID4VCI format for a JSON-LD credential secured as a JWT, the spec's provisional form. The current libraries implement the optional Data Integrity addition, whose OID4VCI format is `ldp_vc`.
-
-### What makes this different from a plain API?
-
-With a traditional API, you trust the platform serving the data. With OID4VCI:
-
-- The credential is **signed by the adapter** — it's verifiable even if received second-hand
-- The adapter's authority is **provable** via its federation trust mark
-- The credential is **portable** — it can be stored in a wallet and presented to anyone, not just the original requester
-- **Revocation** is built in via the issuer's signed status list (a W3C Bitstring Status List)
-
-### Credential offer
-
-An adapter can also push a **credential offer** to a wallet — useful when data becomes available (e.g. a new EPC is registered) and the adapter wants to notify the holder:
+Send an order to the `/orders` path of a provider's `VcIssuanceEndpoint`:
 
 ```json
 {
-  "credential_issuer": "https://adapters.propdata.org.uk/epc",
-  "credential_configuration_ids": ["PropertyCredential"],
-  "grants": {
-    "urn:ietf:params:oauth:grant-type:pre-authorized_code": {
-      "pre-authorized_code": "abc123"
-    }
+  "requestId": "6b0f7c1e-3f0e-4a53-9a5e-0d6b6b2f7c11",
+  "instrument": "https://trust.propdata.org.uk/schemas/instruments/con29r.json",
+  "subject": "urn:pdtf:uprn:100023456789",
+  "transaction": "did:web:platform.example.com:transactions:abc123",
+  "deliverTo": "did:web:platform.example.com:transactions:abc123"
+}
+```
+
+The provider returns the credential at once, or `202 Accepted` with an order you can follow. `deliverTo` is always a DID and never a URL. The provider delivers only to an endpoint that DID advertises.
+
+Ordering again is how a credential is refreshed. If the source has nothing newer, the order ends as `unchanged` ([11 §5](/specs/11-api-design/#5-orders)).
+
+### Deposit
+
+Send a signed credential to the `/credentials` path of the transaction or repository, as `application/vc+jwt`. The receiving system checks its signature, schema, status and issuer. It must not refuse a valid credential because of who issued or deposited it ([11 §6](/specs/11-api-design/#6-deposits)).
+
+### Read
+
+`GET /credentials` returns the credentials you may see, and `GET /state/v4` returns state composed from them. See [Retrieve Credentials](/docs/guides/retrieve-credentials/).
+
+### Watch
+
+Events follow the OpenID Shared Signals Framework. Each is signed, says what changed and where to look, and carries no data from the credential. You can have events pushed to you or collect them by polling ([11 §9](/specs/11-api-design/#9-events)).
+
+## With a wallet: OpenID4VCI and OpenID4VP
+
+A person may hold their own key in a wallet. They may also hold an identity credential from another framework, such as a mobile driving licence. These exchanges use the OpenID protocols.
+
+- [OpenID4VCI](https://openid.net/specs/openid-4-verifiable-credential-issuance-1_0.html) issues a credential into the wallet. The ones worth holding there concern the person's own part in a sale, such as SellerCapacity, Offer and Representation. Supporting it is optional.
+- [OpenID4VP](https://openid.net/specs/openid-4-verifiable-presentations-1_0.html) asks the wallet to present credentials, using a DCQL query. One query can ask for credentials in several formats:
+
+```json
+{
+  "dcql_query": {
+    "credentials": [
+      {
+        "id": "identity",
+        "format": "mso_mdoc",
+        "meta": { "doctype_value": "org.iso.18013.5.1.mDL" }
+      }
+    ]
   }
 }
 ```
 
-## OID4VP — How credentials are presented
+OpenID4VP 1.0 has no format identifier for a JSON-LD credential secured as `vc+jwt`, so presenting a PDTF credential this way needs a profile note ([02 §13.4](/specs/02-vc-data-model/#134-credential-format--securing-mechanism)).
 
-[OpenID for Verifiable Presentations](https://openid.net/specs/openid-4-verifiable-presentations-1_0.html) defines how a verifier requests credentials from a holder.
+A credential from a wallet reaches the sale by deposit, once the person has agreed. From then on it is read and watched like any other.
 
-In PDTF, verifiers are typically **conveyancer platforms**, **mortgage lenders**, or **other transaction participants** who need to see property data with cryptographic proof of its source.
+### People without a wallet
 
-### The presentation flow
+Most people in a sale will not have one. Their **account provider** hosts their DID, holds their key and signs when they act, for example when a seller completes a TA6. They sign in as usual and need no app.
 
-```
-1. Verifier creates an authorisation request
-   (specifies which credential types and paths are needed)
+The person is still the issuer of their own statements, under their own DID ([02 §3.2.1](/specs/02-vc-data-model/#321-issuer-of-a-persons-assertion), provisional, consultation [Q-CONSUMER-WALLET](/consultation/#q-consumer-wallet)).
 
-2. Request is sent to the holder's wallet
-   (via redirect, QR code, or direct API call for custodial wallets)
+## Security: FAPI 2.0
 
-3. Wallet checks which credentials match the request
+Every authorised call uses OAuth 2.0 under the [FAPI 2.0 Security Profile](https://openid.net/specs/fapi-security-profile-2_0-final.html). PDTF narrows its choices so that two systems agree without negotiation:
 
-4. Holder consents to sharing (or it's pre-authorised for custodial wallets)
+- **No shared secrets.** A client signs its login with the key in its DID document (`private_key_jwt`). Its `client_id` is its DID.
+- **Tokens that can't be reused by others.** Each access token is bound to the client's key with DPoP.
+- **A presentation is not an access token.** A caller presents its role credential once, in exchange for a short-lived token. It doesn't send credentials with each request.
 
-5. Wallet creates a Verifiable Presentation wrapping the credentials
-
-6. Presentation is returned to the verifier
-
-7. Verifier validates:
-   - VP signature
-   - Each VC signature
-   - Each issuer's federation trust mark
-   - Revocation status
-```
-
-### Presentation definition
-
-The verifier specifies what they need using a **presentation definition**:
-
-```json
-{
-  "id": "title-check",
-  "input_descriptors": [
-    {
-      "id": "title-register",
-      "constraints": {
-        "fields": [
-          {
-            "path": ["$.type"],
-            "filter": { "contains": { "const": "TitleCredential" } }
-          },
-          {
-            "path": ["$.credentialSubject.registerExtract"],
-            "purpose": "Need the title register extract"
-          }
-        ]
-      }
-    }
-  ]
-}
-```
-
-This is how a buyer's conveyancer says *"I need to see the title register extract as a signed credential from a trusted issuer"* rather than just *"send me some JSON"*.
-
-## FAPI 2.0 — The security layer
-
-Both OID4VCI and OID4VP run on top of [FAPI 2.0 Security Profile](https://openid.net/specs/fapi-security-profile-2_0.html) — a hardened version of OAuth 2.0 designed for high-value data.
-
-FAPI 2.0 adds:
-
-- **DPoP (Demonstration of Proof of Possession)** — access tokens are bound to the client's key pair, preventing token theft
-- **PAR (Pushed Authorisation Requests)** — authorisation parameters are sent server-to-server, not exposed in browser redirects
-- **Strong client authentication** — clients authenticate with private key JWTs, not shared secrets
-- **Sender-constrained tokens** — tokens can only be used by the party they were issued to
-
-### Why FAPI 2.0 matters for property
-
-Property data includes PII (names, addresses, financial information) and has legal significance (title ownership, contractual obligations). The standard OAuth 2.0 security model isn't sufficient:
-
-- Token theft could expose someone's entire property transaction
-- Replay attacks could forge credential requests
-- Weak client authentication could allow unauthorised platforms to request credentials
-
-FAPI 2.0 is already the standard for UK Open Banking and is being adopted by the UK Smart Data initiative. Using it for PDTF means the security model is proven and familiar to UK financial services implementers.
-
-## Custodial Cloud Wallets
-
-Not every property transaction participant will have a mobile wallet app. A seller completing their TA6 form doesn't want to install an app and manage cryptographic keys.
-
-PDTF supports **custodial cloud wallets** — server-side wallets operated by platforms on behalf of users:
-
-- The platform holds the user's keys in a secure enclave
-- Credentials are stored server-side, not on a device
-- The user interacts through the platform's normal web interface
-- Consent is managed through the platform's existing auth flow (not a separate wallet consent screen)
-
-### How it works
-
-```
-1. Seller logs into the platform and completes their TA6 form
-2. The TA6 credential is issued under the seller's DID, hosted by the platform as their account provider, which signs with the key it holds for the seller; the platform's custodial wallet holds the credential
-3. Buyer's conveyancer requests the TA6 via OID4VP
-4. The platform wallet checks the seller's consent settings
-5. If consented, the wallet creates a presentation, signed with the seller's custodial key, and returns it
-6. The conveyancer verifies the VP — same trust chain as a mobile wallet
-```
-
-Who issues a credential recording a person's assertion is a provisional working assumption ([02 §3.2.1](/specs/02-vc-data-model/#321-issuer-of-a-persons-assertion), consultation [Q-CONSUMER-WALLET](/consultation/#q-consumer-wallet)): the person's key signs the presentation, not the credential.
-
-The credential is just as verifiable whether it came from a custodial cloud wallet or a mobile app. The trust mark on the issuer, the signature on the credential, and the revocation status are all identical.
-
-### When mobile wallets make sense
-
-As the ecosystem matures and tools like the **GOV.UK Wallet** become available, some participants may use personal wallets:
-
-- **Conveyancers** — who handle many transactions and benefit from credential portability across platforms
-- **Repeat buyers/sellers** — who want to carry verified data between transactions
-- **Institutional participants** — mortgage lenders, local authorities, utilities
-
-The protocol layer (OID4VCI/OID4VP) is the same regardless of wallet type. That's the point — the exchange protocol doesn't care whether the wallet is a phone app, a browser extension, or a cloud service.
-
-## How these protocols fit together
-
-```
-┌─────────────────┐     OID4VCI      ┌──────────────┐
-│  HMLR Adapter    │ ──────────────→  │  Seller's    │
-│  (Issuer)        │   FAPI 2.0      │  Wallet      │
-└─────────────────┘                   └──────┬───────┘
-                                             │
-                                        OID4VP│  FAPI 2.0
-                                             │
-                                      ┌──────▼───────┐
-                                      │  Buyer's     │
-                                      │  Conveyancer │
-                                      │  (Verifier)  │
-                                      └──────────────┘
-```
-
-1. The adapter **issues** a title credential to the seller's wallet via OID4VCI
-2. The conveyancer **requests** the credential from the wallet via OID4VP
-3. Both exchanges are secured with FAPI 2.0
-4. The conveyancer **verifies** the credential and checks the adapter's federation trust mark
-
-The credentials are portable — the conveyancer doesn't need an account with the platform or a direct connection to HMLR. They verify the credential itself, check the trust chain, and make their own trust decision.
+Two of the OAuth grants this uses fall outside the security analysis published for FAPI 2.0, and need an independent review before production use ([11 §4.9](/specs/11-api-design/#49-review-needed)).

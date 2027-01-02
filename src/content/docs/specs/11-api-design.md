@@ -1,0 +1,507 @@
+---
+title: "11 Exchange and API Design"
+description: "PDTF 2.0 specification document."
+---
+
+
+**Version:** 0.1 (Draft)
+**Date:** 1 January 2027
+**Author:** Ed Molyneux
+**Status:** Draft. The exchange model is a working assumption, held open by consultation Q-EXCHANGE
+**Parent:** [00 — Architecture Overview](/specs/00-architecture-overview/)
+
+---
+
+## 1. Purpose
+
+This sub-spec states how credentials are requested, delivered, read and kept up to date between the systems that take part in a sale. It answers three questions: which protocol serves which exchange (§2), what each role offers (§3), and how each operation works (§4 to §10).
+
+### 1.1 Scope
+
+It covers the interface between systems: orchestrators, repositories, data providers, account providers and relying parties ([00 §6.6](/specs/00-architecture-overview/)). It defers to:
+
+- [02 §7](/specs/02-vc-data-model/) for who may read a credential. This sub-spec says how a requester shows who it is and what its role reaches, not what each credential's policy then allows.
+- [03 §6.5](/specs/03-did-methods/) for subject discovery.
+- [04](/specs/04-openid-federation/) for whether an issuer is authorised.
+- [14](/specs/14-credential-revocation/) for status, refresh triggers and the rule that an event is never a source of truth.
+
+It does not cover encrypted replication between platforms ([00 §12.4](/specs/00-architecture-overview/)), which stays a target for sub-spec 12, or the price and terms on which a provider supplies data.
+
+### 1.2 Normative References
+
+| Reference | Used for |
+|---|---|
+| [FAPI 2.0 Security Profile](https://openid.net/specs/fapi-security-profile-2_0-final.html) | Security of every authorised call (§4) |
+| [RFC 7523](https://www.rfc-editor.org/rfc/rfc7523) JWT client authentication and authorisation grants | Proving who a system is, and presenting a role credential for a token (§4) |
+| [RFC 9449](https://www.rfc-editor.org/rfc/rfc9449) DPoP | Tokens usable only by the system they were issued to (§4) |
+| [RFC 9728](https://www.rfc-editor.org/rfc/rfc9728) Protected Resource Metadata | Finding the authorisation server for an endpoint (§4) |
+| [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457) Problem Details | Errors (§11) |
+| [OpenID Shared Signals Framework 1.0](https://openid.net/specs/openid-sharedsignals-framework-1_0-final.html), with [RFC 8417](https://www.rfc-editor.org/rfc/rfc8417), [RFC 8935](https://www.rfc-editor.org/rfc/rfc8935), [RFC 8936](https://www.rfc-editor.org/rfc/rfc8936) and [RFC 9493](https://www.rfc-editor.org/rfc/rfc9493) | Events (§9) |
+| [OpenID4VCI 1.0](https://openid.net/specs/openid-4-verifiable-credential-issuance-1_0.html) and [OpenID4VP 1.0](https://openid.net/specs/openid-4-verifiable-presentations-1_0.html) | Exchanges with a wallet (§10) |
+
+An OpenAPI description of the operations PDTF defines is in `api/openapi.yaml` in the specification repository. Where it and this text differ, this text governs.
+
+---
+
+## 2. Which Protocol Serves Which Exchange
+
+:::caution[Working assumption: provisional, consultation Q-EXCHANGE]
+This section is the single statement of the exchange model. It is held open by consultation [Q-EXCHANGE](/consultation/#q-exchange). [00 §4.5](/specs/00-architecture-overview/) and every other sub-spec defer to it.
+:::
+
+> **Decision D37:** Systems exchange credentials through one small property API. OpenID4VCI and OpenID4VP serve exchanges with a wallet: a person who holds their own key, or an identity from another framework.
+
+The credential is the same on every route. Its signature, issuer authority, status and access policy are checked in the same way whichever protocol delivered it, so the choice of protocol never changes what can be trusted.
+
+### 2.1 The Division
+
+| Exchange | Protocol | Section |
+|---|---|---|
+| A system reads credentials, or state composed from them | Property API | §7 |
+| A system asks a data provider for data about a property or title | Property API | §5 |
+| A provider delivers a credential to whoever holds the record | Property API | §6 |
+| A system learns that something changed | Shared Signals events | §9 |
+| A system proves its role to another system | OAuth, with a `vp+jwt` as the grant | §4 |
+| A person presents an identity credential from another framework | OpenID4VP | §10 |
+| A person holding their own key presents a PDTF credential | OpenID4VP | §10 |
+| A credential is issued into a person's wallet | OpenID4VCI | §10 |
+
+### 2.2 Reasons
+
+The OpenID protocols were designed for a wallet that receives credentials about its holder and presents them with the holder's approval. That fits a person. It does not fit most exchanges in a sale, where a property has no wallet, the credential's subject is often not its holder ([02 §9](/specs/02-vc-data-model/)), and both ends are servers. In OpenID4VCI 1.0:
+
+- a request selects one of the credential configurations an issuer publishes, with no standard field for the property or title the credential is to be about;
+- a result that takes days is collected by the wallet polling a deferred endpoint, with no callback;
+- an issuer cannot deliver a credential, only offer one for the wallet to collect;
+- the notification endpoint runs from wallet to issuer, and how an issuer signals that a credential needs refreshing is out of scope.
+
+Each gap could be closed by an extension, but the result would be a PDTF protocol carried inside OpenID4VCI, and a general-purpose wallet would not implement it.
+
+What PDTF defines itself is kept to the calls that are specific to property. Identity, authorisation, events, errors and trust all use existing standards.
+
+### 2.3 Strongest Counter-Argument
+
+A sector API can cut property data off from the wider credential ecosystem, and every change to it has to be coordinated across the sector (R-ALIGNMENT, R-EXTENSION). Three things limit that here. The credential stays a standard one, so any account provider can place it in a wallet through §10. The API carries credentials and does not describe their contents, so a new instrument needs no change to it. And no data provider or relying party has to support OpenID4VCI or OpenID4VP to take part, while none is prevented from doing so.
+
+### 2.4 What Would Change It
+
+- OpenID4VCI, or a published profile of it, gains a standard way to name a subject and to deliver a credential later. Ordering and delivery would then move to it.
+- Implementers show that OpenID4VP works between servers at sector volumes with no extension.
+- A general protocol for exchanging credentials between organisations matures. Two were considered. The Eclipse Decentralized Claims Protocol has the closest shape, a request that is acknowledged and later answered by delivery into the holder's store, and §5 and §6 follow that pattern. It is designed to establish who a participant is, and has no way to name a property. W3C VCALM is a Working Draft.
+
+---
+
+## 3. What Each Role Offers
+
+Seven operations cover the exchanges between systems.
+
+| Operation | Purpose | Section |
+|---|---|---|
+| **Find** | Learn which repositories hold something about a property or title | [03 §6.5](/specs/03-did-methods/) |
+| **Prove** | Obtain an access token by proving identity and, where needed, role | §4 |
+| **Order** | Ask a provider for a response to an instrument, new or refreshed | §5 |
+| **Deposit** | Deliver a signed credential to the system holding the record | §6 |
+| **Read** | Fetch credentials, or composed state | §7 |
+| **Run** | Open a transaction, admit and remove parties | §8 |
+| **Watch** | Be told when something changes | §9 |
+
+An organisation offers the operations of the roles it holds.
+
+| Role | Offers | Optional |
+|---|---|---|
+| **Relying party** | Nothing | An address to receive events; it can poll instead |
+| **Data provider**, primary source | A signing key, a status list and its federation entry | Order, Watch |
+| **Data provider**, proxy | As a primary source, and Order | Watch |
+| **Account provider** | Hosted DIDs, sign-in and signing for the people and firms it serves | OpenID4VCI and OpenID4VP for their wallets |
+| **Orchestrator** | Prove, Deposit, Read, Run and Watch for its transactions | OpenID4VP, for a person who joins with a wallet |
+| **Repository** | Prove, Find, Deposit, Read and Watch for what it holds | |
+
+- An orchestrator, and a repository, MUST offer every operation listed for its role.
+- A proxy MUST offer Order, because it holds data only when asked to fetch it.
+- A system MUST advertise each operation it offers through the service types of [03 §6](/specs/03-did-methods/), so that no address has to be agreed in advance.
+
+---
+
+## 4. Proving Identity and Role
+
+### 4.1 Security Profile
+
+Every call that needs authorisation uses OAuth 2.0 under the FAPI 2.0 Security Profile. Where FAPI 2.0 offers alternatives, PDTF fixes one, so that two implementations agree without negotiation:
+
+- A client MUST authenticate with `private_key_jwt`. Its `client_id` is its DID, and the key is one listed under `authentication` in its DID document ([03 §5.2](/specs/03-did-methods/)). Nothing is registered in advance and no secret is shared.
+- Access tokens MUST be sender-constrained with DPoP.
+- An endpoint that refuses a call for want of a token MUST identify its authorisation server as RFC 9728 describes.
+
+Where a firm's account provider holds its key, the provider signs the client assertion and the DPoP proof key stays with the firm's own software.
+
+A DID proves identity and nothing else. Any DID can authenticate, and one with no role and no `recipients` entry can read only `public` credentials. That keeps entry open without opening the data.
+
+### 4.2 Two Kinds of Token
+
+**Identity token.** The client uses the client credentials grant. The token says which DID is calling. It is enough wherever the system being called can work out the caller's role from relationship credentials it already holds, which is the ordinary case for an orchestrator or a repository holding the transaction. The system checks those credentials, and their status, when it answers each call.
+
+**Role token.** Where the system being called does not hold them, for example a data provider or a repository outside the transaction, the client presents its relationship credentials in the token request:
+
+```http
+POST /token HTTP/1.1
+Host: auth.search-provider.example.com
+Content-Type: application/x-www-form-urlencoded
+DPoP: eyJ0eXAiOiJkcG9wK2p3dCIs...
+
+grant_type=urn:ietf:params:oauth:grant-type:jwt-bearer
+&assertion={vp+jwt holding the role credential}
+&client_assertion_type=urn:ietf:params:oauth:client-assertion-type:jwt-bearer
+&client_assertion={JWT signed by the client's key}
+```
+
+- The assertion MUST be a `vp+jwt` ([02 §9](/specs/02-vc-data-model/)) signed by the party the relationship credentials name, with the authorisation server as `aud` and a short `exp`.
+- It MUST carry the `nonce` the authorisation server supplied. The server supplies it in the `DPoP-Nonce` header of [RFC 9449 §8](https://www.rfc-editor.org/rfc/rfc9449#section-8), and the same value serves both proofs.
+- The authorisation server MUST verify each presented credential in full: signature, issuer authority, validity and status, failing closed if status cannot be checked ([14 §13](/specs/14-credential-revocation/)).
+- The token MUST be limited to the transactions that the presented credentials reference, and to what the caller's role reaches in them (§4.4).
+- A role is counted only on the conditions of §4.3, whether its credentials are presented or already held. A representative therefore also presents the credential that gives its client a role. That one names the client and not the caller, and serves only as evidence.
+
+### 4.3 When a Role Counts
+
+:::caution[Working assumption: provisional, consultation Q-ACCESS-CONTROL]
+§4.3 and §4.4 state how a system decides that a caller holds a role and what that role reaches. They follow the graph-based option of consultation [Q-ACCESS-CONTROL](/consultation/#q-access-control). What the role may then read is decided by [02 §7](/specs/02-vc-data-model/).
+:::
+
+A system MUST count a role for access when both of these hold:
+
+1. **The relationship.** The caller is the party named in a relationship credential that references the transaction, was issued by the party its type requires ([02 §3](/specs/02-vc-data-model/)), and is valid and unrevoked.
+2. **The client.** Where the role is to act for someone, under a Representation, the represented party also holds a role in the transaction that counts under this section. A representative's access therefore ends when their client's does.
+
+A caller that fails either is treated as holding no role. It can still read `public` credentials, and any that name it in `recipients`.
+
+**An offer counts as soon as it is made.** A buyer issues their own Offer ([02 §3.7a](/specs/02-vc-data-model/)), and it gives them the role of Prospective Buyer without waiting for the seller or the orchestrator to agree (D38). A serious bidder can then check the title and searches before the offer is accepted, and no one stands between a buyer and a sale (R-PARTICIPATION).
+
+**The cost** is that anyone willing to sign an offer can read whatever is classified `transactionParticipants`, which includes the title register, searches and the seller's answers. Three things limit that. The offer is signed under the buyer's DID, so there is a record of who made it. Each read can be recorded against that DID (§13). And an issuer that wants a fact kept from bidders classifies it `roleRestricted` or `partyOnly`, or names its `recipients` ([02 §7.3, §7.7](/specs/02-vc-data-model/)).
+
+### 4.4 What a Role Reaches
+
+A role gives a party a way into one transaction. From there it can follow the graph, and each credential's policy is checked at every step. A role in a transaction reaches credentials about:
+
+- the Transaction itself;
+- the Property and the Titles of that Transaction;
+- the relationships that reference it;
+- the Persons and Organisations that hold those relationships.
+
+It reaches nothing else. A person's other sales, and another property a firm also acts on, are outside it, even where the same system holds them.
+
+A system outside the transaction cannot work out the second of these from a relationship credential, which names the sale and not the property. It needs the TransactionCredential, whose `property` and `titlesToBeSold` are signed by the orchestrator. It may already hold it, or the caller presents it beside the relationship credential. The system MUST refuse a subject that the TransactionCredential does not name.
+
+A party can present only what it may read, so an orchestrator SHOULD set the access policy of the TransactionCredential to admit every role that will need to read from other systems. A party that cannot read it reads through the orchestrator instead.
+
+**Example: a lender reads a title held by a separate repository.**
+
+1. The buyer's offer is accepted. The orchestrator issues the lender a TransactionRole credential, and the lender reads the TransactionCredential.
+2. The lender asks the repository for credentials about the title, is refused for want of a token, and learns which authorisation server to use.
+3. It presents both credentials in a token request (§4.2), authenticated with the key in its DID document. The server checks both signatures and statuses, that both name the same transaction, and that the orchestrator controls its DID.
+4. It receives a token that works for five minutes, only with its own key, and only for that sale's property and titles.
+5. The repository applies the title credential's access policy to the role `Lender`, and returns the credential or `404 Not Found`.
+6. If the sale falls through, the orchestrator revokes the lender's role credential, and the lender's next token request fails.
+
+### 4.5 Lifetime
+
+A role can end at any time, and a token must not outlive it. A role token MUST expire no later than the cached status it was issued on, which is five minutes by default ([14 §5](/specs/14-credential-revocation/)), unless the system checks the role credential's status again on each call. A client obtains a new token by presenting again.
+
+### 4.6 A Presentation Is Not an Access Token
+
+A client MUST NOT send a presentation with each data request in place of a token, and a system MUST NOT accept one there. A presentation is long, is replayable unless every request has a fresh nonce, and discloses the credentials it holds to every endpoint that sees it. The OpenID4VP 1.1 working draft says the same of its own VP Token.
+
+### 4.7 People
+
+A person does not call these operations directly. They act through software, in one of two ways:
+
+- **Through their account provider.** The person signs in to the provider with the authorization code flow under FAPI 2.0. The provider then signs what the person does, or obtains tokens under the person's DID ([02 §3.2.1](/specs/02-vc-data-model/)).
+- **With their own wallet.** The system asks for the relationship credential with OpenID4VP (§10) and, having verified it, starts a session for that person, which lasts no longer than §4.5 allows a token.
+
+### 4.8 Public Credentials
+
+A system MUST serve `public` credentials without a token. It MAY limit the rate at which it does so.
+
+### 4.9 Review Needed
+
+The FAPI 2.0 profile permits other grants, and notes that only the authorization code and CIBA flows had received detailed security analysis when it was written. The two grants of §4.2, client credentials and the JWT bearer grant with a presentation as its assertion, are outside that analysis. They need a security review before production use (§14, question 2).
+
+---
+
+## 5. Orders
+
+An order asks a data provider for a response to an instrument ([02 §4.4](/specs/02-vc-data-model/)) about one subject. It serves a first request and a refresh alike, and a proxy and a primary source alike.
+
+### 5.1 Request
+
+A provider advertises its order endpoint as `VcIssuanceEndpoint`, listing the instruments it accepts ([03 §6.3](/specs/03-did-methods/)).
+
+```json
+{
+  "requestId": "6b0f7c1e-3f0e-4a53-9a5e-0d6b6b2f7c11",
+  "instrument": "https://trust.propdata.org.uk/schemas/instruments/con29r.json",
+  "subject": "urn:pdtf:uprn:100023456789",
+  "transaction": "did:web:platform.example.com:transactions:abc123",
+  "deliverTo": "did:web:platform.example.com:transactions:abc123",
+  "reference": "SMITH-0042"
+}
+```
+
+| Field | Required | Meaning |
+|---|---|---|
+| `requestId` | Yes | A UUID the client chooses. Repeating it returns the same order and never creates a second |
+| `instrument` | Yes | The instrument to be answered |
+| `subject` | Yes | The entity it is to be about |
+| `transaction` | No | The sale it is for, where it is for one |
+| `deliverTo` | No | The DID to deliver to. Without it, the client collects the result |
+| `recipients` | No | Parties to name in `termsOfUse.recipients` ([02 §7.7](/specs/02-vc-data-model/)) |
+| `relyingParty` | No | The party that asks to rely on the result ([02 §7.8](/specs/02-vc-data-model/)) |
+| `refreshes` | No | The `id` of a credential this order would bring up to date |
+| `reference` | No | The client's own reference, returned unchanged |
+
+- `deliverTo` is a DID and never a URL. The provider MUST resolve it and deliver only to an endpoint its DID document advertises. That prevents an order from directing data to an address nobody has vouched for.
+- A provider MUST state the evidence it needs before it accepts an order, such as a role credential or a person's agreement to a check, and MUST NOT require more than it has stated.
+
+### 5.2 Answer
+
+| Response | When |
+|---|---|
+| `200 OK`, with the credential | The provider can answer at once |
+| `202 Accepted`, with the order and its `Location` | The answer will take time |
+| An error (§11) | The order is not accepted |
+
+An order has one of these states:
+
+| State | Meaning |
+|---|---|
+| `accepted` | Being worked on. `expectedBy` MAY say when it is likely |
+| `fulfilled` | The credential has been issued. `credentials` lists its `id` |
+| `unchanged` | A refresh found that the source has nothing newer. No credential is issued |
+| `declined` | The provider will not answer it. `reason` says why |
+| `cancelled` | Withdrawn by the client before it was fulfilled |
+
+A provider MUST let the client that placed an order read its state, collect its result and, until it is fulfilled, cancel it. Where the client watches the provider's events (§9), the provider MUST send one when the state changes.
+
+### 5.3 Fulfilment
+
+1. The provider obtains the data, answers the instrument, and signs the credential. A proxy names its source in the evidence ([02 §6](/specs/02-vc-data-model/)).
+2. Where the order has `deliverTo`, the provider deposits the credential there (§6). If the deposit cannot be completed, the client can still collect it.
+3. The order becomes `fulfilled`.
+
+Price, payment and service levels are agreed outside this interface. A provider that cannot accept an order until they are agreed declines it with a reason.
+
+Any party may order from any provider whose evidence it can meet. An orchestrator can order on a party's behalf, but a provider MUST NOT require an order to come through one.
+
+---
+
+## 6. Deposits
+
+A deposit hands a signed credential to a system that holds the record: an orchestrator for its transactions, or a repository. Data providers, account providers and parties all use it. It is how a seller's answers, a search result and an offer each reach a sale.
+
+The credential is sent in its secured form, as `application/vc+jwt`, to the `/credentials` path of the transaction's `PdtfTransactionEndpoint`, the repository's `PdtfRepositoryEndpoint`, or a firm's `PdtfOrganisationEndpoint`.
+
+### 6.1 Checks on Receipt
+
+Before storing a credential, the receiving system MUST:
+
+1. verify it as a relying party would: structure, signature, pinned contexts, schema, validity and status ([02 §9](/specs/02-vc-data-model/));
+2. confirm that its issuer is authorised for what it states ([04 §7](/specs/04-openid-federation/));
+3. confirm that it belongs to the record: its subject is an entity in the transaction's graph or one the repository holds, or it is a relationship that references the transaction.
+
+The depositor need not be the issuer, because the checks are on the credential. A receiving system's checks do not replace those of a relying party, which MUST verify what it reads for itself.
+
+### 6.2 Answer
+
+| Response | When |
+|---|---|
+| `201 Created` | Stored |
+| `200 OK` | The same credential was already held. Depositing twice is harmless |
+| `409 Conflict` | A different credential with the same `id` is held |
+| `422 Unprocessable Content` | A check failed. The error names it |
+
+### 6.3 Duty to Accept
+
+An orchestrator or repository that holds a record MUST NOT refuse a credential for it that passes §6.1 because of who issued it or who deposited it. Without that rule the system holding the record would decide whose data counts, and would be the point of refusal that R-PARTICIPATION tests for. It can limit size and rate, and it applies its own composition policy to what it has stored ([07 §7](/specs/07-state-assembly/)).
+
+---
+
+## 7. Reading
+
+### 7.1 Credentials
+
+`GET /credentials` returns the credentials the caller may read, in their secured form. It can be narrowed by `subject`, `instrument`, `type` or `issuer`.
+
+- The system MUST apply [02 §7.5](/specs/02-vc-data-model/) and [§7.7](/specs/02-vc-data-model/) before any other filter.
+- Where a credential exists that the caller may not read, the system MUST NOT say so. A request for it by `id` gets the same `404 Not Found` as one that does not exist.
+- Results come in pages, and `next` leads to the following one. Each answer also carries a `cursor` marking where the read ended, which can be kept and passed later as `after`. The answer then holds only what has been added since, and the identifiers of credentials whose status has changed since.
+
+The `after` cursor is how a system recovers from missed events. It asks what has changed since it last looked, and needs no record of which events it received.
+
+### 7.2 State
+
+`GET /state/v4` and `GET /state/v3` return state composed from the same credentials under the same rules ([07](/specs/07-state-assembly/)), with provenance on request. `GET /entities/{entityType}/{id}` returns one entity of it. Composed state is a convenience. It is not signed by the issuers, so a party that needs to rely on a fact reads the credential behind it, which the provenance names.
+
+### 7.3 Keeping Copies
+
+A system that serves several parties to a sale can keep its own copy by watching (§9) and reading what changed. It receives only what its parties may see, so no credential is replicated to a system with no right to read it. [02 §7](/specs/02-vc-data-model/) continues to apply to the copy. Encrypted replication ([00 §12.4](/specs/00-architecture-overview/)) is needed only where a system is to store credentials it may not read.
+
+---
+
+## 8. Running a Transaction
+
+These operations are offered by the orchestrator ([00 §6.6.2](/specs/00-architecture-overview/)).
+
+- **Open.** An authenticated party asks for a transaction about a property, at `/transactions` on the orchestrator's `PdtfOrchestratorEndpoint`. The orchestrator mints the Transaction DID, issues the TransactionCredential and returns the DID.
+- **Join by credential.** A seller, a buyer, a giftor or a representative joins when the relationship credential that makes them one is deposited (§6). No separate request is needed.
+- **Join by admission.** A party whose role rests on a TransactionRole credential, such as a lender, asks for it at `/parties` with the evidence the orchestrator has published for that role. The orchestrator issues the credential, or refuses with its reason and records the refusal.
+- **Leave.** The credential that gave the role is revoked by its issuer ([14 §7](/specs/14-credential-revocation/)). Access ends with it, and so do that party's events.
+- **Milestones.** The orchestrator records a change of status or a milestone by issuing a new TransactionCredential, which is read and watched like any other.
+
+---
+
+## 9. Events
+
+An event tells a system that something has changed and where to look. It carries no claims.
+
+### 9.1 Mechanism
+
+A system that offers Watch is a transmitter under the OpenID Shared Signals Framework 1.0, advertised as a `PdtfChangeNotification` service ([03 §6.4](/specs/03-did-methods/)). The framework supplies the rest: a receiver creates a stream, adds the subjects it wants to follow, and receives each event as a signed Security Event Token, either pushed to an address it gives (RFC 8935) or collected by polling (RFC 8936).
+
+- A transmitter MUST support both push and polling. Polling lets a small firm take part without running a public endpoint.
+- A transmitter MUST sign events with a key listed under `assertionMethod` in its DID document, so that no secret is exchanged to check them.
+- A transmitter MUST NOT add a subject by default. A receiver hears only about what it asked for.
+
+The subject is a transaction, a property or title, one credential, or an order, given as a `did` or `uri` identifier (RFC 9493).
+
+### 9.2 Event Types
+
+Event type identifiers begin `https://trust.propdata.org.uk/events/`.
+
+| Event type | Sent when | Carries |
+|---|---|---|
+| `credential-available` | A credential about the subject has been issued or stored | Its `id` |
+| `credential-status-changed` | A credential has been revoked, suspended or reinstated | Its `id` and new status |
+| `parties-changed` | A party has joined or left | The `id` of the credential that did it |
+| `order-changed` | An order has changed state | The order's identifier and new state |
+| `access-ended` | The receiver can no longer read the subject, and its subscription has ended | Nothing further |
+
+```json
+{
+  "iss": "https://platform.example.com",
+  "jti": "0d0c9a4e-6a53-4c0f-8a3e-2b8f5d7f1b20",
+  "iat": 1798761600,
+  "aud": "did:web:lender.example.com",
+  "sub_id": {
+    "format": "did",
+    "url": "did:web:platform.example.com:transactions:abc123"
+  },
+  "events": {
+    "https://trust.propdata.org.uk/events/credential-available": {
+      "credential": "urn:pdtf:vc:4f1d8f0e-7b7e-4d7c-8a55-2f0a4f6b9c31"
+    }
+  }
+}
+```
+
+### 9.3 Who Is Told
+
+- A transmitter MUST accept a subject only from a receiver that holds a role on it, or may read a credential about it.
+- It MUST NOT send an event about a credential to a receiver that may not read that credential. An event would otherwise reveal that it exists.
+- It MUST end a subscription when the receiver's access ends, and send `access-ended`.
+- A receiver that serves several parties subscribes once for each, so that each subscription can end on its own.
+
+### 9.4 What an Event Is Worth
+
+[14 §16.6](/specs/14-credential-revocation/) governs: an event is a prompt to look and never a source of truth. Events can be lost, repeated or arrive out of order. A receiver MUST ignore an event whose `jti` it has already handled, and SHOULD read with its `after` cursor (§7.1) at intervals, whether or not events arrive.
+
+---
+
+## 10. Wallets
+
+OpenID4VCI and OpenID4VP serve people who hold credentials in a wallet, and credentials from other frameworks ([02 §15](/specs/02-vc-data-model/)).
+
+**Presentation.** A system that needs a credential from a person's wallet asks with OpenID4VP 1.0 and a DCQL query. One query can ask for an identity credential in another format together with a PDTF relationship credential ([00 §4.5](/specs/00-architecture-overview/)).
+
+**Issuance.** An account provider or data provider that issues into a person's wallet uses OpenID4VCI 1.0, with `/.well-known/openid-credential-issuer` metadata. The credentials worth holding in a wallet are those about the person's part in a sale, such as SellerCapacity, Offer and Representation. Supporting it is optional.
+
+**Formats.** OpenID4VCI 1.0 offers `jwt_vc_json-ld`. OpenID4VP 1.0 has no identifier for a JSON-LD credential secured as `vc+jwt`, and the 1.1 working draft of 21 December 2026 adds none, so PDTF's profile note is still needed ([02 §13.4](/specs/02-vc-data-model/)).
+
+**Into the sale.** A credential a person holds in a wallet reaches the sale by deposit (§6), once the person has agreed. From then on it is read and watched like any other.
+
+---
+
+## 11. Errors
+
+Errors use Problem Details (RFC 9457). The `type` begins `https://trust.propdata.org.uk/problems/`.
+
+| Type | Status | Meaning |
+|---|---|---|
+| `evidence-required` | 403 | The caller has not shown a role or other evidence the operation needs. The error lists what would satisfy it |
+| `not-found` | 404 | Nothing by that identifier that the caller may see |
+| `credential-conflict` | 409 | A different credential has that `id` |
+| `order-closed` | 409 | The order is already fulfilled or declined, and cannot be cancelled |
+| `credential-rejected` | 422 | A deposited credential failed a check, which the error names |
+| `instrument-not-offered` | 422 | The provider does not answer that instrument |
+| `subject-not-covered` | 422 | The provider has no source for that subject |
+
+An error MUST NOT reveal that a restricted credential exists (§7.1).
+
+---
+
+## 12. Other Bindings and Version 1
+
+### 12.1 AI Agents
+
+The MCP binding of [00 §12.2](/specs/00-architecture-overview/) exposes the same operations. An MCP server accepts the tokens of §4 and applies the same access rules. An agent acts under the identity and roles of the party it works for, and gains no access of its own.
+
+### 12.2 From the Version 1 API
+
+| PDTF v1 (API 1.2.0) | PDTF 2.0 | What changes |
+|---|---|---|
+| `POST /transactions` | Open (§8) | Returns a DID |
+| `GET /transactions/search` | Find ([03 §6.5](/specs/03-did-methods/)) | Asked of each repository |
+| `GET /transactions/{id}` | `GET /state/v3` or `/state/v4` (§7.2) | Filtered by role |
+| `GET /transactions/{id}/claims` | `GET /credentials` (§7.1) | Signed credentials; `after` cursor |
+| `POST /transactions/{id}/claims` | `POST /credentials` (§6) | Checked on receipt, with a duty to accept |
+| `POST /transactions/{id}/subscribe` | Watch (§9) | Events are signed and carry no claims |
+| `DELETE /transactions/{id}/subscribe` | Remove the subject from the stream (§9.1) | |
+| None | Order (§5) | New |
+| None | Prove (§4) | New. Version 1 defines no security scheme |
+
+A v1 webhook posts each new claim in full to the subscriber. An event here names the credential, and the subscriber reads it under its own access rules. That costs one more call, and means that a subscriber can never be sent something it may not read.
+
+---
+
+## 13. Privacy, Security and Conformance
+
+**Records.** A system SHOULD record who read which credential and when, so that a data subject can be told ([16 §8.5](/specs/16-framework-ontology/)).
+
+**Event traffic.** An event shows its receiver that something happened in a sale. Transmitters MUST use TLS, and SHOULD NOT include anything beyond the fields of §9.2.
+
+**Orders.** An order tells a provider that a property is in a sale, where it names the transaction. A client SHOULD omit `transaction` where the provider does not need it.
+
+**Conformance.** Each operation is testable separately, and an organisation claims conformance for the roles it holds. Test vectors for this sub-spec have not been written. Those with priority are the refusals, which are the easiest to get wrong: a token that outlives its role, an event about a credential its receiver may not read, a restricted credential revealed by an error, a valid deposit refused because of its issuer, and a representative whose access outlives their client's.
+
+---
+
+## 14. Open Questions
+
+| # | Question | Notes |
+|---|---|---|
+| 1 | Is the division of §2 right? | Consultation Q-EXCHANGE |
+| 2 | Are the two grants of §4.2 sound under the FAPI 2.0 attacker model? | Needs an independent security review |
+| 3 | Is the Shared Signals Framework proportionate for a small supplier? | To be tested by implementation. The simpler alternative is a signed webhook without stream management |
+| 4 | Does the duty to accept (§6.3) need a limit, for example for a credential that is valid but plainly irrelevant? | Subject matching in §6.1 is the only test today |
+| 5 | How does a person's agreement to a check travel with an order? | Related to scoped consent, [01 §9.2](/specs/01-entity-graph/) |
+| 6 | Should a repository have to offer composed state, or only credentials? | Composition is the harder half to implement consistently |
+| 7 | Should an offer open `transactionParticipants` data as soon as it is made? | Consultation Q-ACCESS-CONTROL. The alternatives are to wait for the orchestrator to admit the buyer, or for the seller to accept |
+| 8 | How is the seller's answer to an offer recorded? | The buyer signs the offer and so its `status`. Nothing signed by the seller's side shows that an offer was accepted or rejected, so a system cannot confirm the step from Prospective Buyer to Buyer, or a rejection that should end access |
+| 9 | Does a role in this sale reach facts about the property recorded in an earlier one? | §4.4 lets it, because Property and Title outlive a sale. An earlier seller's statements may need a narrower policy |
+| 10 | How does a party outside the transaction gain access with a person's consent, for one purpose and a limited time? | Not specified. [01 §9.2](/specs/01-entity-graph/) |
+
+---
+
+## Appendix A: Decision Log
+
+| ID | Decision | Status |
+|----|----------|--------|
+| **D37** | One property API between systems; OpenID4VCI and OpenID4VP for exchanges with a wallet | Working assumption (consultation Q-EXCHANGE) |
+| **D38** | A buyer's Offer gives the role of Prospective Buyer, and the access that goes with any role, as soon as it is issued | Working assumption (consultation Q-ACCESS-CONTROL) |

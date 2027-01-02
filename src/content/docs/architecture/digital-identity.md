@@ -23,13 +23,13 @@ This isn't hypothetical. GOV.UK Wallet is being built on the OpenID credential e
 
 ## GOV.UK Wallet Alignment
 
-GOV.UK Wallet and PDTF2 share the exchange protocols but not the credential format:
+GOV.UK Wallet and PDTF2 share the protocols for exchanges with a wallet, but not the credential format:
 
 | Standard | GOV.UK Wallet | PDTF2 |
 |---|---|---|
 | **Credential format** | **mdoc** (ISO/IEC 18013-5) for new credentials | **W3C VC Data Model 2.0** in JSON-LD, secured as `vc+jwt`, for PDTF's own credentials (provisional). mdoc and SD-JWT VC credentials accepted as first-class in their own formats |
-| **OID4VCI** (OpenID for Verifiable Credential Issuance) | How credentials are issued to the wallet | How PDTF credentials are issued |
-| **OID4VP** (OpenID for Verifiable Presentation) | How credentials are presented to verifiers | How PDTF credentials are presented, and how PDTF ingests GOV.UK-verified identity |
+| **OID4VCI** (OpenID for Verifiable Credential Issuance) | How credentials are issued to the wallet | How PDTF credentials are issued into a person's wallet, where they have one. Systems use the [property API](/architecture/exchange/) |
+| **OID4VP** (OpenID for Verifiable Presentation) | How credentials are presented to verifiers | How a person presents PDTF credentials from a wallet, and how PDTF ingests GOV.UK-verified identity |
 
 :::note[Provisional: consultation Q-CREDENTIAL-FORMAT]
 PDTF's credential format and securing mechanism are stated in [Sub-spec 02 §2.4](/specs/02-vc-data-model/#24-credential-format--securing-mechanism), with the decision record in [02 §13.4](/specs/02-vc-data-model/#134-credential-format--securing-mechanism). They are open for consultation in [Q-CREDENTIAL-FORMAT](/consultation/#q-credential-format). How credentials in other formats are accepted is stated in [02 §15.2](/specs/02-vc-data-model/#152-credentials-in-other-formats) and open in [Q-OTHER-FORMATS](/consultation/#q-other-formats). Earlier versions of this page said GOV.UK Wallet used the W3C VC Data Model with Bitstring Status List and was "natively interoperable" with PDTF. That was wrong: the wallet mandates mdoc.

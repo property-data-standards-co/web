@@ -129,6 +129,7 @@ export default defineConfig({
 								{ label: '04 — OpenID Federation', slug: 'specs/04-openid-federation' },
 								{ label: '06 — Key Management', slug: 'specs/06-key-management' },
 								{ label: '07 — State Assembly', slug: 'specs/07-state-assembly' },
+								{ label: '11 — Exchange and API Design', slug: 'specs/11-api-design' },
 								{ label: '13 — Reference Implementations', slug: 'specs/13-reference-implementations' },
 								{ label: '14 — Credential Revocation', slug: 'specs/14-credential-revocation' },
 								{ label: '15 — Conformance Testing', slug: 'specs/15-conformance-testing' },

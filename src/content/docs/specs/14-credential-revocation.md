@@ -4,11 +4,13 @@ description: "PDTF 2.0 specification document."
 ---
 
 
-**Version:** 0.11 (Draft)
-**Date:** 16 December 2026
+**Version:** 0.12 (Draft)
+**Date:** 1 January 2027
 **Author:** Ed Molyneux
 **Status:** Draft
 **Parent:** [00 — Architecture Overview](/specs/00-architecture-overview/)
+
+**Changes in v0.12:** §16.5 and §16.6 point to sub-spec [11](/specs/11-api-design/), which defines the order that asks for a refresh and the form an event takes. Orchestrators and repositories may send events as well as issuers.
 
 **Changes in v0.11:** §16.1 withdraws the proposed `replaces` link and its reasons: each credential stands alone, and an issuer revokes an earlier one where it should no longer be accepted. §1, §7.2, §16.5 and §16.6 follow.
 
@@ -1372,15 +1374,15 @@ A credential is refreshed by issuing a new one under §16.1. Credentials are not
 | **Time-driven** | Whoever orchestrates the Transaction, ahead of a milestone at which a credential will fall outside a party's window (§16.4) | Ask the issuer for a new credential before the milestone |
 | **Party-driven** | A relying party | Ask the issuer for a new credential. The issuer fetches or confirms the data again and issues a new credential, or answers that its source has nothing newer |
 
-A request for a new credential uses the exchange interface of sub-spec 11, which is not yet written. Whether an issuer must honour a request, and at whose cost, is a matter for its terms, not for this specification.
+A request for a new credential is an order that names the credential it would bring up to date ([11 §5](/specs/11-api-design/)). Where the source has nothing newer, the order ends as `unchanged` and no credential is issued. Whether an issuer must honour a request, and at whose cost, is a matter for its terms, not for this specification.
 
 ### 16.6 Change Notification
 
 The status list is polled, so a revocation is seen at the next fetch: within the list's cache lifetime (§5, five minutes by default) when the list is reachable, and within the 24-hour grace of §13 for property data when it is not. A party that needs to know sooner can subscribe.
 
-- **Offer.** An issuer MAY offer change notification. It advertises the endpoint as a `PdtfChangeNotification` service in its DID document.
+- **Offer.** An issuer MAY offer change notification. It advertises the endpoint as a `PdtfChangeNotification` service in its DID document. An orchestrator or repository offers it for the credentials it holds ([11 §3, §9](/specs/11-api-design/)), and the rules below apply to it as they do to an issuer.
 - **Subscription.** A party subscribes to a credential, or to every credential about a subject, after proving control of its DID. An issuer MUST accept a subscription only from a party that may read the credential under its `termsOfUse` ([02 §7.5](/specs/02-vc-data-model/)), and MUST end it when that stops being true.
-- **Event.** On revoking or suspending a credential, the issuer sends each subscriber the credential's `id`, the new status and the time. On issuing one about a subject, it sends each subscriber to that subject the new credential's `id` and the time. An event carries no claims and links no credential to another. The subscriber fetches a new credential through the normal route, under its access policy.
+- **Event.** On revoking or suspending a credential, the issuer sends each subscriber the credential's `id`, the new status and the time. On issuing one about a subject, it sends each subscriber to that subject the new credential's `id` and the time. An event carries no claims and links no credential to another. The subscriber fetches a new credential through the normal route, under its access policy. [11 §9](/specs/11-api-design/) gives the format and the delivery.
 - **Not a source of truth.** A subscriber MUST NOT treat an event as a status. Before acting on it, it checks the status list, as for any credential. A lost event therefore delays knowledge of a change but never changes what is accepted.
 - **Timeliness.** An issuer that offers notification states, in its federation metadata ([04](/specs/04-openid-federation/)), the maximum time between a change and the event, and between a change and the updated status list. Together with the list's cache lifetime, these bound how long a change can go unseen.
 

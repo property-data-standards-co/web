@@ -118,7 +118,8 @@ Adapters and transaction DIDs usually expose services.
     {
       "id": "did:web:adapters.propdata.org.uk:epc#vc-issuance",
       "type": "VcIssuanceEndpoint",
-      "serviceEndpoint": "https://adapters.propdata.org.uk/epc/credentials/issue"
+      "serviceEndpoint": "https://adapters.propdata.org.uk/epc",
+      "instruments": ["https://trust.propdata.org.uk/schemas/instruments/energyPerformanceCertificate.json"]
     },
     {
       "id": "did:web:adapters.propdata.org.uk:epc#status",
@@ -129,9 +130,9 @@ Adapters and transaction DIDs usually expose services.
 }
 ```
 
-These endpoints are not decorative. They let clients discover where to request credentials and where revocation data lives.
+These endpoints are not decorative. They let clients discover where to order credentials and where revocation data lives.
 
-Service `type` values are canonical in [03 §6](/specs/03-did-methods/#6-service-endpoints). A transaction DID advertises its API as `PdtfTransactionEndpoint` and its MCP server as `McpEndpoint`; adapters use `VcIssuanceEndpoint`. The other defined types are `RegulatoryRegistration`, `CompanyRegistration`, `BitstringStatusListEndpoint`, `PdtfOrganisationEndpoint` and `PdtfDocumentEndpoint`.
+Service `type` values are canonical in [03 §6](/specs/03-did-methods/#6-service-endpoints). A transaction DID advertises its API as `PdtfTransactionEndpoint` and its MCP server as `McpEndpoint`; adapters use `VcIssuanceEndpoint`. The other defined types are `RegulatoryRegistration`, `CompanyRegistration`, `BitstringStatusListEndpoint`, `PdtfOrganisationEndpoint`, `PdtfOrchestratorEndpoint`, `PdtfRepositoryEndpoint`, `PdtfDocumentEndpoint`, `PdtfChangeNotification` and `PdtfSubjectQuery`.
 
 ## 5. Verify hosting end to end
 

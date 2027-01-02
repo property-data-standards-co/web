@@ -30,7 +30,7 @@ When an AI model operates on PDTF2 credentials, it is operating on verified fact
 
 ## Agentic Access via MCP
 
-While OID4VP is the standard protocol for system-to-system credential exchange, AI models (like Claude, GPT-4, or specialized local models) require a different interface to retrieve context dynamically.
+Systems exchange credentials through the [property API](/architecture/exchange/). AI models (like Claude, GPT-4, or specialized local models) require a different interface to retrieve context dynamically.
 
 PDTF2 provides a standard **Model Context Protocol (MCP)** binding. MCP allows AI agents to query the property graph as naturally as they query a local database, while the MCP server handles the complexity of cryptographic verification, graph traversal, and access control.
 

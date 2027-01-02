@@ -1,89 +1,82 @@
 ---
 title: Authentication & Exchange
-description: How Verifiable Credentials are exchanged securely using OID4VP, OID4VCI, and the Model Context Protocol (MCP).
+description: How PDTF2 credentials are ordered, delivered, read and kept up to date between systems, and how access is decided.
 ---
 
-PDTF2 shifts property data from proprietary API silos into portable Verifiable Credentials. Once these credentials exist, relying parties (like lenders, conveyancers, and property portals) need a standardised, secure mechanism to request and receive them.
+A credential can be checked by anyone who holds it. This page explains how it gets to them: how systems ask for credentials, deliver them and read them, how each system proves who it is, and how the entity graph decides what it may see.
 
-This architecture uses the OpenID Foundation's credential exchange standards alongside the Model Context Protocol (MCP) to provide both programmatic and agentic data access.
+:::note[Draft and provisional]
+The exchange model is a working assumption in [sub-spec 11](/specs/11-api-design/), open for consultation in [Q-EXCHANGE](/consultation/#q-exchange). How access is decided is open in [Q-ACCESS-CONTROL](/consultation/#q-access-control). Nobody has yet built against sub-spec 11.
+:::
 
-## The Exchange Protocols
+## Two kinds of exchange
 
-PDTF2 mandates standard protocols rather than inventing a bespoke property API:
+| Exchange | Protocol |
+|---|---|
+| Between systems: a data provider, a conveyancer's software, a lender, a data hub | One small property API |
+| With a person's wallet, or an identity from another framework | OpenID4VCI to issue, OpenID4VP to present |
 
-| Protocol | Purpose | Direction |
-|----------|---------|-----------|
-| **OID4VCI** | OpenID for Verifiable Credential Issuance | **Push:** A primary source or adapter issues a credential to an entity's wallet. |
-| **OID4VP** | OpenID for Verifiable Presentations | **Pull:** A relying party requests specific credentials from an entity's wallet. |
-| **MCP** | Model Context Protocol | **Agentic:** AI agents securely query a platform's aggregated property graph. |
+The OpenID protocols were designed for a wallet that receives credentials about its holder and presents them with the holder's approval. That suits a person. It suits few exchanges in a sale, where a property has no wallet, both ends are servers, and a search can take days to come back.
 
----
+The credential is the same on every route. Its signature, issuer authority, status and access policy are checked in the same way, so the choice of protocol never changes what can be trusted.
 
-## 1. Verifiable Presentations (OID4VP)
+## The property API
 
-When a relying party needs property data, they do not make a traditional REST API `GET` request. Instead, they request a **Verifiable Presentation** using OID4VP.
+Seven operations cover the exchanges between systems. Identity, authorisation, events and errors use existing standards.
 
-### How it works
+| Operation | What it does |
+|---|---|
+| **Find** | Learn which repositories hold something about a property or title |
+| **Prove** | Show who you are and, where needed, your role, in exchange for a short-lived access token |
+| **Order** | Ask a data provider for a certificate, register entry or report, new or refreshed |
+| **Deposit** | Deliver a signed credential to the system holding the record |
+| **Read** | Fetch credentials, or state composed from them |
+| **Run** | Open a transaction, and admit or remove parties |
+| **Watch** | Be told when something changes |
 
-1. **Presentation Definition:** The relying party creates a Presentation Definition (using the W3C Presentation Exchange spec) declaring exactly what they need.
-   *Example: "I need the `TitleCredential` for `urn:pdtf:titleNumber:ABC12345` and the `PropertyCredential` carrying `energyEfficiency` for `urn:pdtf:uprn:100023456789`."*
-2. **Authorisation Request:** The relying party sends this request to the holder (e.g., the seller's conveyancer or a data hub).
-3. **Presentation Evaluation:** The holder checks if they possess the requested credentials.
-4. **Access Control (The Graph):** The holder checks if the relying party is authorised to receive them. In PDTF2, this is evaluated by traversing the entity graph. Does the relying party hold a `Representation`, `TransactionRole` or `Offer` credential that authorises this access?
-5. **Presentation Submission:** The holder packages the requested credentials into a Verifiable Presentation, signs it with their own DID, and returns it.
+An organisation offers only the operations its roles need. A relying party, such as a lender, offers none. Each endpoint is listed in a DID document, so no address has to be agreed in advance ([03 §6](/specs/03-did-methods/#6-service-endpoints)).
 
-### Example: A Lender Requesting Property Data
+### Example: a local search
 
-A mortgage lender needs the property pack to issue a mortgage offer.
+1. A conveyancer's software **orders** the search from a provider, naming the instrument, the property and the transaction to deliver to.
+2. The provider accepts the order. Days later it has the results, signs the credential and **deposits** it with the transaction.
+3. The system running the transaction checks the signature, the issuer's authority and the status, and stores it.
+4. Every system **watching** the transaction receives a signed event. It names the new credential and carries no data from it.
+5. Each system **reads** the credential under its own access rights, and verifies it for itself.
 
-1. **The Request:** The lender sends an OID4VP request to the Estate Agent's platform.
-2. **The Capability Token:** Alongside their request, the lender presents the `TransactionRole` credential that names it as lender on this transaction.
-3. **Graph Traversal (Validation):** The Estate Agent's platform verifies the `TransactionRole`. It checks the graph:
-   - Does this `TransactionRole` reference this `Transaction`?
-   - Does the buyer hold an accepted `Offer` on this `Transaction`?
-4. **Fulfillment:** Since the graph proves the lender's right to access, the agent's platform packages the `Property` and `Title` credentials into a Verifiable Presentation and returns them to the lender.
+## How access is decided
 
-The lender has received cryptographically verifiable data straight from the primary sources, without the agent needing a bespoke API integration with the lender.
+OAuth carries the answer on each call. Signed credentials and their terms of use decide it.
 
----
+1. **Who is calling?** The caller signs its OAuth login with the key in its DID document. There are no API keys to share.
+2. **What is its role in this sale?** That comes from a relationship credential, such as a `Representation`, `TransactionRole` or `Offer`. A system that holds the transaction checks the credentials it already has. Anywhere else, the caller presents them once and receives a token that lasts about five minutes and works only with its own key.
+3. **What does the role reach?** That transaction, its property and titles, and the parties to it. Nothing else.
+4. **What may that role read?** Each credential's `termsOfUse` says, and it is checked on every read ([02 §7](/specs/02-vc-data-model/#7-terms-of-use)).
 
-## 2. Multi-Hub Sync and Encrypted Pools
+When a relationship credential is revoked, the access ends with it. A conveyancer's access also ends when their client's role does.
 
-In reality, property data isn't held by a single party. It is aggregated across multiple hubs (the agent's CRM, the conveyancer's case management system, a data hub).
+### Example: a lender reads the title
 
-To prevent fragmented data silos, PDTF2 supports **Encrypted VC Replication**.
+A lender wants to read a title credential held by a separate repository.
 
-When a Transaction is initiated, the participating platforms form a synchronization ring. 
-1. As new credentials are issued (e.g., a local authority search arrives), they are added to a VC pool.
-2. The credentials are encrypted using the `X25519KeyAgreementKey2020` public keys of the authorised participants (discovered via their `did:web` or `did:key` DID documents).
-3. These encrypted envelopes are synced across the participating hubs.
+1. The buyer's offer is accepted, and the orchestrator issues the lender a `TransactionRole` credential.
+2. The lender presents that credential to the repository's authorisation server, with the transaction credential that names the property and titles.
+3. The server checks both signatures and statuses, and issues a token limited to that sale's property and titles.
+4. The repository applies the title credential's terms of use to the role `Lender`, and returns the credential.
+5. The lender verifies it, including that its issuer is authorised for title registers.
 
-This ensures all parties have a real-time, identical view of the transaction state, while GDPR and confidentiality are enforced mathematically via encryption, rather than relying on API gatekeepers.
+### When an offer opens the data
 
----
+A buyer's offer gives them the role of Prospective Buyer as soon as they make it, without waiting for the seller to accept. A serious bidder can then check the title and searches early, and nobody stands between a buyer and a sale.
 
-## 3. The Model Context Protocol (MCP)
+The cost is that anyone willing to sign an offer can read what is classified for transaction participants: the title register, searches and the seller's answers. Offers are signed, reads can be recorded, and an issuer can restrict anything more sensitive to named roles or recipients. Whether this is the right balance is part of [Q-ACCESS-CONTROL](/consultation/#q-access-control).
 
-While OID4VP is the standard for system-to-system exchange, the rise of AI agents requires a different interface. PDTF2 provides an MCP binding for agentic access to the property graph.
+## AI agents
 
-MCP allows AI agents (like a conveyancer's copilot or a diligence engine) to query the aggregated state of a transaction securely.
+An AI agent uses the same operations through the Model Context Protocol (MCP). It acts under the identity and roles of the party it works for, and gains no access of its own. See [AI Agents & MCP](/docs/concepts/agents/).
 
-### The MCP Interface
+## Keeping copies in step
 
-The PDTF MCP server exposes tools that map directly to the entity graph:
+A system that serves several parties can keep its own copy of a transaction by watching it and reading what changed. It receives only what its parties may see.
 
-- `get_credentials(id)`: Returns the traversed bundle of raw Verifiable Credentials for a given URN/DID based on the caller's authorised scope.
-- `get_state(id)`: Recomposes the full v3-style property pack or v4 entity map by traversing the graph and assembling the retrieved credentials.
-- `issue_credential(payload, type)`: Issues a new VC (e.g., vouching for data, uploading a document) recording the human operator's assertion. Under the current working assumption, it is issued under the operator's own DID, which the platform hosts and signs for as their account provider ([02 §3.2.1](/specs/02-vc-data-model/), consultation [Q-CONSUMER-WALLET](/consultation/#q-consumer-wallet)).
-- `verify_credential(vc)`: Cryptographically verifies a VC against its signature and OpenID Federation Trust Marks.
-
-### Agentic Access Control
-
-When an AI agent connects to a PDTF MCP server, it authenticates using the identity of its human operator. The MCP server evaluates access by performing the exact same graph traversal as OID4VP:
-
-1. Agent authenticates as `did:key:conveyancer_123`.
-2. Agent requests `get_state("did:web:...abc")`.
-3. Server checks: Does `did:key:conveyancer_123` hold a valid `Representation` credential for the seller on this transaction?
-4. If yes, the server traverses the graph, decrypts the VC pool, and returns the aggregated JSON context to the agent.
-
-This unified access model means whether data is being pulled by a legacy API gateway, requested via OID4VP by a lender, or queried by an AI agent via MCP, the authorisation logic is identical: **the graph is the ACL.**
+Encrypted replication, in which systems also hold credentials they cannot read, is a target design and is not yet specified ([00 §12.4](/specs/00-architecture-overview/)).

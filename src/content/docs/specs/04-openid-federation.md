@@ -4,11 +4,13 @@ description: "PDTF 2.0 specification document."
 ---
 
 
-**Version:** 0.13 (Draft)
-**Date:** 30 December 2026
+**Version:** 0.14 (Draft)
+**Date:** 1 January 2027
 **Author:** Ed Molyneux
 **Status:** Draft
 **Parent:** [00 — Architecture Overview](/specs/00-architecture-overview/)
+
+**Changes in v0.14:** §4 says that `openid_credential_issuer` metadata is needed only by an issuer that issues into wallets ([11 §10](/specs/11-api-design/)).
 
 **Changes in v0.13:** §6 is rewritten: an issuer is authorised for named **instruments** ([02 §4.4](/specs/02-vc-data-model/)), each with its own trust level and source, in place of entity types and paths. This follows from who issues what: a source issues a certificate, a register entry or a search, not a set of paths. §6.2 states what each instrument declares about how it is issued, and §6.3 when something should be an instrument. Authorisation by path stays only for a source with no instrument yet (§6.6). D36 replaces D20. §13 Q1 is resolved, Q3 and Q6 are narrowed, and Q8 and Q9 are new. §8.2 proposes the evidence for an intermediary that reads a document, and the leasehold pack is in Appendix A as an instrument in review.
 
@@ -222,6 +224,8 @@ A subordinate entity (e.g. an adapter) publishes its own self-signed **Entity Co
   ]
 }
 ```
+
+The `openid_credential_issuer` metadata is needed only by an issuer that also issues into wallets with OpenID4VCI ([11 §10](/specs/11-api-design/)). An adapter that only takes orders leaves it out.
 
 ### 4.2 Subordinate Entity Statement (issued by Trust Anchor)
 

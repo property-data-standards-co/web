@@ -14,6 +14,8 @@
 - Identity: did:web for persons and organisations, hosted by their account provider, which holds the key and signs the person's own statements under the person's DID (02 §3.2.1, provisional; 04 §5.4 hosted_dids); did:key for a person holding their own key; did:web for self-hosted organisations, transactions and adapters; urn:pdtf:* (properties, titles, relationships, credential ids)
 - Evidence and access: every credential carries exactly one PdtfAccessPolicy in termsOfUse (02 §7.1), and evidence unless the issuer is the source of its claims (02 §6.1); recipients narrow access to named DIDs that must prove control (02 §7.7, provisional, Q17); legal reliance is by a credential reissued for a named relyingParty, with no receipts (02 §7.8, provisional, consultation Q-RELIANCE)
 - Trust: OpenID Federation 1.0, Trust Anchor https://propdata.org.uk (interim; governance consultation Q-TRUST-ANCHOR), trust marks pdtf-verified-issuer / account-provider / regulated-conveyancer (provisional, consultation Q-TRUST-MARKS) naming the instruments an issuer may issue (04 §6); trust levels root_issuer, trusted_proxy, account_provider, assertion
+- Exchange (draft, provisional, sub-spec 11, consultation Q-EXCHANGE): one property API between systems (find, prove, order, deposit, read, run, watch); OpenID4VCI and OpenID4VP only for a person's wallet and identities from other frameworks; OAuth under FAPI 2.0 with private_key_jwt from the caller's DID key and DPoP; events by the OpenID Shared Signals Framework
+- Access (provisional, 11 §4, 02 §7, consultation Q-ACCESS-CONTROL): a role comes from a relationship credential the system holds or the caller presents once for a short-lived token; it reaches only that transaction's property, titles and parties; an Offer gives the Prospective Buyer role as soon as it is made
 - Revocation: W3C Bitstring Status List (`credentialStatus`; provisional, 14 §1–2), implemented by the reference libraries; if a status list is unavailable, relationship credentials are rejected and property-data credentials may rely on a cached list for up to 24 hours (14 §13)
 - State assembly: sparse objects with MERGE semantics and schema-driven dependency pruning (decided, 02 §5.7, 07 §6); conflict resolution is not prescribed, and the reference composer's default is higher trust level first, then the later validFrom (07 §7); a person's own statements are authorised by their relationship credential (04 §6.5)
 - Three trust phases: platform-operated trusted proxies → hosted adapters → primary source root issuers
@@ -26,6 +28,7 @@
 - [OpenID Federation](https://pdtf2.propdata.org.uk/specs/04-openid-federation/)
 - [Key Management](https://pdtf2.propdata.org.uk/specs/06-key-management/)
 - [State Assembly](https://pdtf2.propdata.org.uk/specs/07-state-assembly/)
+- [Exchange and API Design](https://pdtf2.propdata.org.uk/specs/11-api-design/) — draft: the property API between systems, proving identity and role, orders, deposits, events, and where OpenID4VCI and OpenID4VP apply
 - [Reference Implementations](https://pdtf2.propdata.org.uk/specs/13-reference-implementations/)
 - [Credential Revocation](https://pdtf2.propdata.org.uk/specs/14-credential-revocation/)
 - [Conformance Testing](https://pdtf2.propdata.org.uk/specs/15-conformance-testing/)

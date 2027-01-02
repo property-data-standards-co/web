@@ -116,7 +116,7 @@ General information about the organisation:
 
 ### `openid_credential_issuer`
 
-Present when the entity issues credentials via [OID4VCI](/docs/concepts/oid4vc/):
+Present only when the entity issues credentials into wallets via [OID4VCI](/docs/concepts/oid4vc/). An adapter that takes orders through the property API leaves it out:
 
 ```json
 {
@@ -138,7 +138,7 @@ Present when the entity issues credentials via [OID4VCI](/docs/concepts/oid4vc/)
 
 ### `openid_relying_party`
 
-Present when the entity is a verifier requesting credentials via OID4VP:
+Present when the entity requests credentials from wallets via OID4VP:
 
 ```json
 {
