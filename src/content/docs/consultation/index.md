@@ -393,7 +393,7 @@ Once a credential exists, how is it requested and delivered between different pl
 - **Option C (Property API between systems, OpenID protocols for wallets):** Systems order, deposit, read and watch credentials through one small property API, built on existing standards for identity, authorisation and events. OID4VCI and OID4VP serve exchanges with a person's wallet and identities from other frameworks. *Benefits:* Uses each protocol where it fits. The credential is the same on every route.
 
 **Our Recommendation (Option C):** 
-An earlier version of this page recommended Option B. Working it through showed that the OpenID protocols assume a wallet presenting credentials about its holder. They have no standard way to name the property a credential should be about, or to deliver a result days later, and most exchanges in a sale are between servers. The strongest argument against Option C is that a sector API can cut property data off from the wider credential ecosystem, and every change to it needs coordination. Keeping the credential itself standard limits that cost and does not remove it.
+The OpenID protocols assume a wallet presenting credentials about its holder. They have no standard way to name the property a credential should be about, or to deliver a result days later, and most exchanges in a sale are between servers. The strongest argument against Option C is that a sector API can cut property data off from the wider credential ecosystem, and every change to it needs coordination. Keeping the credential itself standard limits that cost and does not remove it.
 
 **Working assumption in the spec:** [Sub-spec 11 §2](/specs/11-api-design/#2-which-protocol-serves-which-exchange) states the division, its reasons and what would change it.
 
