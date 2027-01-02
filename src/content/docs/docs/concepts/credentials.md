@@ -71,7 +71,7 @@ Each credential carries an `evidence` array describing where the claim came from
 - `UserAttestation`
 - `ProfessionalVerification`
 
-Access is controlled with `termsOfUse`, typically through a `PdtfAccessPolicy` that records:
+Access is controlled only by `termsOfUse`. Every credential must carry one `PdtfAccessPolicy`, which the issuer signs and which records:
 
 - confidentiality level (`public`, `transactionParticipants`, `roleRestricted` or `partyOnly`)
 - whether the data contains PII

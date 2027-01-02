@@ -67,7 +67,7 @@ A lender wants to read a title credential held by a separate repository.
 
 ### When an offer opens the data
 
-A buyer's offer gives them the role of Prospective Buyer as soon as they make it, without waiting for the seller to accept. A serious bidder can then check the title and searches early, and nobody stands between a buyer and a sale.
+A buyer's offer gives them the role of Prospective Buyer as soon as they make it, without waiting for the seller to accept. A serious bidder can then read early every credential whose terms of use admit that role, and nobody stands between a buyer and a sale.
 
 The cost is that anyone willing to sign an offer can read what is classified for transaction participants: the title register, searches and the seller's answers. Offers are signed, reads can be recorded, and an issuer can restrict anything more sensitive to named roles or recipients. Whether this is the right balance is part of [Q-ACCESS-CONTROL](/consultation/#q-access-control).
 
