@@ -5,6 +5,10 @@ description: "How PDTF2 libraries prove byte-level compatibility across TypeScri
 
 PDTF2 provides four language implementations that are proven to be interoperable through shared deterministic test vectors.
 
+:::caution[Not published]
+These packages are not available from a package registry, and their repositories are not public. The page describes code written before PDTF2 settled on [instruments](/architecture/instruments/), so its examples of property data and its checks by path are out of date. Do not build on them.
+:::
+
 :::note[Implementation state]
 These libraries implement the Data Integrity representation (`DataIntegrityProof`, `eddsa-jcs-2022`) and the W3C Bitstring Status List only. In the spec, Data Integrity is an optional addition: issuers MUST issue `vc+jwt` and MAY add Data Integrity alongside it. The provisional securing mechanism is the W3C VC Data Model 2.0 in JSON-LD, secured as `vc+jwt`, which is not implemented here yet; the status mechanism is the same Bitstring Status List ([02 §2.4](/specs/02-vc-data-model/#24-credential-format--securing-mechanism), [14 §1](/specs/14-credential-revocation/#1-purpose), consultation [Q-CREDENTIAL-FORMAT](/consultation/#q-credential-format)).
 :::
@@ -23,7 +27,7 @@ A credential signed in **any** language can be verified in **any** other languag
 | TIR path matching | ✅ | ✅ | ✅ | ✅ |
 | DID document resolution | ✅ | ✅ | ✅ | ✅ |
 
-The TIR path-matching vectors exercise the entity:path wildcard matching in the libraries' legacy Trusted Issuer Registry module. PDTF2 replaced the TIR with OpenID Federation, where entity:path patterns remain only for a source with no instrument yet, in the Trust Mark's `delegation.authorised_paths` ([04 §6.6](/specs/04-openid-federation/#66-transitional-a-source-with-no-instrument-yet)).
+The TIR path-matching vectors exercise the entity:path wildcard matching in the libraries' legacy Trusted Issuer Registry module. PDTF2 replaced the TIR with OpenID Federation, where a Trust Mark names instruments and never paths ([04 §6.6](/specs/04-openid-federation/#66-no-authority-by-path)).
 
 ---
 

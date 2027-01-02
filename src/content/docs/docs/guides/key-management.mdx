@@ -5,6 +5,10 @@ description: "Generate, store, and manage Ed25519 signing keys across developmen
 
 import { Tabs, TabItem } from '@astrojs/starlight/components';
 
+:::caution[Design, not a published package]
+The libraries used on this page are not published on npm, crates.io, PyPI or NuGet, so the install commands do not work yet. The code shows the interface being designed, which checks an issuer by [instrument](/architecture/instruments/). [Sub-spec 13](/specs/13-reference-implementations/) describes the design. None of the instruments, schemas or contexts resolves at its address yet.
+:::
+
 Every PDTF credential is signed with an Ed25519 key. How you store and manage those keys depends on your environment and security requirements. `@pdtf/core` provides a `KeyProvider` interface with four built-in implementations.
 
 :::note[Provisional]
@@ -32,10 +36,10 @@ For local development and testing, SQLite is the fastest path:
     // did:key:z6Mk...
 
     const vc = await signer.sign({
-      type: 'PropertyDataCredential',
+      type: 'PropertyCredential',
       credentialSubject: {
         id: 'urn:pdtf:uprn:100023336956',
-        energyEfficiency: { rating: 'B', score: 85 },
+        ratings: { currentEnergyRating: 'B', currentEnergyEfficiency: 85 },
       },
     });
     ```
@@ -58,11 +62,11 @@ For local development and testing, SQLite is the fastest path:
     println!("Adapter DID: {}", record.did);
 
     let vc = signer.sign(BuildVcOptions {
-        vc_type: vec!["PropertyDataCredential".into()],
+        vc_type: vec!["PropertyCredential".into()],
         credential_subject: CredentialSubject {
             id: "urn:pdtf:uprn:100023336956".into(),
             claims: serde_json::from_value(serde_json::json!({
-                "energyEfficiency": { "rating": "B", "score": 85 }
+                "ratings": {"currentEnergyRating": "B", "currentEnergyEfficiency": 85}
             }))?,
         },
         ..Default::default()
@@ -84,13 +88,14 @@ For local development and testing, SQLite is the fastest path:
     vc = {
         "@context": [
             "https://www.w3.org/ns/credentials/v2",
-            "https://propdata.org.uk/credentials/v2",
+            "https://trust.propdata.org.uk/ns/pdtf/v2",
+            "https://trust.propdata.org.uk/ns/instruments/energyPerformanceCertificate/v1",
         ],
-        "type": ["VerifiableCredential", "PropertyDataCredential"],
+        "type": ["VerifiableCredential", "PropertyCredential"],
         "issuer": {"id": keypair["did"]},
         "credentialSubject": {
             "id": "urn:pdtf:uprn:100023336956",
-            "energyEfficiency": {"rating": "B", "score": 85},
+            "ratings": {"currentEnergyRating": "B", "currentEnergyEfficiency": 85},
         },
     }
 
@@ -111,13 +116,14 @@ For local development and testing, SQLite is the fastest path:
     var vc = JsonSerializer.Serialize(new {
         context = new[] {
             "https://www.w3.org/ns/credentials/v2",
-            "https://propdata.org.uk/credentials/v2",
+            "https://trust.propdata.org.uk/ns/pdtf/v2",
+            "https://trust.propdata.org.uk/ns/instruments/energyPerformanceCertificate/v1",
         },
-        type = new[] { "VerifiableCredential", "PropertyDataCredential" },
+        type = new[] { "VerifiableCredential", "PropertyCredential" },
         issuer = new { id = keypair.Did },
         credentialSubject = new {
             id = "urn:pdtf:uprn:100023336956",
-            energyEfficiency = new { rating = "B", score = 85 },
+            ratings = new { currentEnergyRating = "B", currentEnergyEfficiency = 85 },
         },
     });
 
@@ -462,7 +468,7 @@ If you're building a PDTF adapter (e.g., for a conveyancing platform), here's th
     const signer = new VcSigner(keys, 'my-adapter', key.did);
 
     const vc = await signer.sign({
-      type: 'PropertyDataCredential',
+      type: 'PropertyCredential',
       credentialSubject: {
         id: 'urn:pdtf:uprn:100023336956',
         localAuthority: { name: 'Camden', code: 'E09000007' },
@@ -491,7 +497,7 @@ If you're building a PDTF adapter (e.g., for a conveyancing platform), here's th
     // 3. Start signing
     let signer = VcSigner::from_key_id(&provider, "my-adapter").await?;
     let vc = signer.sign(BuildVcOptions {
-        vc_type: vec!["PropertyDataCredential".into()],
+        vc_type: vec!["PropertyCredential".into()],
         credential_subject: CredentialSubject {
             id: "urn:pdtf:uprn:100023336956".into(),
             claims: serde_json::from_value(serde_json::json!({
@@ -521,9 +527,10 @@ If you're building a PDTF adapter (e.g., for a conveyancing platform), here's th
     vc = {
         "@context": [
             "https://www.w3.org/ns/credentials/v2",
-            "https://propdata.org.uk/credentials/v2",
+            "https://trust.propdata.org.uk/ns/pdtf/v2",
+            "https://trust.propdata.org.uk/ns/instruments/energyPerformanceCertificate/v1",
         ],
-        "type": ["VerifiableCredential", "PropertyDataCredential"],
+        "type": ["VerifiableCredential", "PropertyCredential"],
         "issuer": {"id": keypair["did"]},
         "credentialSubject": {
             "id": "urn:pdtf:uprn:100023336956",
@@ -551,9 +558,10 @@ If you're building a PDTF adapter (e.g., for a conveyancing platform), here's th
     var vc = JsonSerializer.Serialize(new {
         context = new[] {
             "https://www.w3.org/ns/credentials/v2",
-            "https://propdata.org.uk/credentials/v2",
+            "https://trust.propdata.org.uk/ns/pdtf/v2",
+            "https://trust.propdata.org.uk/ns/instruments/energyPerformanceCertificate/v1",
         },
-        type = new[] { "VerifiableCredential", "PropertyDataCredential" },
+        type = new[] { "VerifiableCredential", "PropertyCredential" },
         issuer = new { id = keypair.Did },
         credentialSubject = new {
             id = "urn:pdtf:uprn:100023336956",

@@ -146,13 +146,13 @@ Trust is rarely binary. A provider authorised to issue an EPC credential is not 
 
 **The Options:**
 - **Option A:** Blanket trust. If an issuer is in the federation, they can issue any property credential.
-- **Option B (Path Delegation):** Trust Marks include a `delegation` claim that explicitly authorises the issuer for specific data paths (e.g., `Property:/energyEfficiency/*`). Validators reject credentials issued outside this scope.
+- **Option B (Path Delegation):** Trust Marks include a claim that explicitly authorises the issuer for specific data paths (e.g., `Property:/energyEfficiency/*`). Validators reject credentials issued outside this scope.
 - **Option C (Instrument Delegation):** Trust Marks name the **instruments** the issuer may issue: which certificates, register entries, searches or reports, each with its own trust level and the source it stands in for. Validators reject a response to an instrument the mark does not name.
 
 **Our Recommendation (Option C):** 
-Granular delegation is essential for a diverse ecosystem containing specialist data providers. An instrument is the unit an issuer answers for: a search provider vouches for a search, made on a date, that asked a known set of questions, not for a path in a schema. The cost is that each source needs an instrument written and kept up to date. Authority by path remains for a source that has no instrument yet.
+Granular delegation is essential for a diverse ecosystem containing specialist data providers. An instrument is the unit an issuer answers for: a search provider vouches for a search, made on a date, that asked a known set of questions, not for a path in a schema. The cost is that each source needs an [instrument](/architecture/instruments/) written and kept up to date before it can issue anything.
 
-**Working assumption in the spec:** [Sub-spec 04 §5](/specs/04-openid-federation/#5-trust-marks) is the single trust mark catalogue: `pdtf-verified-issuer`, `account-provider` and `regulated-conveyancer`. Authority to issue is carried by the instruments named in `delegation.authorised_instruments` inside `pdtf-verified-issuer`, stated in [04 §6](/specs/04-openid-federation/#6-authority-to-issue). See [Property Trust Marks](/trust-marks/).
+**Working assumption in the spec:** [Sub-spec 04 §5](/specs/04-openid-federation/#5-trust-marks) is the single trust mark catalogue: `pdtf-verified-issuer`, `account-provider` and `regulated-conveyancer`. Authority to issue is carried by the instruments named in `pdtf_authority.authorised_instruments` inside `pdtf-verified-issuer`, stated in [04 §6](/specs/04-openid-federation/#6-authority-to-issue). See [Property Trust Marks](/trust-marks/).
 
 **Consultation Question:**
 > *Do you agree that Trust Marks must explicitly name the instruments an issuer is authorised to issue?*
@@ -452,7 +452,7 @@ An explicit routing hint embedded in the credential makes integrations substanti
 ### Q-CREDENTIAL-FORMAT: Credential Format & Securing Mechanism
 
 **The Problem:**
-A verifiable credential can be serialised and secured in several ways, and the choice decides which wallets and verifiers PDTF can work with and whether a credential carries the meaning of its fields with it. An earlier draft provisionally adopted SD-JWT VC, for its alignment with the EU Digital Identity Wallet and the OpenID4VC High Assurance Interoperability Profile (HAIP), and its native selective disclosure. Since then, PDTF's interoperability model has come to rest on semantic grounding: every field anchored in shared ontologies, so that claims built to different property-data schemas can be understood together ([Q-GROUNDING](#q-grounding)). That needs the JSON-LD `@context` inside the signed credential, which SD-JWT VC does not carry. This question is therefore narrower than before: the data model is the working assumption, and the open choices are how it is secured and whether a second form is also needed.
+A verifiable credential can be serialised and secured in several ways, and the choice decides which wallets and verifiers PDTF can work with and whether a credential carries the meaning of its fields with it. An earlier draft provisionally adopted SD-JWT VC, for its alignment with the EU Digital Identity Wallet and the OpenID4VC High Assurance Interoperability Profile (HAIP), and its native selective disclosure. Since then, PDTF's interoperability model has come to rest on semantic grounding: every answer linked to a published meaning, so that data from different forms and schemas can be understood together ([Q-GROUNDING](#q-grounding)). That needs the JSON-LD `@context` inside the signed credential, which SD-JWT VC does not carry. This question is therefore narrower than before: the data model is the working assumption, and the open choices are how it is secured and whether a second form is also needed.
 
 **The costs, stated first:**
 - **Selective disclosure is not native.** PDTF meets data minimisation by issuing fine-grained credentials, each covering a few paths on one entity. The cryptographic options for JSON-LD are either linkable (`ecdsa-sd-2023`) or not yet a W3C Recommendation (`bbs-2023`).
@@ -484,22 +484,26 @@ Grounding is what makes schema neutrality and cross-schema interoperability work
 ### Q-GROUNDING: Semantic Grounding & Schema Neutrality
 
 **The Problem:**
-PDTF's JSON Schemas are one vocabulary among several that property data is, or will be, expressed in. If a verifier can only process claims built to the PDTF schemas, every other schema needs a bespoke bilateral mapping, and PDTF becomes a gatekeeper. Interoperability depends on schemas agreeing on what their fields *mean*, not on everyone adopting one schema.
+Property data arrives in many forms, registers and schemas, and two that look alike can mean different things. If everyone had to restate their data in the PDTF schemas, PDTF would become a gatekeeper, and the question each source actually asked would be lost. Interoperability depends on agreeing what an answer *means*, not on everyone adopting one schema.
 
 **The Options:**
-- **Option A (One schema):** Accept only claims built to the PDTF schemas. Simple to verify; excludes everyone else.
+- **Option A (One schema):** Issue and accept only claims in the PDTF schemas. Simple to verify; asks every source to translate its own record first, and excludes everyone else.
 - **Option B (Bilateral mappings):** Accept other schemas through mappings agreed pair by pair. Familiar; grows quadratically and puts meaning outside the credential.
-- **Option C (Shared grounding — recommended):** Map every field of every participating schema to existing ontologies and standards, in a fixed order of preference: a standards-body term, then a UK statute or register, then a provisional term in a namespace that names its publisher. Publish the result as a JSON-LD context, a SKOS/OWL term set and an SSSOM mapping set. Claims built to any schema grounded this way can be accepted, translated and assembled alongside PDTF claims, with their provenance kept.
+- **Option C (Instruments with shared grounding — recommended):** Each form, register and report is described once in its own words, as an [instrument](/architecture/instruments/). Every answer is linked to a published term, or the publisher says why it states nothing. Anyone can publish an instrument, and terms of their own, under their own domain. Terms are built from parts. A legal concept is anchored in the law of England and Wales. Any other part is anchored in a standards-body term, then a UK statute or register, and only then a provisional term in a namespace that names its publisher.
 
 **Our Recommendation (Option C):**
-The PDTF schemas are proposed for PDTF's entities, not required. Mapping them to existing and proposed ontologies is under way, entity by entity. A form is recorded as the provenance of a fact, never as the fact itself, and an absent field means unknown.
+Each source keeps its own words, the question asked survives as evidence, and facts from different sources can still be compared. A new edition of a form is a new instrument, and credentials already issued stand.
 
-**Working assumption in the spec:** [Sub-spec 02 §10](/specs/02-vc-data-model/#10-json-ld-context--semantic-grounding) for grounding and [§15.1](/specs/02-vc-data-model/#151-claims-built-to-other-grounded-schemas) for other schemas, with [Sub-spec 01 §2.4](/specs/01-entity-graph/#24-proposed-not-exclusive-schema-neutrality) for the entity schemas and [Sub-spec 07 §3.5](/specs/07-state-assembly/#35-credentials-built-to-other-grounded-schemas) for state assembly.
+The costs are real. Every source needs an instrument before it can issue. Most of the terms in the draft are PDTF's own, and nobody outside the project has reviewed them, so there is a risk of replacing one schema with one ontology ([20 §5](/specs/20-meaning/#5-one-ontology-instead-of-one-schema)). No second organisation has yet published an instrument this way.
+
+**Working assumption in the spec:** [Sub-spec 19](/specs/19-instruments/) for instruments, who can publish them and versioning; [Sub-spec 02 §10](/specs/02-vc-data-model/#10-json-ld-context--semantic-grounding) for grounding; and [Sub-spec 07 §3.5](/specs/07-state-assembly/#35-composing-grounded-facts) for what a reader does with the facts. [Meaning and the knowledge graph](/architecture/meaning/) explains the idea.
 
 **Consultation Questions:**
-> *Do you agree that PDTF should accept claims built to other property-data schemas, provided they are grounded in the same ontologies?*
+> *Should every credential about a property, title or person answer a published instrument, or should an issuer also be able to sign data directly in a shared schema?*
 
-> *Is the order of preference for anchors (standards body, then UK statute or register, then provisional term) the right one, and who should be able to publish provisional terms?*
+> *Should anyone be able to publish an instrument with terms of their own, and is it enough that a reader makes no automated decision on a term it has not accepted?*
+
+> *Is the order of preference for anchors the right one?*
 
 ---
 

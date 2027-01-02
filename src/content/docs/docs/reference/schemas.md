@@ -5,7 +5,12 @@ description: "JSON Schema definitions for all PDTF2 entity types"
 
 ## Overview
 
-PDTF2 models transaction data as an entity graph. The development artifact is a v4 combined schema with ID-keyed maps. Standalone entity schemas are extracted from that combined schema and become the expected `credentialSubject` shapes for W3C Verifiable Credentials.
+PDTF2 models transaction data as an entity graph. The development artifact is a v4 combined schema with ID-keyed maps. Standalone entity schemas are extracted from that combined schema. They have two uses:
+
+- For `Property`, `Title` and `Person` they describe the **assembled view**: where each fact is found once it has been worked out from the credentials. They are not what an issuer signs. A credential about one of these holds the answers to an [instrument](/architecture/instruments/), and its `credentialSchema` names the instrument's response format.
+- For `Transaction` and the relationship credentials they are the `credentialSubject` shape.
+
+`Organisation` has a schema and no credential type yet.
 
 ## Core entities
 
@@ -174,7 +179,7 @@ The roster carries only what stays true of a party regardless of any relationshi
 - `participantStatus`
 - `externalIds`
 
-**Does not contain:** transaction role. Roles are conveyed via `SellerCapacity`, `Offer`, `Gift`, `Representation` and `TransactionRole`. A Person's `did:key` is stable across transactions.
+**Does not contain:** transaction role. Roles are conveyed via `SellerCapacity`, `Offer`, `Gift`, `Representation` and `TransactionRole`. A Person's DID is stable across transactions.
 
 ### Organisation
 
@@ -324,7 +329,7 @@ Entity schemas are generated from the v3 combined schema by `npm run generate:v4
 - State assembly starts from `Transaction`.
 - Property and title entities are merged by identifier.
 - Relationship credentials populate graph links and carry role; they do not duplicate canonical source data.
-- Sparse credential payloads are deep-merged during composition.
+- Each instrument response is turned into facts at their paths on the entity, and the facts are deep-merged ([07 §4.1](/specs/07-state-assembly/)).
 - Dependency pruning is applied after merge to remove schema-invalid subtrees when discriminators change.
 
 ## Developer notes

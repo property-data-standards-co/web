@@ -5,6 +5,10 @@ description: "Query Bitstring Status Lists to check credential validity"
 
 import { Tabs, TabItem } from '@astrojs/starlight/components';
 
+:::caution[Design, not a published package]
+The libraries used on this page are not published on npm, crates.io, PyPI or NuGet, so the install commands do not work yet. The code shows the interface being designed, which checks an issuer by [instrument](/architecture/instruments/). [Sub-spec 13](/specs/13-reference-implementations/) describes the design. None of the instruments, schemas or contexts resolves at its address yet.
+:::
+
 Every PDTF credential must carry a revocation reference that points to a status list signed by its issuer. Revocation checking is how a verifier learns that a previously valid credential is now stale, withdrawn, or superseded.
 
 :::note[Provisional]

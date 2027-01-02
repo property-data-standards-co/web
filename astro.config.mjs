@@ -54,6 +54,8 @@ export default defineConfig({
 						{ label: 'Overview', slug: 'architecture/overview' },
 						{ label: 'Entity Graph', slug: 'architecture/entities' },
 						{ label: 'Credentials', slug: 'architecture/credentials' },
+						{ label: 'Instruments', slug: 'architecture/instruments' },
+						{ label: 'Meaning & Knowledge Graph', slug: 'architecture/meaning' },
 						{ label: 'Identifiers', slug: 'architecture/identifiers' },
 						{ label: 'Trust', slug: 'architecture/trust' },
 						{ label: 'Digital Identity', slug: 'architecture/digital-identity' },

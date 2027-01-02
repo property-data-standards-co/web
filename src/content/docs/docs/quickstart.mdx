@@ -8,7 +8,7 @@ import { Tabs, TabItem } from '@astrojs/starlight/components';
 Get up and running with PDTF2 in five minutes. This guide covers the three operations every implementer needs: verifying a credential, looking up an issuer's OpenID Federation Trust Marks, and checking revocation status.
 
 :::caution[Pre-release]
-The PDTF packages are in active development and not yet published. Code examples show the target API — check the [GitHub organisation](https://github.com/property-data-standards-co) for current status.
+The PDTF packages are not published on npm, crates.io, PyPI or NuGet, so the install commands below do not work yet. The code shows the interface being designed ([sub-spec 13](/specs/13-reference-implementations/)). None of the instruments, schemas or contexts resolves at its address yet.
 :::
 
 ## Install the packages
@@ -52,17 +52,21 @@ This example is in the Data Integrity representation (an embedded `proof` using 
     const credential = {
       "@context": [
         "https://www.w3.org/ns/credentials/v2",
-        "https://propdata.org.uk/ns/v4"
+        "https://trust.propdata.org.uk/ns/pdtf/v2",
+        "https://trust.propdata.org.uk/ns/instruments/energyPerformanceCertificate/v1"
       ],
       "id": "urn:pdtf:vc:7f3a2b1c-9d4e-4f6a-8b7c-0d1e2f3a4b5c",
       "type": ["VerifiableCredential", "PropertyCredential"],
       "issuer": "did:web:adapter.propdata.org.uk",
+      "credentialSchema": {
+        "id": "https://trust.propdata.org.uk/schemas/instruments/energyPerformanceCertificate/response/1.json",
+        "type": "JsonSchema"
+      },
       "credentialSubject": {
         "id": "urn:pdtf:uprn:100023336956",
-        "type": "Property",
-        "energyPerformance": {
-          "currentRating": "C",
-          "certificateNumber": "0000-0000-0000-0000-0000"
+        "ratings": {
+          "currentEnergyRating": "C",
+          "currentEnergyEfficiency": 72
         }
       },
       "proof": { /* Ed25519 signature */ }
@@ -98,17 +102,21 @@ This example is in the Data Integrity representation (an embedded `proof` using 
         let credential = json!({
             "@context": [
                 "https://www.w3.org/ns/credentials/v2",
-                "https://propdata.org.uk/ns/v4"
+                "https://trust.propdata.org.uk/ns/pdtf/v2",
+                "https://trust.propdata.org.uk/ns/instruments/energyPerformanceCertificate/v1"
             ],
             "id": "urn:pdtf:vc:7f3a2b1c-9d4e-4f6a-8b7c-0d1e2f3a4b5c",
             "type": ["VerifiableCredential", "PropertyCredential"],
             "issuer": "did:web:adapter.propdata.org.uk",
+            "credentialSchema": {
+              "id": "https://trust.propdata.org.uk/schemas/instruments/energyPerformanceCertificate/response/1.json",
+              "type": "JsonSchema"
+            },
             "credentialSubject": {
                 "id": "urn:pdtf:uprn:100023336956",
-                "type": "Property",
-                "energyPerformance": {
-                    "currentRating": "C",
-                    "certificateNumber": "0000-0000-0000-0000-0000"
+                "ratings": {
+                    "currentEnergyRating": "C",
+                    "currentEnergyEfficiency": 72
                 }
             }
         });
@@ -141,17 +149,21 @@ This example is in the Data Integrity representation (an embedded `proof` using 
     credential = {
         "@context": [
             "https://www.w3.org/ns/credentials/v2",
-            "https://propdata.org.uk/ns/v4",
+            "https://trust.propdata.org.uk/ns/pdtf/v2",
+            "https://trust.propdata.org.uk/ns/instruments/energyPerformanceCertificate/v1",
         ],
         "id": "urn:pdtf:vc:7f3a2b1c-9d4e-4f6a-8b7c-0d1e2f3a4b5c",
         "type": ["VerifiableCredential", "PropertyCredential"],
         "issuer": "did:web:adapter.propdata.org.uk",
+        "credentialSchema": {
+          "id": "https://trust.propdata.org.uk/schemas/instruments/energyPerformanceCertificate/response/1.json",
+          "type": "JsonSchema"
+        },
         "credentialSubject": {
             "id": "urn:pdtf:uprn:100023336956",
-            "type": "Property",
-            "energyPerformance": {
-                "currentRating": "C",
-                "certificateNumber": "0000-0000-0000-0000-0000",
+            "ratings": {
+                "currentEnergyRating": "C",
+                "currentEnergyEfficiency": 72,
             },
         },
         # proof omitted for brevity
@@ -186,17 +198,21 @@ This example is in the Data Integrity representation (an embedded `proof` using 
     {
       "@context": [
         "https://www.w3.org/ns/credentials/v2",
-        "https://propdata.org.uk/ns/v4"
+        "https://trust.propdata.org.uk/ns/pdtf/v2",
+        "https://trust.propdata.org.uk/ns/instruments/energyPerformanceCertificate/v1"
       ],
       "id": "urn:pdtf:vc:7f3a2b1c-9d4e-4f6a-8b7c-0d1e2f3a4b5c",
       "type": ["VerifiableCredential", "PropertyCredential"],
       "issuer": "did:web:adapter.propdata.org.uk",
+      "credentialSchema": {
+        "id": "https://trust.propdata.org.uk/schemas/instruments/energyPerformanceCertificate/response/1.json",
+        "type": "JsonSchema"
+      },
       "credentialSubject": {
         "id": "urn:pdtf:uprn:100023336956",
-        "type": "Property",
-        "energyPerformance": {
-          "currentRating": "C",
-          "certificateNumber": "0000-0000-0000-0000-0000"
+        "ratings": {
+          "currentEnergyRating": "C",
+          "currentEnergyEfficiency": 72
         }
       }
     }
@@ -230,16 +246,16 @@ This example is in the Data Integrity representation (an embedded `proof` using 
 
 ### What `validate` checks
 
-1. **Structure** — validates the `credentialSubject` against the PDTF v4 JSON schema.
+1. **Structure** — validates the `credentialSubject` against the schema that `credentialSchema` names: for data about a property, title or person, an [instrument's](/architecture/instruments/) response format.
 2. **Signature** — resolves the issuer's DID document, extracts the verification method, and validates the `eddsa-jcs-2022` proof.
-3. **Trust** — resolves the issuer's trust chain to the Trust Anchor (`https://propdata.org.uk`), verifies its Trust Mark, and confirms `delegation.authorised_paths` covers this entity type and data path. The specification now authorises issuers for named instruments and keeps paths only for a source with no instrument yet, so for a response to an instrument also confirm that the Trust Mark names it ([04 §6.1](/specs/04-openid-federation/#61-authorisation-by-instrument)). If trust resolution fails, the credential is rejected; there is no fallback trust level.
+3. **Trust** — resolves the issuer's trust chain to the Trust Anchor (`https://propdata.org.uk`), verifies its Trust Mark, and confirms that `pdtf_authority.authorised_instruments` names the credential's instrument ([04 §6.1](/specs/04-openid-federation/#61-authorisation-by-instrument)). If trust resolution fails, the credential is rejected; there is no fallback trust level.
 4. **Status** — fetches the issuer's signed Bitstring Status List and checks the credential's revocation (and any suspension) bit.
 
 The issuer trust level is one of `root_issuer`, `trusted_proxy` or `account_provider`, read from the Trust Mark. A fourth level, `assertion`, applies to a person's own statements, issued under the person's DID, and is never returned by federation resolution ([04 §8](/specs/04-openid-federation/#8-trust-levels)).
 
 ## 2. Verify OpenID Federation Trust Marks
 
-The OpenID Federation Trust Anchor at `https://propdata.org.uk` dictates who is authorised to issue which types of credentials. In Phase 1 it is an interim, project-led Trust Anchor; long-term governance is consultation [Q-TRUST-ANCHOR](/consultation/#q-trust-anchor).
+The OpenID Federation Trust Anchor at `https://propdata.org.uk` dictates who is authorised to issue which instruments. In Phase 1 it is an interim, project-led Trust Anchor; long-term governance is consultation [Q-TRUST-ANCHOR](/consultation/#q-trust-anchor).
 
 <Tabs syncKey="language">
   <TabItem label="TypeScript">
@@ -250,16 +266,16 @@ The OpenID Federation Trust Anchor at `https://propdata.org.uk` dictates who is 
       trustAnchors: ['https://propdata.org.uk']
     });
 
-    // Check if an issuer has a Trust Mark authorising them for a specific path
+    // Check if an issuer has a Trust Mark authorising them for a specific instrument
     const isTrusted = await trustResolver.isIssuerTrusted(
       'did:web:adapter.propdata.org.uk',
-      ['Property:/energyPerformance']
+      'https://trust.propdata.org.uk/schemas/instruments/energyPerformanceCertificate.json'
     );
 
     if (isTrusted) {
       console.log('Issuer is authorised via OpenID Federation Trust Marks');
     } else {
-      console.log('Issuer lacks Trust Marks for this entity:path');
+      console.log('Issuer lacks Trust Marks for this instrument');
     }
     ```
   </TabItem>
@@ -276,14 +292,14 @@ The OpenID Federation Trust Anchor at `https://propdata.org.uk` dictates who is 
         let is_trusted = trust_resolver
             .is_issuer_trusted(
                 "did:web:adapter.propdata.org.uk",
-                &["Property:/energyPerformance"],
+                "https://trust.propdata.org.uk/schemas/instruments/energyPerformanceCertificate.json",
             )
             .await?;
 
         if is_trusted {
             println!("Issuer is authorised via OpenID Federation Trust Marks");
         } else {
-            println!("Issuer lacks Trust Marks for this entity:path");
+            println!("Issuer lacks Trust Marks for this instrument");
         }
 
         Ok(())
@@ -300,13 +316,13 @@ The OpenID Federation Trust Anchor at `https://propdata.org.uk` dictates who is 
 
     is_trusted = trust_resolver.is_issuer_trusted(
         "did:web:adapter.propdata.org.uk",
-        ["Property:/energyPerformance"],
+        "https://trust.propdata.org.uk/schemas/instruments/energyPerformanceCertificate.json",
     )
 
     if is_trusted:
         print("Issuer is authorised via OpenID Federation Trust Marks")
     else:
-        print("Issuer lacks Trust Marks for this entity:path")
+        print("Issuer lacks Trust Marks for this instrument")
     ```
   </TabItem>
   <TabItem label=".NET">
@@ -320,7 +336,7 @@ The OpenID Federation Trust Anchor at `https://propdata.org.uk` dictates who is 
 
     var isTrusted = await trustResolver.IsIssuerTrustedAsync(
         "did:web:adapter.propdata.org.uk",
-        new[] { "Property:/energyPerformance" }
+        "https://trust.propdata.org.uk/schemas/instruments/energyPerformanceCertificate.json"
     );
 
     if (isTrusted)
@@ -329,7 +345,7 @@ The OpenID Federation Trust Anchor at `https://propdata.org.uk` dictates who is 
     }
     else
     {
-        Console.WriteLine("Issuer lacks Trust Marks for this entity:path");
+        Console.WriteLine("Issuer lacks Trust Marks for this instrument");
     }
     ```
   </TabItem>
@@ -534,6 +550,7 @@ pdtf did resolve did:web:platform.example.com:transactions:abc123
 ## Next steps
 
 - [Understand the entity graph](/architecture/entities/) — how property data decomposes into ten entity types
+- [Understand instruments](/architecture/instruments/) — what is inside a credential, and who decides
 - [Read the VC data model spec](/specs/02-vc-data-model/) — full credential format reference
 - [Explore the OpenID Federation spec](/specs/04-openid-federation/) — trust chains, trust marks and trust levels
 - [Browse the packages](/docs/packages/core/) — package documentation

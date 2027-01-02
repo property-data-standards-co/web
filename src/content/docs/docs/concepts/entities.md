@@ -102,6 +102,6 @@ Transaction
 
 ## Why it matters
 
-The entity graph is the structural foundation of PDTF2. It lets systems issue credentials against the correct subject, compose state from multiple trusted sources, and keep property facts separate from transaction-specific context.
+The entity graph is the structural foundation of PDTF2. It says what each fact is about. What was asked is the job of the [instrument](/architecture/instruments/) a credential answers, and what the answer means is [published separately](/architecture/meaning/). Together they let systems issue credentials against the correct subject, compose state from multiple trusted sources, and keep property facts separate from transaction-specific context.
 
 That separation is what makes the framework scalable, auditable, and reusable across different platforms. Instead of one platform-specific blob, PDTF becomes a graph of verifiable facts with clear trust boundaries.

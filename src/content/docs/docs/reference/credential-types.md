@@ -7,16 +7,16 @@ description: "Complete list of PDTF credential types and their subjects"
 
 PDTF2 uses the W3C Verifiable Credentials v2.0 data model. Every credential MUST include:
 
-- `@context` (the W3C VCDM 2.0 context, then the PDTF context)
+- `@context` (the W3C VCDM 2.0 context, then the PDTF context, then the instrument's where the credential answers one)
 - `id` (`urn:pdtf:vc:{uuid}`; it may not be omitted)
 - `type`
 - `issuer`
 - `validFrom`
 - `credentialSubject`
-- `credentialSchema` (the JSON Schema the subject conforms to)
+- `credentialSchema` (the JSON Schema the subject conforms to; for Property, Title and Person credentials, an [instrument's](/architecture/instruments/) response format)
 - `credentialStatus` (a Bitstring Status List entry)
 
-`@context` is required because it carries each field's meaning ([02 §10](/specs/02-vc-data-model/#10-json-ld-context--semantic-grounding)). `proof` appears only when the optional Data Integrity addition is used.
+`@context` is required because it leads from each answer to its published meaning ([02 §10](/specs/02-vc-data-model/#10-json-ld-context--semantic-grounding)). `proof` appears only when the optional Data Integrity addition is used.
 
 :::note[Provisional]
 The spec's provisional securing mechanism is `vc+jwt`; Data Integrity (`DataIntegrityProof`, `eddsa-jcs-2022`) is an optional addition alongside it, and it is what the current libraries implement. See [02 §2.4](/specs/02-vc-data-model/#24-credential-format--securing-mechanism) (consultation [Q-CREDENTIAL-FORMAT](/consultation/#q-credential-format)).
@@ -28,8 +28,8 @@ PDTF credentials use a single `credentialSubject`, never an array.
 
 | Credential type | Subject entity | `credentialSubject.id` format | Typical issuer | Purpose |
 |---|---|---|---|---|
-| `PropertyCredential` | Property | `urn:pdtf:uprn:{uprn}` | trusted proxy, root issuer, platform | Property facts and logbook data |
-| `TitleCredential` | Title | `urn:pdtf:titleNumber:{n}` or `urn:pdtf:unregisteredTitle:{uuid}` | HMLR proxy or root issuer | Register extract, title extents, legal title details |
+| `PropertyCredential` | Property | `urn:pdtf:uprn:{uprn}` | the source, a proxy for it, a professional, or the seller | The answers to one instrument about a property |
+| `TitleCredential` | Title | `urn:pdtf:titleNumber:{n}` or `urn:pdtf:unregisteredTitle:{uuid}` | HMLR, a proxy for it, a managing agent, or the seller | The answers to one instrument about a title |
 | `SellerCapacityCredential` | SellerCapacity | `urn:pdtf:capacity:{uuid}` | account provider / platform | The capacity in which a party sells; implies Seller |
 | `OfferCredential` | Offer | `urn:pdtf:offer:{uuid}` | each buyer, under their own DID | The buyer or joint buyers, amount, conditions, status; implies Buyer for each buyer who has issued it |
 | `GiftCredential` | Gift | `urn:pdtf:gift:{uuid}` | platform on behalf of giftor | Gift of funds towards an offer; implies Giftor |
@@ -50,17 +50,19 @@ The envelope below carries an embedded Data Integrity `proof`, the optional addi
 {
   "@context": [
     "https://www.w3.org/ns/credentials/v2",
-    "https://trust.propdata.org.uk/ns/pdtf/v2"
+    "https://trust.propdata.org.uk/ns/pdtf/v2",
+    "https://trust.propdata.org.uk/ns/instruments/energyPerformanceCertificate/v1"
   ],
   "id": "urn:pdtf:vc:7f3a2b1c-9d4e-4f6a-8b7c-0d1e2f3a4b5c",
   "type": ["VerifiableCredential", "PropertyCredential"],
   "issuer": "did:web:adapters.propdata.org.uk:epc",
   "validFrom": "2026-03-24T10:00:00Z",
   "credentialSubject": {
-    "id": "urn:pdtf:uprn:100023456789"
+    "id": "urn:pdtf:uprn:100023456789",
+    "ratings": { "currentEnergyRating": "C", "currentEnergyEfficiency": 72 }
   },
   "credentialSchema": {
-    "id": "https://trust.propdata.org.uk/schemas/v4/Property.json",
+    "id": "https://trust.propdata.org.uk/schemas/instruments/energyPerformanceCertificate/response/1.json",
     "type": "JsonSchema"
   },
   "credentialStatus": {
@@ -85,40 +87,26 @@ The envelope below carries an embedded Data Integrity `proof`, the optional addi
 
 **Subject:** `urn:pdtf:uprn:{uprn}`
 
-**Use:** sparse subset of the `Property` schema. One credential may assert one or more property paths.
+**Use:** the answers to one [instrument](/architecture/instruments/) about a property, such as an energy performance certificate, a local search or a property information form. `credentialSchema` names it.
 
-**Typical paths:**
-- `energyEfficiency.*`
-- `environmentalIssues.flooding.*`
-- `buildInformation.*`
-- `residentialPropertyFeatures.*`
-- `heating.*`
-- `fixturesAndFittings.*`
-- `councilTax.*`
-- `localSearches.*`
-- `searches.*`
-- `disputesAndComplaints.*`
-- `alterationsAndChanges.*`
-- `connectivity.*`
-- `address.*`
-
-**Important constraint:** an EPC is not a separate first-class credential type. It is a `PropertyCredential` carrying `energyEfficiency` paths.
+**Important constraint:** an EPC is not a separate credential type. It is a `PropertyCredential` whose instrument is the energy performance certificate.
 
 **Example:**
 
 ```json
 {
   "type": ["VerifiableCredential", "PropertyCredential"],
+  "credentialSchema": {
+    "id": "https://trust.propdata.org.uk/schemas/instruments/energyPerformanceCertificate/response/1.json",
+    "type": "JsonSchema"
+  },
   "credentialSubject": {
     "id": "urn:pdtf:uprn:100023456789",
-    "energyEfficiency": {
-      "certificate": {
-        "certificateNumber": "1234-5678-9012-3456-7890",
-        "currentEnergyRating": "C",
-        "currentEnergyEfficiency": 72,
-        "potentialEnergyRating": "B",
-        "potentialEnergyEfficiency": 85
-      }
+    "ratings": {
+      "currentEnergyRating": "C",
+      "currentEnergyEfficiency": 72,
+      "potentialEnergyRating": "B",
+      "potentialEnergyEfficiency": 85
     }
   }
 }
@@ -130,31 +118,20 @@ The envelope below carries an embedded Data Integrity `proof`, the optional addi
 - `urn:pdtf:titleNumber:{number}`
 - `urn:pdtf:unregisteredTitle:{uuid}`
 
-**Use:** sparse subset of the `Title` schema.
-
-**Typical paths:**
-- `registerExtract.*`
-- `titleExtents`
-- `ownership.ownershipType`
-- `ownership.leaseholdDetails.*`
-- `additionalDocuments`
-- `isFirstRegistration`
+**Use:** the answers to one [instrument](/architecture/instruments/) about a title, such as a title register, a leasehold information form or a managing agent's pack.
 
 **Example:**
 
 ```json
 {
   "type": ["VerifiableCredential", "TitleCredential"],
+  "credentialSchema": {
+    "id": "https://trust.propdata.org.uk/schemas/instruments/titleRegister/response/1.json",
+    "type": "JsonSchema"
+  },
   "credentialSubject": {
     "id": "urn:pdtf:titleNumber:AB12345",
-    "registerExtract": {
-      "proprietorship": {},
-      "restrictions": [],
-      "charges": []
-    },
-    "ownership": {
-      "ownershipType": "Freehold"
-    }
+    "title": { "classOfTitle": "Absolute Freehold" }
   }
 }
 ```
@@ -459,8 +436,8 @@ See [02 §2.4](/specs/02-vc-data-model/#24-credential-format--securing-mechanism
 
 | Credential type | Graph role |
 |---|---|
-| `PropertyCredential` | contributes sparse property state |
-| `TitleCredential` | contributes sparse title state |
+| `PropertyCredential` | contributes facts about the property, from one instrument |
+| `TitleCredential` | contributes facts about the title, from one instrument |
 | `SellerCapacityCredential` | links a seller to the transaction; embodies the Seller role |
 | `OfferCredential` | links a buyer or joint buyers to the transaction; embodies the Buyer role |
 | `GiftCredential` | links a giftor to an offer; embodies the Giftor role |
@@ -476,5 +453,5 @@ A validator should check:
 2. `credentialSubject.id` format matches the declared credential type.
 3. Signature (JWS or Data Integrity proof) verifies against the issuer's DID document.
 4. Credential is not revoked or suspended.
-5. Issuer is authorised through OpenID Federation: its Trust Mark names the instrument the credential responds to (`delegation.authorised_instruments`) or, for a source with no instrument yet, covers the asserted paths (`delegation.authorised_paths`). If trust resolution fails, the credential is excluded. A credential recording a person's own statement, issued under the person's DID, is the exception: it is authorised by the person's relationship credential on the transaction, not by the trust mark ([04 §6.5](/specs/04-openid-federation/#65-authorisation-of-an-assertion)).
-6. Sparse payload paths are valid against the corresponding entity schema.
+5. Issuer is authorised through OpenID Federation: its Trust Mark names the instrument the credential responds to (`pdtf_authority.authorised_instruments`). If trust resolution fails, the credential is excluded. A credential recording a person's own statement, issued under the person's DID, is the exception: it is authorised by the person's relationship credential on the transaction, not by the trust mark ([04 §6.5](/specs/04-openid-federation/#65-authorisation-of-an-assertion)).
+6. `credentialSubject` is valid against the schema `credentialSchema` names. A Property, Title or Person credential whose schema is not an instrument's is rejected ([19 §2.1](/specs/19-instruments/#21-the-rule)).

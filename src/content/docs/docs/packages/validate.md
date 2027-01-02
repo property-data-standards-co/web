@@ -5,12 +5,16 @@ description: "Public credential validation service — verify VCs and receive si
 
 A stateless HTTP service that validates PDTF Verifiable Credentials and issues signed **Validation Receipts** as cryptographic proof of the result.
 
+:::caution[Not published]
+This service is not open for public use, and its repository is not public. The page describes code written before PDTF2 settled on [instruments](/architecture/instruments/), so its examples of property data and its checks by path are out of date. Do not build on them.
+:::
+
 :::note[Implementation state]
 This service implements the Data Integrity representation (`DataIntegrityProof`, `eddsa-jcs-2022`) and the W3C Bitstring Status List only. In the spec, Data Integrity is an optional addition: issuers MUST issue `vc+jwt` and MAY add Data Integrity alongside it. The provisional securing mechanism is the W3C VC Data Model 2.0 in JSON-LD, secured as `vc+jwt`, which is not implemented here yet; the status mechanism is the same Bitstring Status List ([02 §2.4](/specs/02-vc-data-model/#24-credential-format--securing-mechanism), [14 §1](/specs/14-credential-revocation/#1-purpose), consultation [Q-CREDENTIAL-FORMAT](/consultation/#q-credential-format)).
 :::
 
 :::caution[Legacy trust stage]
-The service's trust stage is still named `tir` and checks a Trusted Issuer Registry. PDTF2 replaced the TIR with OpenID Federation ([04 §1.1](/specs/04-openid-federation/#11-why-openid-federation)): a conformant verifier resolves the issuer's trust chain to the Trust Anchor `https://propdata.org.uk` and checks that the Trust Mark names the credential's instrument ([04 §6.1](/specs/04-openid-federation/#61-authorisation-by-instrument)), or covers its paths where the source has no instrument yet, and excludes the credential if that fails. Do not rely on the `tir` stage alone for trust decisions.
+The service's trust stage is still named `tir` and checks a Trusted Issuer Registry. PDTF2 replaced the TIR with OpenID Federation ([04 §1.1](/specs/04-openid-federation/#11-why-openid-federation)): a conformant verifier resolves the issuer's trust chain to the Trust Anchor `https://propdata.org.uk` and checks that the Trust Mark names the credential's instrument ([04 §6.1](/specs/04-openid-federation/#61-authorisation-by-instrument)) and excludes the credential if that fails. Do not rely on the `tir` stage alone for trust decisions.
 :::
 
 **DID:** `did:web:validate.propdata.org.uk`
@@ -94,7 +98,7 @@ Every response includes a **receipt**: a Verifiable Credential issued by the val
 {
   "@context": [
     "https://www.w3.org/ns/credentials/v2",
-    "https://propdata.org.uk/credentials/v2"
+    "https://trust.propdata.org.uk/ns/pdtf/v2"
   ],
   "type": ["VerifiableCredential", "ValidationReceipt"],
   "id": "urn:uuid:a1b2c3d4-...",
