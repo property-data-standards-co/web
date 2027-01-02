@@ -36,6 +36,7 @@ PDTF credentials use a single `credentialSubject`, never an array.
 | `RepresentationCredential` | Representation | `urn:pdtf:representation:{uuid}` | platform on behalf of instructing party | One party instructed by another, with the kind of representation |
 | `TransactionRoleCredential` | TransactionRole | `urn:pdtf:role:{uuid}` | platform | A role with no more specific relationship (lender, landlord, tenant, surveyor) |
 | `TransactionCredential` | Transaction | `did:web:{host}:transactions:{id}` | platform | Transaction lifecycle and sale context |
+| `ReleaseCredential` | The credential released | `urn:pdtf:vc:{uuid}` | the party its terms allow to release it, such as the seller's conveyancer | Opens one existing credential to more readers ([02 §7.10](/specs/02-vc-data-model/#710-sharing-more-widely-later)) |
 | `PersonCredential` (proposed) | Person | the person's DID | the person, for their own details; the provider, for a check | A person's own details, unproven, or the results of a check of them |
 
 :::note[Provisional]
@@ -270,6 +271,7 @@ The full rules are in [02 §3.7a](/specs/02-vc-data-model/#37a-offercredential).
 | `representedParty` | yes | DID of the Person or Organisation who instructed them |
 | `role` | yes | the kind of representation: `Seller's Conveyancer`, `Buyer's Conveyancer`, `Estate Agent`, `Buyer's Agent`, `Mortgage Broker`, `Surveyor`, … |
 | `transaction` | yes | transaction DID |
+| `mayReadPartyOnly` | no | `true` if the represented party lets this representative read `partyOnly` credentials that are open to the represented party. Absent means they can't ([02 §7.7](/specs/02-vc-data-model/#77-named-recipients)) |
 
 **Example:**
 
@@ -401,7 +403,8 @@ PDTF uses `PdtfAccessPolicy` in `termsOfUse`.
 | `confidentiality` | `public`, `transactionParticipants`, `roleRestricted`, `partyOnly` |
 | `pii` | whether credential contains personal data |
 | `roleRestrictions` | allowed requester roles, required when `confidentiality` is `roleRestricted`; v3 role strings such as `Seller's Conveyancer`, `Buyer's Conveyancer`, `Lender` |
-| `recipients` | optional; narrows access to the DIDs listed |
+| `recipients` | DIDs of particular readers. With `partyOnly`, the complete list of who may read, required unless the data concerns a person or organisation. With `transactionParticipants` or `roleRestricted`, narrows the group. Not allowed with `public` |
+| `mayBeReleased` | optional; who may release the credential to more readers later, and how far. Without it, nobody may |
 | `relyingParty` | optional; the one party this credential was issued for, to rely on. Without it, the credential is shared evidence |
 | `relianceTerms`, `relianceBasis` | required with `relyingParty`: where the terms are, and the kind of commitment (`contract` or `regulation39`) |
 | `relianceFor` | optional, with `relyingParty`: the one transaction the commitment covers |

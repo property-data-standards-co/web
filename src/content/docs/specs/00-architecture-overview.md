@@ -4,9 +4,11 @@ description: "PDTF 2.0 specification document."
 ---
 
 
-**Version:** 0.21 (Draft)
+**Version:** 0.22 (Draft)
 **Date:** 2 January 2027
 **Author:** Ed Molyneux
+
+**Changes in v0.22:** §5.4 and §12.4: who may read a credential is decided by its own access policy and not by the kind of data ([02 §7.1](/specs/02-vc-data-model/), D46). §5.4 and §12.4 follow [02 §7.7](/specs/02-vc-data-model/): a policy can name its readers (D47). A provider states the policy before it answers a request (§9.4).
 
 **Changes in v0.21:** Q4.2 follows [02 §7.8](/specs/02-vc-data-model/): a lender may use a shared check as evidence or ask for a reliance credential.
 
@@ -464,9 +466,9 @@ To access restricted or confidential VCs (or the pre-composed state derived from
 1. **Prove control of its DID**, by authenticating with a key from its DID document ([11 §4.1](/specs/11-api-design/))
 2. **Hold a role that counts** — a SellerCapacity, Offer, Gift, Representation or TransactionRole credential on the transaction, unrevoked ([14 §1](/specs/14-credential-revocation/)) and meeting the conditions of [11 §4.3](/specs/11-api-design/). The system uses the credentials it already holds. Where it holds none, the requester presents them in exchange for a short-lived token ([11 §4.2](/specs/11-api-design/))
 3. **Ask for something that role reaches** — the transaction, its property and titles, and the parties to it ([11 §4.4](/specs/11-api-design/))
-4. **Pass `termsOfUse` filtering** — the system returns only VCs whose `termsOfUse` policy permits access for the requester's role, or that name the requester in `recipients`
+4. **Pass `termsOfUse` filtering** — the system returns only VCs whose `termsOfUse` policy permits access for the requester's role, or that is `partyOnly` and names the requester in `recipients`, for which no role is needed ([02 §7.7](/specs/02-vc-data-model/))
 
-Only `public` VCs require no authentication: EPCs, flood risk zones and council tax bands, for example. Title register extracts and local authority searches are `transactionParticipants`, because the register names the proprietors. The classification vocabulary and its examples are stated in [02 §7.2–7.3](/specs/02-vc-data-model/) (provisional, consultation Q-ACCESS-CONTROL).
+Only VCs whose issuer marked them `public` can be read without authentication. No kind of data is open or restricted in itself: each VC is served under the policy its issuer signed ([02 §7.1](/specs/02-vc-data-model/), D46). The levels are stated in [02 §7.2–7.3](/specs/02-vc-data-model/) (provisional, consultation Q-ACCESS-CONTROL), and [02 §7.9](/specs/02-vc-data-model/) is guidance for issuers on choosing one.
 
 ---
 
@@ -892,9 +894,9 @@ An order may be answered at once or after days. [11 §5](/specs/11-api-design/) 
 
 1. Requester **authenticates** with a key from its DID document ([11 §4](/specs/11-api-design/))
 2. Where the adapter requires evidence of a role, the requester presents its relationship credential, which the adapter verifies and checks is **not revoked** ([14 §1](/specs/14-credential-revocation/))
-3. Adapter checks the `termsOfUse` it will set on the credential against the requester's role
+3. Adapter checks the `termsOfUse` it will set on the credential, chosen as in [02 §7.9](/specs/02-vc-data-model/), against the requester's role
 4. If authorised: fetch data, issue VC, return or deposit it
-5. If the data is public: no role is required
+5. If those terms are `public`: no role is required
 
 ---
 
@@ -1072,12 +1074,14 @@ When a participant is removed or a credential is revoked:
 
 Not all VCs need encryption. The encryption model follows the `termsOfUse` confidentiality levels defined in [02 §7.2–7.3](/specs/02-vc-data-model/), which are provisional (consultation Q-ACCESS-CONTROL, Q-FILE-ACCESS):
 
-| Confidentiality | Encryption | Rationale |
+The policy on each VC decides its encryption, whatever data it holds. The last column gives examples only.
+
+| Confidentiality | Encryption | For Example |
 |----------------|------------|-----------|
-| `public` | None — plaintext VC | EPC ratings, flood risk zones |
-| `transactionParticipants` | Encrypted, all participant DIDs as recipients | Most property data, title register extracts, searches |
-| `roleRestricted` | Encrypted, only DIDs holding a role in `roleRestrictions` as recipients | Financial data, personal details, offer and gift terms |
-| `partyOnly` | Encrypted, only the data subject's DID as recipient | Identity verification details |
+| `public` | None — plaintext VC | An energy rating, a flood zone |
+| `transactionParticipants` | Encrypted, all participant DIDs as recipients | A search result, the seller's answers about the property |
+| `roleRestricted` | Encrypted, only DIDs holding a role in `roleRestrictions` as recipients | Contact details, offer and gift terms |
+| `partyOnly` | Encrypted, only the DIDs in the policy's `recipients`, or the data subject's DID if none are named | Identity verification details |
 
 ### 12.5 Key Agreement Key Derivation
 

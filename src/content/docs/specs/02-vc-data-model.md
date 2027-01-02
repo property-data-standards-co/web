@@ -4,11 +4,13 @@ description: "PDTF 2.0 specification document."
 ---
 
 
-**Version:** 0.24 (Draft)
+**Version:** 0.25 (Draft)
 **Date:** 2 January 2027
 **Author:** Ed Molyneux
 **Status:** Draft
 **Parent:** [00 — Architecture Overview](/specs/00-architecture-overview/)
+
+**Changes in v0.25:** §7.1 states that the access policy on each credential alone decides who may read it, and never the kind of data (D46), and what a system does with a policy that is missing or unclear. The examples in §6.6, §7.3 and §7.5 are examples of an issuer's choice, not a classification. New §7.9: how an issuer chooses the terms of use. §7.7: `recipients` names who may read a `partyOnly` credential, whatever role they hold, and still narrows the other levels (D47). Before, naming someone could not admit them, so a party who commissioned a report could not read it. §3.5 and §7.7: a person can let a representative read what is addressed to them alone (D48). Source documents can name recipients too (§6.6). New §7.10: a release. An issuer's terms can let a named role or party open a credential to more readers later, without issuing it again (D49).
 
 **Changes in v0.24:** §7.8 is rewritten (provisional, consultation Q-RELIANCE). Shared evidence, which each firm uses in its own due diligence, and reliance credentials made out to one firm are equal routes. A reliance credential may be a report of its own kind as well as the same result reissued. New policy fields `relianceBasis` and `relianceFor`; `relianceTerms` is now required with `relyingParty` (§7.2). New evidence type `CredentialReference` identifies the credential a report rests on (§6.4). §3.10 makes screening a credential of its own, apart from the identity check.
 
@@ -590,6 +592,7 @@ This separation means the capacity can be revoked (sale completes, a personal re
 | `representedParty` | DID string | Required | DID of the Person or Organisation who instructed them |
 | `role` | enum | Required | The kind of representation: `Seller's Conveyancer`, `Buyer's Conveyancer`, `Estate Agent`, `Buyer's Agent`, `Mortgage Broker`, `Surveyor` (the v3 participant role enum) |
 | `transaction` | DID string | Required | `did:web` of the transaction this applies to |
+| `mayReadPartyOnly` | boolean | Optional | `true` if the represented party lets this representative read `partyOnly` credentials that the represented party may read (§7.7, D48). Absent means `false` |
 
 **Revocation is critical:** When a seller changes conveyancer, the old RepresentationCredential MUST be revoked. Without revocation, a former conveyancer could still present a valid credential. Because role lives only here, revocation also removes the "Seller's Conveyancer" role from the transaction. See §8 for the revocation mechanism.
 
@@ -1544,6 +1547,7 @@ Any evidence type MAY include a `sourceDocument` field referencing the underlyin
 | `url` | string | Required | Retrieval URL — a `pdtf://` URI that resolves via the Transaction DID's document endpoint |
 | `confidentiality` | string | Required | Access level. Same vocabulary as `termsOfUse` (§7.2): `public`, `transactionParticipants`, `roleRestricted`, `partyOnly` |
 | `roleRestrictions` | string[] | Conditional | Required when `confidentiality` is `roleRestricted`. Role identifiers from §7.4, the same field and values as `termsOfUse`. |
+| `recipients` | DID string[] | Conditional | The DIDs that may retrieve the document, with the same meaning and rules as in `termsOfUse` (§7.7) |
 
 The issuer sets `confidentiality` when it issues the credential, and it is covered by the issuer's signature, so a holder or a platform relaying the credential cannot change it. It MUST NOT be less restrictive than the credential's own `termsOfUse`: a document can be held more tightly than the data extracted from it, never more loosely.
 
@@ -1585,12 +1589,13 @@ Example — survey report with restricted access:
     "size": 4521984,
     "name": "HomeBuyer Report - 42 Oak Lane.pdf",
     "url": "pdtf://transactions/abc123/documents/doc-survey-hb-001",
-    "confidentiality": "partyOnly"
+    "confidentiality": "partyOnly",
+    "recipients": ["did:web:platform.example.com:people:b72e9d04"]
   }
 }
 ```
 
-A `partyOnly` survey report is accessible only to the party who commissioned it (typically the buyer). They may choose to share it by changing the level to `roleRestricted` and listing roles in `roleRestrictions`.
+The survey is about a property, so the level alone does not say whose it is. `recipients` names the buyer who commissioned it, and only they can retrieve it. Nobody can change the terms afterwards, because the surveyor signed them. If the buyer wants someone else to have access, the surveyor issues the credential again for that reader (§7.7).
 
 #### 6.6.2 Document Retrieval Protocol
 
@@ -1629,12 +1634,14 @@ PDTF-Digest: sha256:a3f2b8c9d1e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8
 
 Document confidentiality uses the same levels as credential `termsOfUse` (§7.2–7.3), ensuring a single access control model across the framework:
 
-| Level | Who Can Access | Typical Documents |
+The level is the issuer's choice for each document (§7.9). The last column gives examples, not rules.
+
+| Level | Who Can Access | For Example |
 |-------|---------------|-------------------|
-| `public` | Anyone with the URL | EPC certificates, flood zone maps |
-| `transactionParticipants` | Any party holding a valid role-bearing relationship credential on the transaction (§7.4) | Title registers, local authority searches |
-| `roleRestricted` | Parties whose role is listed in `roleRestrictions` | Environmental search reports (conveyancers only), contract drafts |
-| `partyOnly` | The data subject / commissioning party only | Survey reports (buyer), mortgage offers (buyer), identity documents |
+| `public` | Anyone with the URL | An energy performance certificate, a flood zone map |
+| `transactionParticipants` | Any party holding a valid role-bearing relationship credential on the transaction (§7.4) | A search result |
+| `roleRestricted` | Parties whose role is listed in `roleRestrictions` | A contract draft |
+| `partyOnly` | The DIDs named in `recipients`, or the person the data concerns if none are named | A buyer's own survey report, an identity document |
 
 Documents follow the same encryption model as credentials when synced between platforms (see [00 §12.4](/specs/00-architecture-overview/)). The `confidentiality` level determines the recipient set for per-document encryption keys.
 
@@ -1664,6 +1671,12 @@ The current OIDC-derived evidence types map as follows:
 
 Every PDTF credential MUST include exactly one `termsOfUse` entry of type `PdtfAccessPolicy`, defining its access policy. There is no default by credential type: an issuer states the policy on every credential, so that the policy always travels with the data and is covered by the issuer's signature. Status list credentials (§8) are exempt, because they are public by construction. The `PdtfAccessPolicy` type carries the same semantics as the current v1 `terms_of_use` but in a cleaner structure aligned with W3C VC `termsOfUse`. This resolves §13.1 Q3.
 
+> **Decision D46:** Who may read a credential is decided by the access policy its issuer signed, applied to the requester's roles and identity. It is never decided by the kind of data the credential holds.
+
+- A system MUST NOT restrict or open a credential because of its type, its instrument or its source. Two credentials that answer the same instrument can have different policies, and each is served under its own.
+- **Missing or unclear.** A policy is unusable if it is absent, if there is more than one, if it breaks a rule of §7.2 or §7.3, or if it uses a value the system does not recognise. A system MUST NOT guess what was meant or apply a default in its place. A system asked to store such a credential MUST refuse it ([11 §6.1](/specs/11-api-design/)). One that finds it already holds such a credential MUST NOT serve it to anyone but its issuer, and SHOULD tell the issuer, whose remedy is to issue it again correctly.
+- **The issuer is responsible.** Every system downstream does what the policy says, so a mistake in it is repeated by all of them. §7.9 is guidance on choosing it.
+
 ```json
 {
   "termsOfUse": [{
@@ -1687,7 +1700,8 @@ Every PDTF credential MUST include exactly one `termsOfUse` entry of type `PdtfA
 | `confidentiality` | enum | Required | `public`, `transactionParticipants`, `roleRestricted`, `partyOnly` | Access tier (§7.3) |
 | `pii` | boolean | Required | `true`, `false` | Whether the data contains personally identifiable information |
 | `roleRestrictions` | string[] | Conditional | Role identifiers (§7.4) | Required when confidentiality is `roleRestricted`; omitted otherwise |
-| `recipients` | DID string[] | Optional | DIDs | Narrows access to the listed DIDs, on top of `confidentiality` (§7.7). MUST NOT be used with `public` |
+| `recipients` | DID string[] | Conditional | DIDs | The particular people or organisations that may read (§7.7). With `partyOnly`, the complete list of who may read, and required unless the data concerns a person or organisation. With `transactionParticipants` and `roleRestricted`, narrows the level. MUST NOT be used with `public` |
+| `mayBeReleased` | object | Optional | `by`, `confidentiality`, and `roleRestrictions` or `recipients` where they apply | Who may release the credential to more readers later, and how far (§7.10). Absent: nobody may |
 | `relyingParty` | DID string | Optional | One DID | The party this credential was issued for, to rely on (§7.8). When present, it MUST also be listed in `recipients`. Absent: the credential is shared evidence, which any permitted party may use in its own due diligence |
 | `relianceTerms` | URI | Conditional | | Where the terms on which `relyingParty` may rely are found. Required with `relyingParty`; omitted otherwise |
 | `relianceBasis` | enum | Conditional | `contract`, `regulation39` | The kind of commitment made to `relyingParty` (§7.8.2). Required with `relyingParty`; omitted otherwise |
@@ -1695,25 +1709,30 @@ Every PDTF credential MUST include exactly one `termsOfUse` entry of type `PdtfA
 
 ### 7.3 Confidentiality Levels
 
+The examples below show choices an issuer might make. They are not a classification: no kind of data belongs to a level, and the policy on the credential decides (§7.1).
+
 **`public`** — Available without authentication. Anyone can read it.
-- Examples: EPC data, flood risk zones, listed building status, council tax band
+- Might suit: a fact its source already publishes openly for anyone to reuse, such as an energy rating or a flood zone
 - `roleRestrictions` SHOULD be omitted or empty
 - `pii` MUST be `false`
 
 **`transactionParticipants`** — Available to any party holding a role on the transaction (§7.4, §7.5).
-- Examples: title register extract, local authority searches, seller-attested property information (BASPI / TA6 answers), legal questions
+- This includes anyone who has made an offer, before it is accepted ([11 §4.3](/specs/11-api-design/)), and the professionals acting for them
+- Might suit: what a serious buyer needs in order to decide, such as a search result or the seller's answers about the property
 - `roleRestrictions` SHOULD be omitted
-- `pii` may be `true` or `false`. A register extract names the proprietors, so it is `transactionParticipants` with `pii: true`, not `public`
+- `pii` may be `true` or `false`
 
-**Why a register extract is not `public`.** Anyone can buy an official copy of a register from HM Land Registry, so the restriction can look redundant. The difference is one of scale and effort. An official copy is bought one title at a time, at the buyer's own cost. Credentials published as `public` across a very large number of transactions could be read in bulk at negligible cost, which would make proprietors' names, charges and restrictions far more visible than repeated individual purchases do. Splitting the extract into a public part and a restricted part is not proposed: the Title credential stays whole and is classified as one unit, so that its signature covers the register as HM Land Registry issued it. This is a working proposal under consultation Q-ACCESS-CONTROL, and evidence that a split or a `public` classification serves the use cases better would reopen it.
+**A worked example: a title register extract.** The source is open to anyone, and the recommended policy is still `transactionParticipants` with `pii: true`. Three things lead to that, and none is that it is a title register. The extract names the proprietors, so it holds personal data and cannot be `public`. The issuer may disclose it only as widely as the licence it obtained it under allows. The third is scale and effort. Anyone can buy an official copy of a register from HM Land Registry, so the restriction can look redundant. An official copy is bought one title at a time, at the buyer's own cost. Credentials published as `public` across a very large number of transactions could be read in bulk at negligible cost, which would make proprietors' names, charges and restrictions far more visible than repeated individual purchases do. Splitting the extract into a public part and a restricted part is not proposed: the Title credential stays whole under one policy, so that its signature covers the register as HM Land Registry issued it. This is a working proposal under consultation Q-ACCESS-CONTROL, and evidence that a split or a `public` classification serves the use cases better would reopen it.
 
 **`roleRestricted`** — Available only to parties whose role is listed in `roleRestrictions`.
-- Examples: seller contact details, offer and gift terms, SellerCapacity and Representation details, environmental search reports (conveyancers only), contract drafts
+- Might suit: what particular professionals need and a bidder does not, such as contact details, the terms of an offer or gift, or a draft contract
 - `roleRestrictions` MUST list at least one role
 - `pii` is typically `true`
 
-**`partyOnly`** — Available only to the party the data concerns or who commissioned it.
-- Examples: AML / identity verification results, a buyer's survey report, a mortgage offer
+**`partyOnly`** — Available only to particular people or organisations, whatever role they hold.
+- They are the DIDs listed in `recipients` (§7.7). Where none are listed, it is the person or organisation the data concerns
+- `recipients` MUST be present where `credentialSubject` is not about a person or organisation, such as a report on a property, because nothing else says whose it is
+- Might suit: what one person holds for themselves, such as the detailed results of an identity check, or a survey they commissioned
 - `roleRestrictions` MUST be omitted
 - `pii` is typically `true`
 
@@ -1746,29 +1765,30 @@ When a requester queries transaction state (either via the API or through the gr
    - If `confidentiality` is `public` → include
    - If `confidentiality` is `transactionParticipants` → include if the requester holds any role on the transaction
    - If `confidentiality` is `roleRestricted` → include if the requester has at least one role listed in `roleRestrictions`
-   - If `confidentiality` is `partyOnly` → include only if the requester is the party the data concerns
+   - If `confidentiality` is `partyOnly` → include only if the requester has proved control of one of the DIDs in `recipients`, or, where none are listed, is the person or organisation the data concerns. No role is needed
    - Otherwise → exclude the credential from the response
-   - Then, if `recipients` is present → keep the credential only if the requester has proved control of one of the listed DIDs (§7.7)
+   - Then, for `transactionParticipants` and `roleRestricted`, if `recipients` is present → keep the credential only if the requester has proved control of one of the listed DIDs (§7.7)
 
 3. **Assemble filtered state** — compose state only from included credentials.
 
-This means different requesters see different views of the same transaction. A buyer's conveyancer sees title register details, AML status, and legal questions. A prospective buyer who has not made an offer holds no role on the transaction and sees only public data. Once they have issued an Offer credential they hold the `Prospective Buyer` role and see `transactionParticipants` data, without waiting for the offer to be accepted (D38, [11 §4.3](/specs/11-api-design/)). Terms they should not see before acceptance are `roleRestricted`, to `Buyer` and the professionals concerned.
+This means different requesters see different views of the same transaction. The difference comes from the policies on the credentials, not from what kind of data each holds. A prospective buyer who has not made an offer holds no role on the transaction and sees only public data. Once they have issued an Offer credential they hold the `Prospective Buyer` role and see `transactionParticipants` data, without waiting for the offer to be accepted (D38, [11 §4.3](/specs/11-api-design/)). Terms they should not see before acceptance are `roleRestricted`, to `Buyer` and the professionals concerned.
 
 ```
 Buyer's Conveyancer requests state
   → Role: Buyer's Conveyancer, from a RepresentationCredential held or presented
   → Filter: include public + transactionParticipants + roleRestricted where "Buyer's Conveyancer" ∈ roleRestrictions
-  → Result: property data, title register, ownership claims, offer details, legal questions
+  → Result: every credential whose policy is met. The same title register extract is included if its issuer set
+    transactionParticipants, and excluded if its issuer set roleRestricted to "Seller's Conveyancer" alone
 
 Estate Agent requests state
   → Role: Estate Agent, from a RepresentationCredential held or presented
   → Filter: include public + transactionParticipants + roleRestricted where "Estate Agent" ∈ roleRestrictions
-  → Result: property data, title register, basic offer info. NOT environmental search reports, NOT AML details
+  → Result: as above for its own role. A credential restricted to the two conveyancers is excluded, whatever it holds
 
 Unauthenticated request
   → No role
   → Filter: include only public
-  → Result: EPC rating, flood zone, address — nothing sensitive
+  → Result: only what issuers have marked public
 ```
 
 ### 7.6 PII Handling
@@ -1790,11 +1810,39 @@ The `recipients` field is part of the classification vocabulary stated in §7.2 
 
 A role restriction says *which kind* of party may see a credential. Some credentials are meant for particular parties only: a check commissioned by one lender, or a credential issued for one party to rely on (§7.8). `recipients` lists the DIDs of those parties.
 
-- `recipients` **narrows**; it never widens. A requester must satisfy the `confidentiality` level and `roleRestrictions` first, and then also prove control of one of the listed DIDs. It does so by presenting with a holder-signed `vp+jwt` (§9), or by authenticating as that DID to the platform serving the credential.
-- `recipients` MUST NOT be combined with `public`, because a public credential has no requester to check.
-- An orchestrator, repository or other system that holds the credential for others MUST NOT serve it to anyone outside `recipients`, even another party on the transaction with a matching role.
+> **Decision D47:** An access policy can name who may read by identifier as well as by group. With `partyOnly`, the named DIDs are the readers. With a group, they narrow it.
+
+| Level | What `recipients` does |
+|---|---|
+| `public` | Not allowed, because a public credential has no requester to check |
+| `transactionParticipants`, `roleRestricted` | **Narrows.** A reader must belong to the group and be on the list. Naming someone outside the group does not admit them |
+| `partyOnly` | **Names the readers.** The list is complete. The person the data concerns is not added to it automatically, so an issuer that means them to read lists them too |
+
+Use `partyOnly` with `recipients` for a report commissioned by one party, or to share with someone who has no role in the sale. Use a group with `recipients` where a reader should lose access on losing their role.
+
+- A reader proves control of a listed DID by presenting with a holder-signed `vp+jwt` (§9), or by authenticating as that DID to the platform serving the credential.
+- An orchestrator, repository or other system that holds the credential for others MUST NOT serve it to anyone outside `recipients`, even another party on the transaction with a matching role. The one exception is a representative whose client has let them read it (D48, below).
 - Under envelope encryption ([00 §12.4](/specs/00-architecture-overview/)), the recipient DIDs are the JWE recipients, so the list is enforced cryptographically as well as by filtering.
-- A person's DID in `recipients` is personal data, so a credential that lists one SHOULD set `pii: true`.
+- A person's DID in `recipients` is personal data, so a credential that lists one MUST set `pii: true`.
+- Everyone who can read the credential can see the whole list, and nobody else can. Where the readers should not learn of each other, the issuer issues a separate credential to each.
+
+**Adding or removing a reader.** The list is signed, so nobody can change it, including the party it names.
+
+- *To add one*, the issuer issues the same claims again in a credential addressed to the new reader. The first stays valid, so nothing is revoked.
+- *To remove one*, the issuer revokes the credential and issues another to those who remain. What was already read is not recalled (§7.9).
+
+**Representatives.** A conveyancer often needs a report that only their client is named on, and may be instructed after it was issued.
+
+> **Decision D48:** A person decides, for each representative, whether that representative may read what is addressed to the person alone.
+
+They say so in the Representation credential they sign, with `mayReadPartyOnly: true` (§3.5). A system then lets the representative read any `partyOnly` credential in that sale that the represented party may read, while the representation counts under [11 §4.3](/specs/11-api-design/). It ends when the representation is revoked, and no issuer has to issue anything again.
+
+- It applies to `partyOnly` alone. At the other levels a representative has a role of their own, and a list of `recipients` is applied to their own DID.
+- Without it, a system MUST NOT assume it. An estate agent instructed by a seller does not by that fact see the results of the seller's identity check.
+- Whoever asks the person to sign MUST say in plain words what the representative will be able to read.
+- It gives no right to rely on a credential (§7.8).
+
+An account provider reading for its own user is a different case, because it acts as that person, with their permission ([11 §4.8](/specs/11-api-design/)).
 
 ### 7.8 Reliance
 
@@ -1949,6 +1997,172 @@ Regulation 39 is narrow, and the value is not a way round its limits. It applies
 ```
 
 Property data from a public register is normally shared evidence. Reliance credentials matter most for checks of people.
+
+### 7.9 Choosing the Terms of Use
+
+:::caution[Proposed]
+This section is a proposal in this draft. The levels it explains are held open by consultation [Q-ACCESS-CONTROL](/consultation/#q-access-control).
+:::
+
+Everyone who handles a credential applies the policy its issuer signed (§7.1), and nobody checks whether the issuer chose well. This section is for whoever makes that choice: a data provider setting up an instrument, or software asking a person to sign.
+
+**What each level means in practice.** An issuer should picture the widest group that could read the credential, not the reader it has in mind.
+
+| Level | Who will be able to read it | Ask before choosing it |
+|---|---|---|
+| `public` | Anyone, without saying who they are, and for any purpose. Copies will be made and kept | Would it be acceptable on a public website, for every property, beside everything else known about that property? |
+| `transactionParticipants` | Every party to the sale and everyone acting for them. That includes each person who has made an offer, whether or not the seller wants to deal with them, and buyers who later withdraw. Facts about a property or title outlast a sale, so it can include the parties to a later one ([11 §4.4](/specs/11-api-design/)) | Would it be acceptable for an unsuccessful bidder to have read it? |
+| `roleRestricted` | Every holder of a listed role, on the other side of the sale too if the role is listed | Does each role listed need it for its work? |
+| `partyOnly` | The people or organisations named in `recipients`, or the person the data concerns if none are named. Also any representative they have chosen to let read it (§7.7) | Is everyone who needs it to proceed named? Should those named see each other's identifiers? |
+
+`recipients` (§7.7) also narrows the two middle levels to named parties. For a report one party commissioned, `partyOnly` naming that party is the usual choice.
+
+**Start from the instrument's suggestion.** An instrument suggests terms of use and gives the reason for them ([19 §5](/specs/19-instruments/)). The suggestion is advice to issuers, and has no effect on a credential. 19 §5 says when an issuer may depart from it.
+
+- A search result whose suggestion rests on naming an applicant, for example, can be issued more openly when it names nobody.
+- An instrument with no suggestion yet is a case for care. An issuer that is unsure SHOULD choose the tighter of the levels it is considering, because widening access later is easy and narrowing it is not.
+
+**Look for personal data in the response, not in the form.** A question that is usually harmless can receive an answer that names somebody. The places it is most often missed are:
+
+- free text, such as a seller describing a dispute with a neighbour;
+- names in an otherwise open record, such as a proprietor, an applicant or an assessor;
+- details that identify a person indirectly, such as a health adaptation to the home or dates when it stands empty;
+- the evidence, including a source document's contents and file name, and a person's identifier in the `recipients` list.
+
+If any of these is present, `pii` MUST be `true`, and the credential cannot then be `public` (§7.3).
+
+**Separate what has different readers.** A policy covers a whole credential. Where part of a response can be open and part cannot, the issuer SHOULD issue them separately, as sections of the instrument where it has them (§4.4). Otherwise the whole takes the level its most sensitive part needs. A record that must stay whole for its signature to mean something, as in the example of §7.3, is an instance of the second.
+
+**Check the right to share as well.** The level says who may read. It does not give the issuer the right to let them. Before issuing, the issuer confirms that:
+
+- the licence of its source allows disclosure to everyone the level admits, `public` above all;
+- it has a lawful basis for disclosing any personal data to them, and has told the people concerned;
+- where a person signs the statement, they were shown who will be able to read it, in plain words, before they signed.
+
+**Check before signing.** An issuer SHOULD run these checks in software each time, and refuse to sign if one fails:
+
+1. There is exactly one policy, and it satisfies §7.2 and §7.3.
+2. `public` is used only where the issuer has decided that for this instrument, and never because a value was left out.
+3. The response holds no personal data if `pii` is `false`. Free text is treated as personal data unless it has been checked.
+4. A level looser than the instrument suggests has a recorded reason.
+5. Each source document is held at least as tightly as the credential (§6.6).
+
+**Where someone should approve first.** An issuer who wants a professional to review an answer before others see it chooses terms for that professional alone. Access is widened afterwards by signing again, or by a release (§7.10). It is never done by choosing the wider terms at the start and relying on systems to wait.
+
+**If the terms were wrong.** An issuer that finds it has shared too widely SHOULD revoke the credential and issue it again with the right policy ([14 §1](/specs/14-credential-revocation/)). That stops further reading from systems that check status. It does not recall copies already made, so where personal data is involved the issuer also has to consider whether it has a data breach to report. That is why the choice matters most before the first issue.
+
+### 7.10 Sharing More Widely Later
+
+:::caution[Working assumption: provisional, consultation Q-ACCESS-CONTROL]
+This section is the single statement of how access to a credential is widened after it is issued. It is held open with the access rules by consultation [Q-ACCESS-CONTROL](/consultation/#q-access-control).
+:::
+
+Some answers should be seen by one party first and by others once that party is content. A seller completes a property information form, for example. Their conveyancer reviews it, and only then should the buyer's side read it. The terms are signed, so something has to be signed for the access to change. There are three ways to do it, and this draft takes the third.
+
+| | The seller signs again | The conveyancer issues a copy | The conveyancer signs a release |
+|---|---|---|---|
+| **What the buyer's side reads** | The seller's own statement | The conveyancer's statement of what the seller said | The seller's own statement |
+| **Traces to the seller and their identity** | Directly | Only through a link to the original, which the reader may not be able to open | Directly |
+| **Accepted under the present rules** | Yes | No. A party's answers are accepted only from that party ([04 §6.5](/specs/04-openid-federation/)) | Yes, under this section |
+| **Records who approved it** | No | Yes | Yes |
+| **Who has to act** | The seller, after the conveyancer | The conveyancer | The conveyancer |
+| **Can be stopped later** | By the seller | By the conveyancer, for the copy | By the conveyancer for the release, or the seller for everything |
+| **Main cost** | The sale waits for the seller, who signs the same answers twice | Two versions of one set of answers, which can come to differ | A new credential type, and another check on every read |
+
+No existing credential does the third. Evidence of a professional's check (§6.4) is part of the credential it supports, so it cannot be added after signing. A Representation says who acts for whom, and not what may be read. Handing the conveyancer a credential already marked for every party, to deposit when ready, needs nothing new, but leaves the terms saying the opposite of what is meant: any system holding it could properly serve it at once.
+
+> **Decision D49:** An issuer's terms can name who may release a credential and how far. A release is a separate signed credential about exactly one other. It changes who may read, and nothing else.
+
+**What the issuer signs.** The policy carries `mayBeReleased`. Here the seller lets only their conveyancer read, and lets that conveyancer open the answers to the parties to the sale:
+
+```json
+{
+  "termsOfUse": [{
+    "type": "PdtfAccessPolicy",
+    "confidentiality": "roleRestricted",
+    "pii": true,
+    "roleRestrictions": ["Seller's Conveyancer"],
+    "mayBeReleased": {
+      "by": ["Seller's Conveyancer"],
+      "confidentiality": "transactionParticipants"
+    }
+  }]
+}
+```
+
+- `by` lists role identifiers (§7.4) or DIDs. A role is the better choice for a conveyancer, because it still works if the client changes firm. Where the role is to act for someone and the issuer is a person in the sale, it means the representative of that issuer. One joint seller's conveyancer cannot release the other's answers.
+- `confidentiality`, with `roleRestrictions` or `recipients` where they apply, is the widest access a release can give. It MUST NOT be `public`.
+- Without `mayBeReleased` nobody can widen access, and a system MUST ignore a release.
+- Whoever asks a person to sign MUST tell them in plain words who can release their answers, and to whom.
+
+**What the releaser signs.** A release states the `id` of the credential and a digest of its signed form, the transaction, and the access given. It is issued under the releaser's own DID, with its own status entry. A requester is admitted only if both the release and the limit in `mayBeReleased` would admit them, so a release can give less than the limit and never more. Its own terms admit the same readers, who can then see who approved the sharing. Evidence is optional, because the releaser is the source of the statement.
+
+| Field | Type | Required | Description |
+|-------|------|----------|-------------|
+| `id` | URI | Required | The `id` of the credential released |
+| `digest` | string | Required | `sha256:{hex}` of that credential's signed `vc+jwt`, so that the release is tied to one exact version |
+| `transaction` | DID string | Required | The sale in which it is released |
+| `readers` | object | Required | `confidentiality`, and `roleRestrictions` or `recipients` where they apply, with the meanings of §7.2 |
+
+```json
+{
+  "@context": [
+    "https://www.w3.org/ns/credentials/v2",
+    "https://trust.propdata.org.uk/ns/pdtf/v2"
+  ],
+  "id": "urn:pdtf:vc:6b1f0e27-4c8d-4d52-9a3e-71c5d0b8f294",
+  "type": ["VerifiableCredential", "ReleaseCredential"],
+  "issuer": "did:web:platform.example.com:people:e18a5b37",
+  "validFrom": "2026-04-02T15:20:00Z",
+  "credentialSubject": {
+    "id": "urn:pdtf:vc:c3a97d14-2e60-4b7f-8f15-0d9b6e4a7c82",
+    "digest": "sha256:5d41a0c7e2b94f6813ad70c9be52f8641c7e09d3ab86f2541e90cd37b8a6f210",
+    "transaction": "did:web:platform.example.com:transactions:tx-789",
+    "readers": { "confidentiality": "transactionParticipants" }
+  },
+  "credentialSchema": {
+    "id": "https://trust.propdata.org.uk/schemas/v4/Release.json",
+    "type": "JsonSchema"
+  },
+  "evidence": [{
+    "type": "ProfessionalVerification",
+    "source": "did:web:platform.example.com:people:e18a5b37",
+    "verifiedAt": "2026-04-02T15:18:00Z",
+    "method": "Reviewed before sharing",
+    "professionalRole": "Conveyancer"
+  }],
+  "termsOfUse": [{
+    "type": "PdtfAccessPolicy",
+    "confidentiality": "transactionParticipants",
+    "pii": true
+  }],
+  "credentialStatus": {
+    "id": "https://api.platform.example.com/status/release/list-001#58",
+    "type": "BitstringStatusListEntry",
+    "statusPurpose": "revocation",
+    "statusListIndex": "58",
+    "statusListCredential": "https://api.platform.example.com/status/release/list-001"
+  }
+}
+```
+
+**What it means.** The releaser says that the credential may be shared. They do not say that the answers are right, and do not become their source. A reader checks the original against the seller, as if there had been no release.
+
+**Checking it.** The system holding the record checks a release when it is deposited: that it names a credential the system holds, that the digest matches, and that the releaser was entitled at that time. At each read it checks that the original and the release are both still valid. A system that holds the original without the release applies the original terms, so a lost or delayed release shares too little and never too much.
+
+**Working through the cases.**
+
+- *A change of conveyancer.* Releases already made stand, because entitlement is tested when the release is made. Further releases come from the new conveyancer. The new one cannot withdraw the old one's release. If it has to stop, the former conveyancer withdraws it, or the seller revokes the original and signs again.
+- *Withdrawing.* The releaser revokes the release. Access returns to the original terms, subscriptions that rested on it end, and nobody else can read it from then on. It does not recall what was read or copied. A system can rely on a stored status for a few minutes ([14 §9](/specs/14-credential-revocation/)), so withdrawal is quick and not instant.
+- *Releasing part of a form.* A release covers a whole credential, because the signature does. A form that may be released in parts is issued one section to a credential (§4.4). To hold back one answer within a section, the seller signs a new response for it. A releaser cannot remove or change an answer.
+- *A changed answer.* A new response is a new credential, held under its own terms until it is released. Until then the buyer's side would go on reading the old answer, and could be misled by it. The seller SHOULD therefore revoke the old one when it is no longer true ([14 §1](/specs/14-credential-revocation/)). Readers then see no answer until the new one is released. Software SHOULD tell the releaser that a released answer has changed.
+- *Copies.* A system that kept a copy for a party who could read it follows [11 §7.3](/specs/11-api-design/). It passes the release on with the original wherever it passes the original on.
+- *Source documents.* A release does not reach a source document (§6.6), whose terms are its own.
+- *Encrypted copies.* The system or releaser, able to read the content, wraps its key for each reader the release admits ([00 §12.4](/specs/00-architecture-overview/)).
+
+**Reading and events.** A release counts as a change for everyone it admits ([11 §7.1, §9.3](/specs/11-api-design/)). They receive an event, and the `after` cursor returns the original, although it was stored before they could read it.
+
+**Not yet available.** The schema for a release credential, and `mayBeReleased` in the published policy artefacts, have still to be written.
 
 ---
 
@@ -2265,7 +2479,7 @@ The PDTF context is generated from the v4 entity schemas, as the entity schemas 
 
 ### 10.2 What the PDTF Context Defines
 
-**Credential types:** `PropertyCredential`, `TitleCredential`, `SellerCapacityCredential`, `OfferCredential`, `GiftCredential`, `RepresentationCredential`, `TransactionRoleCredential`, `TransactionCredential`, `PropertyTitleLinkCredential`, `IdentityBindingCredential`, `PersonCredential`.
+**Credential types:** `PropertyCredential`, `TitleCredential`, `SellerCapacityCredential`, `OfferCredential`, `GiftCredential`, `RepresentationCredential`, `TransactionRoleCredential`, `TransactionCredential`, `PropertyTitleLinkCredential`, `IdentityBindingCredential`, `PersonCredential`, `ReleaseCredential` (§7.10; not yet in the published context).
 
 **Evidence types:** `ElectronicRecord`, `DocumentExtraction`, `UserAttestation`, `ProfessionalVerification`, `IdentityCheck`, `CredentialReference`.
 
@@ -2285,7 +2499,7 @@ The PDTF context is generated from the v4 entity schemas, as the entity schemas 
 
 **Evidence properties:** `source`, `retrievedAt`, `attestedAt`, `extractedAt`, `verifiedAt`, `method`, `apiEndpoint`, `requestId`, `documentHash`, `documentType`, `pageRange`, `formType`, `questionRef`, `professionalRole`, `firmDid`.
 
-**Access policy properties:** `confidentiality`, `pii`, `roleRestrictions`.
+**Access policy properties:** those of §7.2. `mayBeReleased` is not yet in the published context.
 
 ### 10.3 Grounding: from Field to Meaning
 
@@ -2726,6 +2940,8 @@ This is more natural, more efficient (one signature instead of four), and keeps 
 
 12. **Person/Organisation VCs.** *Answered for people by §3.10 (proposed):* a PersonCredential carries a person's own statement of their details, or the results of a check of them. Earlier drafts left personal details out, as identity data. They are attributes of the Person entity, and until a check confirms them the person is their source. Still open for organisations: should an Organisation have a credential of its own, or is its DID and its entry in the graph enough?
 
+14. **Withdrawing a predecessor's release.** Should a new representative be able to withdraw a release made by the one before (§7.10, D49)? Today only the releaser can withdraw it, and the issuer can revoke the original.
+
 ### 13.4 Credential Format & Securing Mechanism
 
 *(New — July 2026, following a review of the GOV.UK Wallet and eIDAS 2.0 credential-format commitments.)*
@@ -2978,6 +3194,10 @@ Cryptographic binding across formats (one key, or a proof linking keys) is possi
 | D16 | Ed25519 key algorithm | ✅ Confirmed; `ES256` also permitted (§13.4) | §9 — `EdDSA` JWS, and `eddsa-jcs-2022` in the Data Integrity alternative |
 | D18 | Revocation reference mandatory on every credential (Bitstring Status List) | 🟡 Provisional, follows Q20 ([14 §1](/specs/14-credential-revocation/)) | §8 |
 | D28 | SellerCapacity credential is thin (claim-vs-evidence separation) | ✅ Confirmed | §3.4 — SellerCapacityCredential design |
+| D46 | Access is decided by each credential's own policy, never by the kind of data | 🟡 Working assumption (Q-ACCESS-CONTROL) | §7.1 |
+| D47 | A policy can name its readers by identifier | 🟡 Working assumption (Q-ACCESS-CONTROL) | §7.7 |
+| D48 | A person decides whether a representative may read what is addressed to them alone | 🟡 Working assumption (Q-ACCESS-CONTROL) | §7.7 |
+| D49 | A named party can release a credential to more readers, where its issuer's terms allow | 🟡 Working assumption (Q-ACCESS-CONTROL) | §7.10 |
 
 ---
 

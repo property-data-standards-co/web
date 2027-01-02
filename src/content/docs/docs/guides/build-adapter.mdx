@@ -493,7 +493,7 @@ A good adapter is mostly disciplined plumbing:
 
 - keep the source fetch, mapping, signing, and publishing steps separate
 - issue only the instruments your `pdtf-verified-issuer` Trust Mark names in `pdtf_authority.authorised_instruments`.
-- state `termsOfUse` on every credential. Decide it from the source's licence and any personal data in the answers, not from the kind of data: nothing downstream will correct terms that are too open ([02 §7.3](/specs/02-vc-data-model/#73-confidentiality-levels))
+- state `termsOfUse` on every credential. Decide it from the source's licence and any personal data in the answers, not from the kind of data: nothing downstream will correct terms that are too open ([Choose Terms of Use](/docs/guides/terms-of-use/))
 - treat source metadata as evidence, not as issuer identity
 - revoke old credentials when source data changes
 - publish status lists at stable HTTPS URLs

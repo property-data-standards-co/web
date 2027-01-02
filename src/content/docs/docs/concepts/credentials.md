@@ -31,6 +31,7 @@ PDTF keeps the set of credential types small and aligned to the entity graph:
 - `GiftCredential`
 - `TransactionRoleCredential`
 - `TransactionCredential`
+- `ReleaseCredential`
 - `PersonCredential` (proposed)
 
 A key design choice is that domain-specific datasets like EPCs or flood data are not separate credential types. They are `PropertyCredential`s, and the [instrument](/architecture/instruments/) each one names says whether it is a certificate, a search or a form.
@@ -60,7 +61,7 @@ A credential about a property, title or person holds the answers to one instrume
 
 The answers stay in the source's own words. Each one leads to a [published meaning](/architecture/meaning/), and state assembly uses it to turn the answers into facts about the property. Facts from every credential are then merged, and details that a later answer makes irrelevant are removed.
 
-The relationship credentials and the transaction's own record answer no instrument. Each has a fixed shape.
+The relationship credentials, the transaction's own record and a release answer no instrument. Each has a fixed shape.
 
 ## Evidence and access control
 
@@ -76,8 +77,10 @@ Access is controlled only by `termsOfUse`. Every credential must carry one `Pdtf
 - confidentiality level (`public`, `transactionParticipants`, `roleRestricted` or `partyOnly`)
 - whether the data contains PII
 - role restrictions (`roleRestrictions`, using role names such as `Seller's Conveyancer`)
+- named readers (`recipients`, listed by DID)
+- who may release it to more readers later (`mayBeReleased`)
 
-That means the same transaction can yield different views depending on whether the requester is a seller, buyer, conveyancer, or unauthenticated user. The vocabulary is provisional and stated in [02 §7.2–7.4](/specs/02-vc-data-model/#73-confidentiality-levels).
+That means the same transaction can yield different views depending on whether the requester is a seller, buyer, conveyancer, or unauthenticated user. The vocabulary is provisional and stated in [02 §7.2–7.4](/specs/02-vc-data-model/#73-confidentiality-levels). If you issue credentials, [Choose Terms of Use](/docs/guides/terms-of-use/) explains how to set it.
 
 When a person asserts something through a platform, such as a property information form answer or an offer, the credential is issued under the person's own DID. By default that is a `did:web` their account provider hosts, and the provider signs with the key it holds for them; its DID document names the provider as `controller`, so the custody is visible. A person holding their own key may use a `did:key` instead (provisional; see [02 §3.2.1](/specs/02-vc-data-model/#321-issuer-of-a-persons-assertion)).
 

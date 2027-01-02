@@ -4,11 +4,13 @@ description: "PDTF 2.0 specification document."
 ---
 
 
-**Version:** 0.1 (Draft)
+**Version:** 0.2 (Draft)
 **Date:** 2 January 2027
 **Author:** Ed Molyneux
 **Status:** Draft for review
 **Parent:** [00 — Architecture Overview](/specs/00-architecture-overview/)
+
+**Changes in v0.2:** §2.2 lists the Release credential ([02 §7.10](/specs/02-vc-data-model/)).
 
 ---
 
@@ -72,8 +74,9 @@ Some credentials do not report what a source or a person said in answer to quest
 | PropertyTitleLink | It is the standing link between a property and a title |
 | Transaction | It is the orchestrator's own record of the sale it hosts |
 | IdentityBinding | It ties a person's DID to an identity credential in another format |
+| Release | It says who else may read one other credential, and carries none of its data ([02 §7.10](/specs/02-vc-data-model/)) |
 
-These take the shape of their entity schema in [01](/specs/01-entity-graph/).
+These take the shape of their entity schema in [01](/specs/01-entity-graph/), except a Release, which is not an entity.
 
 ### 2.3 What the Entity Schemas Are For
 

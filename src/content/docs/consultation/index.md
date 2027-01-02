@@ -373,10 +373,16 @@ Property data is highly sensitive. How do we ensure that only authorised parties
 **Our Recommendation (Option B):** 
 Using relationship credentials (`Representation`, `TransactionRole`, `Offer`) as capability tokens aligns with the distributed nature of Verifiable Credentials and removes central bottlenecks.
 
-**Working assumption in the spec:** [Sub-spec 11 §4](/specs/11-api-design/#4-proving-identity-and-role) says how a system proves its identity and role, when a role counts and what it reaches. A buyer's offer gives access as soon as it is made, before the seller accepts. Bidders can then read early whatever its issuer's terms of use open to the parties to a sale. The cost is that anyone willing to sign an offer can read it too. No kind of data is opened or closed by the rule itself. [Sub-spec 02 §7.2–7.5](/specs/02-vc-data-model/#7-terms-of-use) covers the `termsOfUse` classification (`public`, `transactionParticipants`, `roleRestricted`, `partyOnly`), the role identifiers and query-time filtering. [§7.7](/specs/02-vc-data-model/#77-named-recipients) adds named recipients: a credential may narrow any classification except `public` to listed DIDs, and a requester must prove control of one of them.
+**Working assumption in the spec:** [Sub-spec 11 §4](/specs/11-api-design/#4-proving-identity-and-role) says how a system proves its identity and role, when a role counts and what it reaches. A buyer's offer gives access as soon as it is made, before the seller accepts. Bidders can then read early whatever an issuer's terms of use open to the parties to a sale. The cost is that anyone willing to sign an offer can read it too. Access is decided by each credential's own terms of use, never by the kind of data it holds. [Sub-spec 02 §7.2–7.5](/specs/02-vc-data-model/#7-terms-of-use) covers the `termsOfUse` classification (`public`, `transactionParticipants`, `roleRestricted`, `partyOnly`), the role identifiers and query-time filtering. [§7.7](/specs/02-vc-data-model/#77-named-recipients) adds named recipients: a `partyOnly` credential can list its readers by DID, a list narrows the two middle levels, and a requester must prove control of a listed DID. [§7.9](/specs/02-vc-data-model/#79-choosing-the-terms-of-use) guides issuers in choosing terms, and [§7.10](/specs/02-vc-data-model/#710-sharing-more-widely-later) lets an issuer name who may release a credential to more readers later. [Sub-spec 11 §7.4](/specs/11-api-design/#74-bulk-copying) limits bulk copying.
 
-**Consultation Question:**
+**A proposal for views: an identified buyer.** [Sub-spec 11 §4.3.1](/specs/11-api-design/#431-an-identified-buyer) proposes that an offer opens restricted data only once a verified identity is linked to the buyer who signed it. Anyone could still make an offer, and the seller would see it. One check would serve every offer that buyer makes, and the seller would learn only that the buyer is identified. *For:* sellers' data would be open only to people who can be held to account, and limits on copying would be harder to get round with new identities. *Against:* it puts a step between a buyer and a sale, and shuts out someone who can't prove their identity by an accepted means. It is not part of the working assumption, under which any signed offer counts.
+
+**Consultation Questions:**
 > *Does the framing of Transaction (Intent to Sell) and Offer (Intent to Buy) provide a robust enough foundation for distributed access control, or are the practical simplicity and immediate revocation benefits of a Centralised Hub ACL more appropriate for the property industry? Should an offer open restricted data as soon as it is made, once the system running the sale has admitted the buyer, or only once it is accepted?*
+
+> *Should a buyer have to be identified before their offer opens restricted data? If so, what proof should be enough, and how recent should it be?*
+
+> *Is a release signed by a professional the right way to share a person's answers after review, or should the person sign them again?*
 
 ---
 
@@ -415,7 +421,7 @@ A party newly instructed on a sale may know only a UPRN or a title number. Nothi
 - **Option C (No Discovery):** Parties continue to be told where the data is, by the seller, the agent or the other side's conveyancer. Nothing new to build or govern, but reuse then depends on prior arrangement.
 
 **Our Recommendation (Option B):**
-It removes the dependence on being told without creating a body that sees every query or holding. Its weakness is disclosure: until it is settled who may learn that a property is in a transaction, a repository confirms a holding only to a requester already entitled to read something in it, which limits what a newly instructed party can find.
+It removes the dependence on being told without creating a body that sees every query or holding. Its weakness is disclosure, so what a repository confirms depends on whether the property is on the market. It confirms a sale that is being marketed to anyone who asks about that property, because the listing has already made it public. It confirms any other sale only to a requester entitled to read something restricted in it, which limits what a party instructed before marketing can find.
 
 **Working assumption in the spec:** [Sub-spec 03 §6.5](/specs/03-did-methods/#65-subject-discovery). [Sub-spec 18](/specs/18-architecture-alternatives/) compares these options with a single shared repository, under which discovery becomes a query with one respondent.
 
