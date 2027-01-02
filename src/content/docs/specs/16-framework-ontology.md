@@ -4,11 +4,13 @@ description: "PDTF 2.0 specification document."
 ---
 
 
-**Version:** 0.13 (Draft)
+**Version:** 0.14 (Draft)
 **Date:** 2 January 2027
 **Author:** Ed Molyneux
 **Status:** Draft proposal. The artefacts of §11 are in review; nothing is published
 **Parent:** [00 — Architecture Overview](/specs/00-architecture-overview/)
+
+**Changes in v0.14:** §8.2 and C15 follow [02 §7.7](/specs/02-vc-data-model/): with `partyOnly`, `recipients` names the readers (D47). The published artefacts of §11 still hold the earlier expansion, and need to follow.
 
 **Changes in v0.13:** §8.4 and §8.5 follow [02 §7.8](/specs/02-vc-data-model/): shared evidence and reliance credentials are equal routes, and the kind of commitment is stated.
 
@@ -307,7 +309,7 @@ The rules below are what must hold of a valid entity graph. Each is stated in th
 | C12 | At most one Representation exists for a given representative, represented party, role and Transaction. Sellers or buyers who instruct the same representative jointly are still represented by one Representation each | Violation | D33 |
 | C13 | A PropertyTitleLink's `basis.type` matches its title's identifier scheme: register data for a registered title, the epitome of title for unregistered land | Violation | [01 §3.2](/specs/01-entity-graph/) |
 | C14 | Each title in `titlesToBeSold` has a PropertyTitleLink to the Transaction's Property | Warning | D34: a missing link is reported to the registry, not a defect in the Transaction |
-| C15 | An access policy with `confidentiality` `roleRestricted` lists at least one role; with `public`, `pii` is false and no `recipients` are named; with `partyOnly`, lists none | Violation | [02 §7.3, §7.7](/specs/02-vc-data-model/) |
+| C15 | An access policy with `confidentiality` `roleRestricted` lists at least one role; with `public`, `pii` is false and no `recipients` are named; with `partyOnly`, lists no roles, and names `recipients` unless the subject is a person or organisation | Violation | [02 §7.3, §7.7](/specs/02-vc-data-model/) |
 | C16 | An Offer has a `status` | Violation (proposed) | §6.3. Optional in the schema today |
 | C17 | An authorisation to issue names one issuer, one instrument and one trust level, and names a source exactly when the level is `trusted_proxy` | Violation (provisional) | [04 §6.1](/specs/04-openid-federation/), consultation Q-TRUST-MARKS |
 | C18 | A credential that answers an instrument is issued by an issuer authorised for that instrument, or, where its issuance profile names a relationship, by the holder of one | Violation (provisional) | [04 §6.1, §6.5](/specs/04-openid-federation/), consultation Q-TRUST-MARKS |
@@ -351,7 +353,7 @@ The profile defines one action and two left operands, and is closed: a request t
 |---|---|---|
 | `odrl:read` | Action (from the ODRL vocabulary) | Receive the credential, or state assembled from it |
 | `requesterRole` | Left operand | The set of roles the requester holds on the Transaction the target belongs to, derived by §6.3 from the credentials the requester presents or the system holds, and counted only where [11 §4.3](/specs/11-api-design/) allows |
-| `requesterIsSubjectParty` | Left operand | Whether the requester is the party the target concerns, or who commissioned it |
+| `requesterIsSubjectParty` | Left operand | Whether the requester is the person or organisation the target concerns |
 | `requesterDid` | Left operand | The DID the requester has proved control of ([02 §7.7](/specs/02-vc-data-model/)) |
 
 Each confidentiality level expands as follows, where *T* is the credential carrying the policy.
@@ -361,9 +363,9 @@ Each confidentiality level expands as follows, where *T* is the credential carry
 | `public` | A permission to read *T*, with no constraint |
 | `transactionParticipants` | A permission to read *T*, constrained to requesters whose `requesterRole` is not empty |
 | `roleRestricted` | A permission to read *T*, constrained to requesters whose `requesterRole` includes any of `roleRestrictions` |
-| `partyOnly` | A permission to read *T*, constrained to requesters for whom `requesterIsSubjectParty` is true |
+| `partyOnly` | A permission to read *T*, constrained to requesters whose `requesterDid` `isAnyOf` the policy's `recipients`, or, where it lists none, for whom `requesterIsSubjectParty` is true |
 
-Where the policy lists `recipients`, the permission carries one further constraint: `requesterDid` `isAnyOf` the listed DIDs. Constraints on one permission all apply, so `recipients` narrows the level and never widens it.
+Where a `transactionParticipants` or `roleRestricted` policy lists `recipients`, the permission carries one further constraint: `requesterDid` `isAnyOf` the listed DIDs. Constraints on one permission all apply, so there `recipients` narrows the level. A person's choice to let a representative read what is addressed to them (02 §7.7, D48), and a release (02 §7.10, D49), have no expansion yet.
 
 For example, the policy in [02 §7.1](/specs/02-vc-data-model/), restricted to the two conveyancers, expands to:
 

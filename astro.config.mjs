@@ -85,6 +85,7 @@ export default defineConfig({
 							items: [
 								{ label: 'Verify a Credential', slug: 'docs/guides/verify-credential' },
 								{ label: 'Issue a Credential', slug: 'docs/guides/issue-credential' },
+								{ label: 'Choose Terms of Use', slug: 'docs/guides/terms-of-use' },
 								{ label: 'Retrieve Credentials', slug: 'docs/guides/retrieve-credentials' },
 								{ label: 'Build an Adapter', slug: 'docs/guides/build-adapter' },
 								{ label: 'Verify Trust', slug: 'docs/guides/integrate-federation' },

@@ -4,11 +4,13 @@ description: "PDTF 2.0 specification document."
 ---
 
 
-**Version:** 0.18 (Draft)
+**Version:** 0.19 (Draft)
 **Date:** 2 January 2027
 **Author:** Ed Molyneux
 **Status:** Draft
 **Parent:** [00 — Architecture Overview](/specs/00-architecture-overview/)
+
+**Changes in v0.19:** §6.5: a transaction's identifier travels with the sale, which is the normal way to find it. The Trust Anchor's list is the registry of repositories. A repository confirms a sale that is being marketed to anyone who asks about that property, and no other (D43). §4.3: a Transaction DID is not guessable.
 
 **Changes in v0.18:** §10.5: a receiving firm may use a presented check as evidence in its own due diligence, or ask for a credential made out to it. The two are equal routes ([02 §7.8](/specs/02-vc-data-model/)).
 
@@ -579,6 +581,8 @@ Hosted by the transaction's orchestrator ([00 §6.6](/specs/00-architecture-over
 - `#mcp` provides the MCP (Model Context Protocol) endpoint for AI agent interaction.
 - `alsoKnownAs` links to the property UPRN for cross-referencing. Multiple URNs may be listed when a transaction involves multiple properties.
 
+- The last part of a Transaction DID MUST NOT be guessable, for example a random identifier of at least 128 bits. The document is public to anyone who has the DID, and it names the property, so DIDs that could be counted through would reveal every sale.
+
 ### 4.4 Trusted Adapter DID Document (did:web)
 
 For the HMLR Official Copies adapter at `did:web:adapters.propdata.org.uk:hmlr`, served from `https://adapters.propdata.org.uk/hmlr/did.json`:
@@ -833,20 +837,34 @@ Used by data providers to advertise that they take orders.
 This section is the single statement of how a party finds who holds facts about a property or a title. It is held open by consultation [Q-SUBJECT-DISCOVERY](/consultation/#q-subject-discovery). [00 §5.3](/specs/00-architecture-overview/) defers to it.
 :::
 
+**With the transaction's identifier, nothing has to be searched.** The Transaction DID resolves to a document that names the system holding the record ([11 §3.1](/specs/11-api-design/)). It should therefore travel with the sale. An invitation, an instruction to a representative and a memorandum of sale SHOULD carry it, and so SHOULD the listing once the property is marketed, as a link or a code to scan. Having the DID gives no access: a reader still needs a role ([11 §4.3](/specs/11-api-design/)). Before marketing, it SHOULD be given only to the parties and those they instruct.
+
 **The problem.** A party newly instructed on a sale may know only a UPRN or a title number. Nothing else in the framework tells it which systems hold credentials about that subject, so today it depends on being told, out of band, where to look.
 
-**Working assumption: a federated query.** Each repository answers for itself, and there is no central index of subjects. A *repository* is an entity that holds credentials about subjects on behalf of others and holds the `repository` Trust Mark (proposed, [04 §5](/specs/04-openid-federation/)). An account provider or an orchestrator is often also a repository ([00 §6.6](/specs/00-architecture-overview/)).
+**Working assumption: a federated query, as the fallback.** Each repository answers for itself, and there is no central index of subjects. A *repository* is an entity that holds credentials about subjects on behalf of others and holds the `repository` Trust Mark (proposed, [04 §5](/specs/04-openid-federation/)). An account provider or an orchestrator is often also a repository ([00 §6.6](/specs/00-architecture-overview/)).
 
-1. **Which repositories to ask.** Repositories are enumerable as subordinates of the Trust Anchor that hold the relevant Trust Marks ([04 §3](/specs/04-openid-federation/)). A querier asks each of them. No party sees every query, and no party sits in the data path.
+1. **The registry of repositories.** The Trust Anchor's list endpoint ([04 §3](/specs/04-openid-federation/)) gives its subordinates, and those that hold the `repository` Trust Mark are the repositories to ask. The registry names organisations. It holds no property, transaction or query. A querier asks each repository, in parallel, and can keep the list between queries. No party sees every query, and no party sits in the data path.
 2. **Service.** A repository advertises a `PdtfSubjectQuery` service in the DID document of its federation entity.
-3. **Request.** One subject identifier: `urn:pdtf:uprn:…`, `urn:pdtf:titleNumber:…` or `urn:pdtf:unregisteredTitle:…` ([00 §5.2](/specs/00-architecture-overview/)). The requester proves control of its DID, as in [02 §7.7](/specs/02-vc-data-model/).
-4. **Response.** For each holding about the subject that the requester may learn of: the Transaction DID or the endpoint at which the holding is served, and any credential about the subject whose `confidentiality` is `public`. Restricted credentials are never returned. They are fetched through the normal access route ([00 §5.4](/specs/00-architecture-overview/), [02 §7.5](/specs/02-vc-data-model/)).
+3. **Request.** Exactly one subject identifier, in full: `urn:pdtf:uprn:…`, `urn:pdtf:titleNumber:…` or `urn:pdtf:unregisteredTitle:…` ([00 §5.2](/specs/00-architecture-overview/)). The requester proves control of its DID, as in [02 §7.7](/specs/02-vc-data-model/).
+4. **Response.** For each holding about the subject that the requester may learn of (see *Who may learn that a sale exists*, below): the Transaction DID or the endpoint at which the holding is served, and any credential about the subject whose `confidentiality` is `public`. Restricted credentials are never returned. They are fetched through the normal access route ([00 §5.4](/specs/00-architecture-overview/), [02 §7.5](/specs/02-vc-data-model/)).
 5. **Obligation.** A repository that holds a Trust Mark declaring it a repository MUST answer subject queries, including with an empty answer. This is tested for the Repository role ([15 §1](/specs/15-conformance-testing/)), and it is what makes a federated query complete.
 6. **Record.** A repository SHOULD record each query and what it disclosed, so that the subject of the data can learn who has asked about it.
 
+**Who may learn that a sale exists.**
+
+> **Decision D43:** A repository confirms a sale that is being marketed to anyone who asks about that property. It confirms any other sale only to a requester entitled to read at least one restricted credential in it.
+
+- A sale is being marketed from the date its TransactionCredential records the `listed` milestone, until its status is `Completed`, `Registered` or `Cancelled`, or the seller withdraws it from the market. By listing the property the seller, or the agent acting for them, has already told the public that it is for sale.
+- For a marketed sale the answer gives the Transaction DID and nothing else about the sale. Its parties, offers and progress stay under the access rules ([11 §4](/specs/11-api-design/)).
+- A repository MUST NOT reveal a sale that is not being marketed. Its answer to a requester who is not entitled is the same as if it held nothing, apart from any `public` credentials about the property.
+- The query answers about one property at a time. What stops it being used to copy the whole market is in [11 §7.4](/specs/11-api-design/).
+
+**When an index would be worth adding.** Asking every repository works while there are few. If the number makes queries slow, or answers are often missing, an index from property to repository could sit beside the query. It should name repositories and not sales, so that each repository still decides what to reveal. Its operator would see every query, which is the reason not to start there.
+
 **Still open, as part of the consultation question:**
 
-- **Disclosure of existence.** That a property is in a transaction is itself information about the seller, before marketing and sometimes after. Whether a repository may confirm a holding to a requester with no relationship to the subject, and on what evidence of instruction, is not settled. Until it is, a repository discloses a holding only to a requester entitled to read at least one credential in it under [02 §7.5](/specs/02-vc-data-model/), and otherwise returns only `public` credentials.
+- **Before marketing.** A conveyancer instructed before the property is listed, and before their Representation credential reaches the record, gets no answer. On what other evidence of instruction a repository could confirm the sale to them is not settled.
+- **Private sales.** A sale that is never listed is confirmed only to its parties. Whether a seller should be able to choose otherwise is not settled.
 - **Between sales.** If nobody holds Property and Title credentials between sales, there is nothing to discover. Who holds them is not decided here.
 - **Identifiers.** A property with no UPRN, or land not yet registered, is found only by whatever identifier was minted for it ([01 §9.1](/specs/01-entity-graph/), items 5 and 7).
 

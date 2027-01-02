@@ -36,9 +36,9 @@ Every credential about a property, a title or a person holds the answers to one 
 }
 ```
 
-Credentials that create a relationship are different. A seller's capacity, an offer, a gift or an instruction to a conveyancer **is** the relationship, and answers no questions, so it has a fixed shape of its own. So do the sale's own record and the link between a property and its title.
+Credentials that create a relationship are different. A seller's capacity, an offer, a gift or an instruction to a conveyancer **is** the relationship, and answers no questions, so it has a fixed shape of its own. So do the sale's own record, the link between a property and its title, and a [release](/docs/guides/terms-of-use/#share-it-more-widely-later), which opens an existing credential to more readers.
 
-The envelope also carries the terms of use, which say who may read the credential. An instrument can suggest terms, but it doesn't set them. The issuer states them on each credential, and no kind of data has access rules of its own.
+The envelope also carries the terms of use, which say who may read the credential. An instrument can suggest terms, but it doesn't set them. The issuer states them on each credential, and no kind of data has access rules of its own. See [Choose Terms of Use](/docs/guides/terms-of-use/).
 
 ## Why not one schema for everything?
 

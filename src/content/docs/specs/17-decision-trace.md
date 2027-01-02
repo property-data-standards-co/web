@@ -4,10 +4,12 @@ description: "PDTF 2.0 specification document."
 ---
 
 
-**Version:** 0.9 (Draft)
+**Version:** 0.10 (Draft)
 **Date:** 2 January 2027
 **Author:** Ed Molyneux
 **Status:** Draft. The ten root decisions are traced, and thirteen of the decisions within the strands
+
+**Changes in v0.10:** PDR-S6-9 follows [02 §7.1 and §7.9](/specs/02-vc-data-model/): the issuer's policy decides, and never the kind of data. PDR-S5-10 follows [03 §6.5](/specs/03-did-methods/): a marketed sale is confirmed to anyone who asks about that property.
 
 **Changes in v0.9:** PDR-S1-1, PDR-S3-9 and PDR-S7-5 follow the change to instruments only (D39) and their versioning (D40) in [19](/specs/19-instruments/) and [20](/specs/20-meaning/).
 
@@ -80,9 +82,9 @@ When a design changes, the entry for each decision it bears on changes in the sa
 | [PDR-S3-2](#54-pdr-s3-2-credential-format) Credential format | (b), with (d) | Provisional (consultation Q-CREDENTIAL-FORMAT) | R-SEMANTICS, R-INTEROPERATION, R-ALIGNMENT, R-MINIMISATION, R-CLASSIFICATION, R-ARTEFACT | [02 §2.4, §9, §15.2](/specs/02-vc-data-model/); [00 §4.4](/specs/00-architecture-overview/); [14 §1](/specs/14-credential-revocation/) |
 | [PDR-S3-9](#55-pdr-s3-9-credential-typology) Credential typology | Options not lettered | Specified (D4) for S3-9a, S3-9b, S3-9c, S3-9g and S3-9h; provisional (consultation Q-GROUNDING) for S3-9e; proposed for S3-9d; no position on S3-9f | R-SEMANTICS, R-EXTENSION, R-INDEPENDENCE, R-LIABILITY | [00 §1.1](/specs/00-architecture-overview/); [02 §3.1, §3.2, §4.4](/specs/02-vc-data-model/); [04 §6.1](/specs/04-openid-federation/); [07 §3.5](/specs/07-state-assembly/); [19 §2, §8](/specs/19-instruments/) |
 | [PDR-S5-9](#56-pdr-s5-9-replication) Replication | Options not lettered | Provisional (consultation Q-EXCHANGE) | R-COPIES, R-CONFIDENTIALITY, R-MINIMISATION, R-DATA-PATH | [11 §3.1, §7.3, §8.1](/specs/11-api-design/); [00 §12.4](/specs/00-architecture-overview/) |
-| [PDR-S5-10](#57-pdr-s5-10-subject-discovery) Subject discovery | Options not lettered | Provisional (consultation Q-SUBJECT-DISCOVERY) | R-DISCOVERY, R-ENTITLEMENT, R-CONTROLLER, R-DATA-PATH | [03 §6.4, §6.5](/specs/03-did-methods/); [00 §5.3](/specs/00-architecture-overview/); [04 §5](/specs/04-openid-federation/); [18 §5, §7](/specs/18-architecture-alternatives/) |
+| [PDR-S5-10](#57-pdr-s5-10-subject-discovery) Subject discovery | Options not lettered | Provisional (consultation Q-SUBJECT-DISCOVERY) | R-DISCOVERY, R-ENTITLEMENT, R-CONTROLLER, R-DATA-PATH | [03 §6.4, §6.5](/specs/03-did-methods/); [11 §7.4](/specs/11-api-design/); [00 §5.3](/specs/00-architecture-overview/); [04 §5](/specs/04-openid-federation/); [18 §5, §7](/specs/18-architecture-alternatives/) |
 | [PDR-S6-5](#58-pdr-s6-5-encryption-between-parties-and-at-rest) Encryption between parties and at rest | Options not lettered | Specified as a target only; the access tiers are provisional (consultation Q-ACCESS-CONTROL, Q-FILE-ACCESS) | R-CONFIDENTIALITY, R-MINIMISATION, R-CONTROLLER, R-ARTEFACT, R-COPIES | [00 §12.4, §12.5](/specs/00-architecture-overview/); [02 §6.6, §7.7](/specs/02-vc-data-model/) |
-| [PDR-S6-9](#59-pdr-s6-9-disclosure-classification) Disclosure classification | Options not lettered | Provisional (consultation Q-ACCESS-CONTROL, Q-FILE-ACCESS) | R-CLASSIFICATION, R-PUBLIC, R-ENTITLEMENT, R-COPIES | [02 §7.1, §7.2, §7.3](/specs/02-vc-data-model/); [07 §4.5](/specs/07-state-assembly/); [16 §8.2](/specs/16-framework-ontology/) |
+| [PDR-S6-9](#59-pdr-s6-9-disclosure-classification) Disclosure classification | Options not lettered | Provisional (consultation Q-ACCESS-CONTROL, Q-FILE-ACCESS) | R-CLASSIFICATION, R-PUBLIC, R-ENTITLEMENT, R-COPIES | [02 §7.1, §7.2, §7.3, §7.9](/specs/02-vc-data-model/); [07 §4.5](/specs/07-state-assembly/); [16 §8.2](/specs/16-framework-ontology/) |
 | [PDR-S6-10](#510-pdr-s6-10-entitlement-demonstration) Entitlement demonstration | Options not lettered | Provisional (consultation Q-ACCESS-CONTROL) | R-ENTITLEMENT, R-ABSENCE, R-PARTICIPATION | [11 §4](/specs/11-api-design/); [00 §5.4, §6.6](/specs/00-architecture-overview/); [02 §7.4, §7.5, §7.7](/specs/02-vc-data-model/) |
 | [PDR-S7-3](#511-pdr-s7-3-validity-and-refresh-policy-per-data-type) Validity and refresh policy per data type | (c), with (b) | Proposed (14 §16, no consultation question) | R-REUSE, R-WITHDRAWAL, R-LIABILITY | [14 §16.2, §16.3, §16.4, §16.5](/specs/14-credential-revocation/); [07 §4.5](/specs/07-state-assembly/) |
 | [PDR-S7-4](#512-pdr-s7-4-correction-versus-withdrawal) Correction versus withdrawal | Options not lettered | Specified for revocation and suspension; that no reason is recorded is proposed (14 §16.1) | R-WITHDRAWAL, R-LIABILITY | [14 §1, §8, §16.1, §16.6](/specs/14-credential-revocation/) |
@@ -381,19 +383,19 @@ When a design changes, the entry for each decision it bears on changes in the sa
 
 ### 5.7 PDR-S5-10: Subject discovery
 
-**Reading: Options not lettered.** A federated query. Repositories are found through the federation by a proposed `repository` Trust Mark; each advertises a query service, takes one subject identifier, and returns the holdings the requester may learn of plus any public credentials. A repository holding the relevant trust mark has to answer, even if the answer is empty. A transaction is found through its own identifier. There is no central index.
+**Reading: Options not lettered.** The transaction's identifier travels with the sale and resolves to the system that holds it, which is the normal route. With only a property or title, a federated query: the federation's list is the registry of repositories, and each answers for itself about one subject at a time. A sale that is being marketed is confirmed to anyone who asks about that property; any other sale only to a party entitled to read a restricted credential in it. There is no central index, and no operation that lists holdings.
 
 **Reasons.** A party holding only a UPRN or title number can locate every repository with holdings about it, without prior arrangement, and the obligation to answer makes the query complete (R-DISCOVERY). No party sees every query or sits in the data path (R-DATA-PATH). Restricted credentials are never returned by the query, only through the normal access route (R-ENTITLEMENT), and repositories are asked to record queries so a subject can learn who asked (R-CONTROLLER).
 
-**Strongest counter-argument.** The decision map separates whether a subject's existence is disclosable from what is true of it, and the specification does not settle the first: until it does, only a requester already entitled to read something learns of a holding, which excludes the newly instructed party the requirement describes. If nobody holds Property and Title between sales, there is nothing to find.
+**Strongest counter-argument.** A party instructed before the property is marketed still gets no answer until its instruction is on the record, which is the newly instructed party the requirement describes. Confirming a marketed sale lets anyone willing to ask property by property assemble a list, and limits slow that without preventing it. If nobody holds Property and Title between sales, there is nothing to find.
 
-**What would change the reading.** A decision that existence may be disclosed to any accredited requester would make the query serve R-DISCOVERY fully. A decision that it may not would leave discovery dependent on prior entitlement, and a central index with its own access control would become a serious alternative.
+**What would change the reading.** Evidence of bulk copying that the limits do not hold, or so many repositories that queries fail, would each reopen it: the first towards narrower disclosure, the second towards an index that names repositories. A decision on what evidence of instruction suffices before marketing would close the remaining gap.
 
 **Status in the specification.** Provisional (consultation Q-SUBJECT-DISCOVERY).
 
 **Requirements.** R-DISCOVERY, R-ENTITLEMENT, R-CONTROLLER, R-DATA-PATH.
 
-**Specification.** [03 §6.4, §6.5](/specs/03-did-methods/); [00 §5.3](/specs/00-architecture-overview/); [04 §5](/specs/04-openid-federation/); [18 §5, §7](/specs/18-architecture-alternatives/).
+**Specification.** [03 §6.4, §6.5](/specs/03-did-methods/); [11 §7.4](/specs/11-api-design/); [00 §5.3](/specs/00-architecture-overview/); [04 §5](/specs/04-openid-federation/); [18 §5, §7](/specs/18-architecture-alternatives/).
 
 ---
 
@@ -417,19 +419,19 @@ When a design changes, the entry for each decision it bears on changes in the sa
 
 ### 5.9 PDR-S6-9: Disclosure classification
 
-**Reading: Options not lettered.** Four levels (public, transaction participants, role-restricted, party only) and a personal-data flag. The issuer assigns them inside the signed credential, every credential carries exactly one access policy, and the policy travels with the fact into composed state and copies.
+**Reading: Options not lettered.** Four levels (public, transaction participants, role-restricted, party only) and a personal-data flag. The issuer assigns them inside the signed credential, no system classifies by the kind of data, every credential carries exactly one access policy, and the policy travels with the fact into composed state and copies.
 
-**Reasons.** A fact's class can be read from the fact itself, without asking the issuer, and no holder or relaying platform can change it (R-CLASSIFICATION). Anyone passing composed state on applies each path's policy to the receiver (R-COPIES). Role restrictions narrow access below the transaction (R-ENTITLEMENT).
+**Reasons.** A fact's class can be read from the fact itself, without asking the issuer, and no holder or relaying platform can change it (R-CLASSIFICATION). Anyone passing composed state on applies each path's policy to the receiver (R-COPIES). Role restrictions, and recipients named by identifier, narrow access below the transaction (R-ENTITLEMENT).
 
-**Strongest counter-argument.** Title register extracts are classed for transaction participants although the register is public, so the framework adds a step the source does not, which is the case R-PUBLIC tests (02 §7.3 gives the reason). The participants level gives every role in a transaction every fact at that level, including personal data such as proprietors' names. The taxonomy is not reasoned against S6-4 and S6-8.
+**Strongest counter-argument.** Everything rests on the issuer choosing well: a fact marked too openly is shared by every system that follows the policy, and the guidance for issuers is advice. The recommended policy for a title register extract is transaction participants although the register is open to anyone, so the framework adds a step the source does not, which is the case R-PUBLIC tests (02 §7.3 gives the reason). The participants level gives every role in a transaction every fact at that level, including personal data such as proprietors' names. The taxonomy is not reasoned against S6-4 and S6-8.
 
-**What would change the reading.** A decision that facts public at source stay public in the framework would reclassify the title register. Evidence that the participants level discloses more than roles need would argue for finer classes or per-recipient issue as the norm.
+**What would change the reading.** A decision that facts public at source stay public in the framework would change that recommendation. Evidence that the participants level discloses more than roles need would argue for finer classes or per-recipient issue as the norm.
 
 **Status in the specification.** Provisional (consultation Q-ACCESS-CONTROL, Q-FILE-ACCESS).
 
 **Requirements.** R-CLASSIFICATION, R-PUBLIC, R-ENTITLEMENT, R-COPIES.
 
-**Specification.** [02 §7.1, §7.2, §7.3](/specs/02-vc-data-model/); [07 §4.5](/specs/07-state-assembly/); [16 §8.2](/specs/16-framework-ontology/).
+**Specification.** [02 §7.1, §7.2, §7.3, §7.9](/specs/02-vc-data-model/); [07 §4.5](/specs/07-state-assembly/); [16 §8.2](/specs/16-framework-ontology/).
 
 ---
 

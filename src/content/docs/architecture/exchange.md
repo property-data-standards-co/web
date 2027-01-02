@@ -51,9 +51,19 @@ OAuth carries the answer on each call. Signed credentials and their terms of use
 1. **Who is calling?** The caller signs its OAuth login with the key in its DID document. There are no API keys to share.
 2. **What is its role in this sale?** That comes from a relationship credential, such as a `Representation`, `TransactionRole` or `Offer`. A system that holds the transaction checks the credentials it already has. Anywhere else, the caller presents them once and receives a token that lasts about five minutes and works only with its own key.
 3. **What does the role reach?** That transaction, its property and titles, and the parties to it. Nothing else.
-4. **What may that role read?** Each credential's `termsOfUse` says, and it is checked on every read ([02 §7](/specs/02-vc-data-model/#7-terms-of-use)).
+4. **What may that role read?** Each credential's `termsOfUse` says, and it is checked on every read ([02 §7](/specs/02-vc-data-model/#7-terms-of-use)). The kind of data never decides it. A credential with missing or unclear terms is refused.
 
 When a relationship credential is revoked, the access ends with it. A conveyancer's access also ends when their client's role does.
+
+Terms can also name particular readers by their DID, whether or not they have a role. What is addressed to a person alone is closed to their representatives, unless that person says otherwise when they appoint them.
+
+### Example: a seller's answers, reviewed first
+
+1. A seller completes a property information form and signs it. Its terms let only their conveyancer read it, and let that conveyancer release it to the parties to the sale.
+2. The conveyancer reviews the answers and signs a release.
+3. The buyer's conveyancer is told that something new is available, and reads the form. It is still the seller's own signed statement.
+
+Issuers choose these terms, so the choice matters. [Choose Terms of Use](/docs/guides/terms-of-use/) explains how.
 
 ### Example: a lender reads the title
 
@@ -69,7 +79,24 @@ A lender wants to read a title credential held by a separate repository.
 
 A buyer's offer gives them the role of Prospective Buyer as soon as they make it, without waiting for the seller to accept. A serious bidder can then read early every credential whose terms of use admit that role, and nobody stands between a buyer and a sale.
 
-The cost is that anyone willing to sign an offer can read every credential whose issuer opened it to transaction participants. Offers are signed, reads can be recorded, and an issuer can restrict anything more sensitive to named roles or recipients. Whether this is the right balance is part of [Q-ACCESS-CONTROL](/consultation/#q-access-control).
+The cost is that anyone willing to sign an offer can read every credential whose issuer opened it to transaction participants. Offers are signed, reads can be recorded, and an issuer can restrict anything more sensitive to named roles or recipients. Whether this is the right balance, and whether a buyer should be identified first, is part of [Q-ACCESS-CONTROL](/consultation/#q-access-control).
+
+## Finding a sale
+
+The transaction's identifier leads to its record, so it should travel with the sale: in the instruction to a conveyancer, in the memorandum of sale and, once the property is marketed, in the listing. Having it gives no access by itself.
+
+A party that knows only the UPRN or title number asks the repositories, which the framework's registry lists. What they answer depends on whether the property is on the market:
+
+- **Being marketed:** the repository confirms the sale to anyone who asks, and gives its identifier and nothing more about it. The listing has already made the sale public.
+- **Not being marketed:** the repository confirms it only to someone already entitled to read something restricted in it. Anyone else gets the same answer as if there were no sale.
+
+This is a working assumption under [Q-SUBJECT-DISCOVERY](/consultation/#q-subject-discovery), set out in [03 §6.5](/specs/03-did-methods/#65-subject-discovery).
+
+### Protection against bulk copying
+
+Looking up one property is easy, and copying the whole market is not offered. Each question names one property or title, nothing lists what a repository holds, and there is a published limit on how many properties one person or firm can look up in a period. There is also a limit on how many sales one person's unaccepted offers can open.
+
+Buyers and sellers are never limited in reading about their own sale, whether they do it themselves or through software acting for them. These measures make copying slow and visible. They can't make it impossible ([11 §7.4](/specs/11-api-design/#74-bulk-copying)).
 
 ## AI agents
 

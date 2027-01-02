@@ -4,11 +4,13 @@ description: "PDTF 2.0 specification document."
 ---
 
 
-**Version:** 0.3 (Draft)
+**Version:** 0.4 (Draft)
 **Date:** 2 January 2027
 **Author:** Ed Molyneux
 **Status:** Draft. The exchange model is a working assumption, held open by consultation Q-EXCHANGE
 **Parent:** [00 — Architecture Overview](/specs/00-architecture-overview/)
+
+**Changes in v0.4:** What an offer opens is described by each credential's terms of use and not by kinds of data (§4.3), and a deposit without a usable access policy is refused (§6.1), following [02 §7.1](/specs/02-vc-data-model/) (D46). §4.3.1 (new) proposes that an offer opens restricted data once its buyer is identified (D45, not decided). §7.4 (new) limits bulk copying, and leaves a party's access to its own sale without a limit (D44). §7.1: a read from a repository outside a transaction names a subject. §9.3, §11 and §14 follow.
 
 **Changes in v0.3:** §4.2 says which key signs a role presentation, by reference to [02 §9](/specs/02-vc-data-model/), and sets its longest life. §13 points to the roles of [15 §1](/specs/15-conformance-testing/).
 
@@ -160,7 +162,7 @@ Every call that needs authorisation uses OAuth 2.0 under the FAPI 2.0 Security P
 
 Where a firm's account provider holds its key, the provider signs the client assertion and the DPoP proof key stays with the firm's own software.
 
-A DID proves identity and nothing else. Any DID can authenticate, and one with no role and no `recipients` entry can read only `public` credentials. That keeps entry open without opening the data.
+A DID proves identity and nothing else. Any DID can authenticate, and one with no role can read only `public` credentials, and any `partyOnly` one that names it in `recipients` ([02 §7.7](/specs/02-vc-data-model/)). That keeps entry open without opening the data.
 
 ### 4.2 Two Kinds of Token
 
@@ -197,11 +199,38 @@ A system MUST count a role for access when both of these hold:
 1. **The relationship.** The caller is the party named in a relationship credential that references the transaction, was issued by the party its type requires ([02 §3](/specs/02-vc-data-model/)), and is valid and unrevoked.
 2. **The client.** Where the role is to act for someone, under a Representation, the represented party also holds a role in the transaction that counts under this section. A representative's access therefore ends when their client's does.
 
-A caller that fails either is treated as holding no role. It can still read `public` credentials, and any that name it in `recipients`.
+A caller that fails either is treated as holding no role. It can still read `public` credentials, and any `partyOnly` one that names it in `recipients` ([02 §7.7](/specs/02-vc-data-model/)).
 
-**An offer counts as soon as it is made.** A buyer issues their own Offer ([02 §3.7a](/specs/02-vc-data-model/)), and it gives them the role of Prospective Buyer without waiting for the seller or the orchestrator to agree (D38). A serious bidder can then check the title and searches before the offer is accepted, and no one stands between a buyer and a sale (R-PARTICIPATION).
+**An offer counts as soon as it is made.** A buyer issues their own Offer ([02 §3.7a](/specs/02-vc-data-model/)), and it gives them the role of Prospective Buyer without waiting for the seller or the orchestrator to agree (D38). A serious bidder can then read what issuers have shared with the parties to the sale before the offer is accepted, and no one stands between a buyer and a sale (R-PARTICIPATION).
 
-**The cost** is that anyone willing to sign an offer can read whatever is classified `transactionParticipants`, which includes the title register, searches and the seller's answers. Three things limit that. The offer is signed under the buyer's DID, so there is a record of who made it. Each read can be recorded against that DID (§13). And an issuer that wants a fact kept from bidders classifies it `roleRestricted` or `partyOnly`, or names its `recipients` ([02 §7.3, §7.7](/specs/02-vc-data-model/)).
+**The cost** is that anyone willing to sign an offer can read every credential about the sale whose issuer set `transactionParticipants`. What that amounts to depends wholly on the terms each issuer chose, and no kind of data is opened as such. Three things limit that. The offer is signed under the buyer's DID, so there is a record of who made it. Each read can be recorded against that DID (§13). And an issuer that wants a fact kept from bidders makes it `roleRestricted` or `partyOnly`, or names its `recipients` ([02 §7.3, §7.7, §7.9](/specs/02-vc-data-model/)).
+
+#### 4.3.1 An Identified Buyer
+
+:::caution[Proposed: not decided]
+This section is a proposal in this draft, held open by consultation [Q-ACCESS-CONTROL](/consultation/#q-access-control). Without it, any signed offer opens restricted data.
+:::
+
+> **Decision D45 (proposed):** An offer opens restricted data once its buyer is identified: a verified identity is linked to the DID that signed it. For a buyer who is already identified, that is as soon as the offer is made.
+
+**It gates the data, not the offer.** Here and below, restricted data means any credential whose issuer did not mark it `public`, and being identified opens only what the credential's own terms allow a Prospective Buyer. Anyone can make an offer, and the seller sees it. Until the buyer is identified the role of Prospective Buyer reaches only `public` credentials. When proof arrives the rest opens, with no further step and nobody's approval.
+
+**What counts as identified.** The system holding the record accepts either of these about the buyer's DID, if it is valid, unrevoked and from an issuer authorised for it:
+
+- an IdentityBinding credential ([02 §3.9](/specs/02-vc-data-model/)), which SHOULD be used where there is one, because it says that a check was made and shows none of its results;
+- a check credential answering the identity check instrument ([02 §3.10](/specs/02-vc-data-model/)), if it reports the person's identity as confirmed.
+
+The buyer, or their account provider for them, sends it with the offer or later. The system uses it only for this test. It MUST NOT pass it to another party on the strength of the offer. The seller learns that the buyer is identified, and not who checked or what was found.
+
+**One check serves many offers.** The proof is about a person and names no sale, so a buyer is checked once and can use it for every offer until it expires or is revoked. Nobody pays for a check for each property.
+
+**Joint buyers.** Each signs a credential of their own about the offer ([02 §3.7a](/specs/02-vc-data-model/)), and each reads under their own DID. Each is therefore identified separately, and one who is not yet identified does not hold up the other.
+
+**Companies.** Where the buyer is an organisation, two things are needed: an account provider, or a registration in the organisation's DID document that the system can confirm, establishes which organisation it is; and the person who signs for it is identified as above. The offer records the organisation as buyer and not that person.
+
+**It is not a due diligence check.** It establishes that a real, traceable person stands behind the offer. Whether a firm can rely on it for its own obligations is a separate question ([02 §7.8](/specs/02-vc-data-model/)).
+
+**The cost** falls on a buyer with no check, who has to complete one before reading anything an issuer shared with the parties to the sale. That is a step between a buyer and a sale, and it excludes someone who cannot prove their identity by the accepted means. Against that, sellers' restricted data is open only to people who can be held to account, and the limit per person in §7.4 has real effect.
 
 ### 4.4 What a Role Reaches
 
@@ -347,9 +376,9 @@ The credential is sent in its secured form, as `application/vc+jwt`, to the `/cr
 
 Before storing a credential, the receiving system MUST:
 
-1. verify it as a relying party would: structure, signature, pinned contexts, schema, validity and status ([02 §9](/specs/02-vc-data-model/));
+1. verify it as a relying party would: structure, including exactly one usable access policy ([02 §7.1](/specs/02-vc-data-model/)), signature, pinned contexts, schema, validity and status ([02 §9](/specs/02-vc-data-model/));
 2. confirm that its issuer is authorised for what it states ([04 §7](/specs/04-openid-federation/));
-3. confirm that it belongs to the record: its subject is an entity in the transaction's graph or one the repository holds, or it is a relationship that references the transaction.
+3. confirm that it belongs to the record: its subject is an entity in the transaction's graph or one the repository holds, or it is a relationship that references the transaction, or a release of a credential it holds, which is checked as [02 §7.10](/specs/02-vc-data-model/) says.
 
 The depositor need not be the issuer, because the checks are on the credential. A receiving system's checks do not replace those of a relying party, which MUST verify what it reads for itself.
 
@@ -374,9 +403,10 @@ An orchestrator or repository that holds a record MUST NOT refuse a credential f
 
 `GET /credentials` returns the credentials the caller may read, in their secured form. It can be narrowed by `subject`, `instrument`, `type` or `issuer`.
 
+- A read at a `PdtfRepositoryEndpoint` MUST name a `subject`. A repository MUST refuse one that does not, because the answer would be everything it holds.
 - The system MUST apply [02 §7.5](/specs/02-vc-data-model/) and [§7.7](/specs/02-vc-data-model/) before any other filter.
 - Where a credential exists that the caller may not read, the system MUST NOT say so. A request for it by `id` gets the same `404 Not Found` as one that does not exist.
-- Results come in pages, and `next` leads to the following one. Each answer also carries a `cursor` marking where the read ended, which can be kept and passed later as `after`. The answer then holds only what has been added since, and the identifiers of credentials whose status has changed since.
+- Results come in pages, and `next` leads to the following one. Each answer also carries a `cursor` marking where the read ended, which can be kept and passed later as `after`. The answer then holds only what has been added, or released to the caller ([02 §7.10](/specs/02-vc-data-model/)), since, and the identifiers of credentials whose status has changed since.
 
 The `after` cursor is how a system recovers from missed events. It asks what has changed since it last looked, and needs no record of which events it received.
 
@@ -391,6 +421,35 @@ A system that serves several parties to a sale can keep its own copy by watching
 - Such a system MUST apply each party's access separately. What it read for one party MUST NOT be shown to another unless that party may read it too, for example where one system serves both the seller and the buyer.
 - It MUST NOT offer its copy to others as the record. A party that asks is referred to the home (§3.1).
 - When a party's access ends, its copy is no longer kept up to date. What was already read may be kept under that party's own retention duties ([14 §7.5](/specs/14-credential-revocation/)).
+
+### 7.4 Bulk Copying
+
+:::caution[Working assumption: provisional, consultation Q-ACCESS-CONTROL]
+This section is the single statement of how a system guards against its contents being copied wholesale. It is held open with the access rules by consultation [Q-ACCESS-CONTROL](/consultation/#q-access-control).
+:::
+
+> **Decision D44:** Access to one property at a time is easy. Access to everything at once is not offered. A party's access to its own sale has no limit.
+
+That a property is for sale, and the facts classified `public` about it, can be seen by anyone. A copy of the whole collection is different: it serves whoever takes it, and puts the details of every seller's home in a place they cannot see or control.
+
+**What is never limited.** A system MUST NOT limit how much a party with a role reads about its own sale, or how often within reason, and this holds whether the party reads in person, through its account provider, or with any other software or agent acting for it. A seller preparing a pack for their own property has the Seller role from the start, and the whole of §4.4 with it.
+
+**No way to list.** A system MUST NOT offer an operation that lists the transactions, properties or titles it holds to a caller that has no role on them. Find takes one identifier in full ([03 §6.5](/specs/03-did-methods/)), with no partial match, range or area. A Transaction DID is not guessable ([03 §4.3](/specs/03-did-methods/)).
+
+**Limits count properties, not calls.** A system MUST limit the number of different properties and titles that one caller without a role on them can find, read or watch in a period. Someone looking for a home looks at dozens. A system copying the market looks at thousands.
+
+- The caller counted is the person or firm, by DID, and not the account provider or software they use. Otherwise a provider serving many buyers would reach the limit on their behalf.
+- A caller whose DID an accredited account provider hosts, or that is itself in the federation, has the standard limit. Calls with no token, or from a DID nobody has checked, MAY have a lower one, because such DIDs cost nothing to make.
+- Limits MUST be published, and the same for every caller of the same kind. A system MUST NOT use them to disadvantage a competitor (R-PARTICIPATION).
+- A caller that reaches a limit receives `limit-reached` (§11) and is told when it can ask again. It is slowed, and not shut out.
+
+**Offers.** An offer opens a sale's restricted data as soon as it is made (§4.3, D38), or as soon as its buyer is identified under the proposal in §4.3.1, so offers made only to collect what issuers shared with the parties would be the most valuable route for a copier. A system MUST also limit the number of different sales that one person's unaccepted offers open in a period. An offer beyond the limit is still a valid offer. It is deposited, and the seller sees it. The access it would give waits until the period has passed, an earlier offer ends, or this one is accepted. The limit SHOULD be set where no genuine buyer would meet it.
+
+**Use of what is read.** A system SHOULD publish terms for what it serves, which allow use for a sale, a purchase or the reader's own property, and rule out building a copy of the collection. Terms cover the service only. They cannot restrict a fact that its source publishes for reuse, and anyone may still obtain it from that source (R-PUBLIC).
+
+**Consequences.** A system that finds a pattern of copying records the evidence, and MAY suspend that caller's access to sales in which it has no role. It gives the caller the reason and a way to challenge it. Where the caller holds a Trust Mark, the system reports it to the mark's issuer, and the mark's policy states when copying is a ground for withdrawal ([04 §10.5](/specs/04-openid-federation/)).
+
+**What this does not stop.** A patient copier, or one using many identities, can still collect data slowly. These measures make that expensive and visible, and do not make it impossible. They rest most on how hard an identity is to obtain, which is the reason for the proposal in §4.3.1.
 
 ---
 
@@ -468,8 +527,10 @@ Event type identifiers begin `https://trust.propdata.org.uk/events/`.
 ### 9.3 Who Is Told
 
 - A transmitter MUST accept a subject only from a receiver that holds a role on it, or may read a credential about it.
+- Subscriptions to properties and titles on which the receiver holds no role count towards the limits of §7.4.
 - It MUST NOT send an event about a credential to a receiver that may not read that credential. An event would otherwise reveal that it exists.
 - It MUST end a subscription when the receiver's access ends, and send `access-ended`.
+- When a release opens a credential to a receiver ([02 §7.10](/specs/02-vc-data-model/)), it sends `credential-available` for the original. When the release is withdrawn, the receiver hears no more about that credential.
 - A receiver that serves several parties subscribes once for each, so that each subscription can end on its own.
 
 ### 9.4 What an Event Is Worth
@@ -505,6 +566,7 @@ Errors use Problem Details (RFC 9457). The `type` begins `https://trust.propdata
 | `order-closed` | 409 | The order is already fulfilled or declined, and cannot be cancelled |
 | `credential-rejected` | 422 | A deposited credential failed a check, which the error names |
 | `instrument-not-offered` | 422 | The provider does not answer that instrument |
+| `limit-reached` | 429 | The caller has reached a limit of §7.4. `Retry-After` says when it can ask again |
 | `subject-not-covered` | 422 | The provider has no source for that subject |
 
 An error MUST NOT reveal that a restricted credential exists (§7.1).
@@ -564,6 +626,8 @@ A v1 webhook posts each new claim in full to the subscriber. An event here names
 | 11 | Should the home be able to see that a call rests on a standing permission (§4.8)? | It could be a signed credential from the account holder, which the home checks. That is stronger evidence than the provider's word, at the cost of another credential type |
 | 12 | Which calls move a record from one home to another? | §8.1 states the rules. The instruction, the one-off read and the confirmation need operations of their own |
 | 13 | What happens to a record whose home fails or closes without handing over? | Issuers can deposit again what they issued. Whether an encrypted spare copy should be required is open ([00 §12.4](/specs/00-architecture-overview/)) |
+| 14 | Should an offer open restricted data only for an identified buyer (§4.3.1, D45)? | Proposed. Without it, a buyer who made their own `did:key` may have been checked by nobody, and can make another at no cost, so a limit per person does not bind them. Also to settle: the lowest level of assurance accepted, how old a check may be, and how a company's signatory shows authority to act for it |
+| 15 | Who sets the limits of §7.4? | If each system sets its own, the strictest decides what a buyer can do. A floor set for the framework, for the `repository` and `orchestrator` marks, would prevent that |
 
 ---
 
@@ -575,3 +639,5 @@ A v1 webhook posts each new claim in full to the subscriber. An event here names
 | **D38** | A buyer's Offer gives the role of Prospective Buyer, and the access that goes with any role, as soon as it is issued | Working assumption (consultation Q-ACCESS-CONTROL) |
 | **D41** | The record of a transaction has one home at a time, the orchestrator or a repository it chooses, and is not mirrored | Working assumption (consultation Q-EXCHANGE) |
 | **D42** | An account holder can give their provider a standing permission to read and watch, and never to sign statements | Working assumption (consultation Q-ACCESS-CONTROL) |
+| **D44** | One property at a time is open to anyone it is public to; the whole collection is not offered; a party's access to its own sale is not limited | Working assumption (consultation Q-ACCESS-CONTROL) |
+| **D45** | An offer opens restricted data once a verified identity is linked to the buyer who signed it | Proposed, not decided (consultation Q-ACCESS-CONTROL) |
