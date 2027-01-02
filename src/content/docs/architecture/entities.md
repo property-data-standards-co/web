@@ -69,7 +69,7 @@ Everyone else is linked to the party they act for. A buyer's conveyancer holds a
 
 ### Access control and traversal
 
-Because every relationship is a credential that references the Transaction, the graph itself is the access model. No central ACL is required. A party asking for transaction data presents the credential that ties them to it: a conveyancer presents their `Representation`, a lender their `TransactionRole`, a buyer their `Offer`. The holder of the data validates the chain — this Representation names a party who holds an accepted Offer on this Transaction — and decides what to release. How scoped, time-limited consent should sit on top of this is an [open consultation question](/consultation/).
+Because every relationship is a credential that references the Transaction, the graph itself is the access model. No central ACL is required. What ties a party to the transaction is a credential: a conveyancer's `Representation`, a lender's `TransactionRole`, a buyer's `Offer`. The system holding the data checks the one it already has, or the party presents it. The system validates the chain (this Representation names a party who holds an Offer on this Transaction) and releases what each credential's terms of use allow. [Authentication & Exchange](/architecture/exchange/#how-access-is-decided) sets out the steps. How scoped, time-limited consent should sit on top of this is an [open consultation question](/consultation/).
 
 ## The governing principle
 

@@ -19,8 +19,8 @@ The result: property data that is independently verifiable, portable between sys
 | **Entity identifiers** | Internal database document IDs | URNs: `urn:pdtf:titleNumber:{value}`, `urn:pdtf:uprn:{value}` |
 | **Verification** | Trust the platform serving the data | Cryptographic proof — verify the signature, not the intermediary |
 | **Provenance** | OIDC-derived evidence schema (deeply nested) | Simpler evidence model reflecting actual usage patterns |
-| **Access control** | Platform-enforced role checks | Per-credential `termsOfUse` + participation credential presentation |
-| **Interoperability** | REST API, platform-specific | DID documents with service endpoints, MCP-compliant API |
+| **Access control** | Platform-enforced role checks | Per-credential `termsOfUse`, applied to the role a party's relationship credential gives it |
+| **Interoperability** | REST API, platform-specific | One property API and an MCP binding, found through DID documents; OpenID4VCI and OpenID4VP for wallets (provisional) |
 | **Trust** | Single platform trust | Federated trust via OpenID Federation (relying on Trust Anchors, Federation Entity Statements, and Property Trust Marks like `pdtf-verified-issuer` and `regulated-conveyancer`) |
 
 ## The entity graph

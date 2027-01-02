@@ -4,9 +4,11 @@ description: "PDTF 2.0 specification document."
 ---
 
 
-**Version:** 0.17 (Draft)
-**Date:** 31 December 2026
+**Version:** 0.18 (Draft)
+**Date:** 1 January 2027
 **Author:** Ed Molyneux
+
+**Changes in v0.18:** Sub-spec [11](/specs/11-api-design/) is written, and owns how credentials are requested, delivered and read: one property API between systems, and OpenID4VCI and OpenID4VP for wallets (D37, provisional, consultation Q-EXCHANGE). §1, §2, §4.2, §4.5, §5.3, §5.4, §6, §9, §11 and §12 follow. §12.1 no longer lists JARM, which the FAPI 2.0 Security Profile does not require. §3.4 and §5.4: when a role counts for access and what it reaches are stated in 11 §4.3 and §4.4 (provisional, consultation Q-ACCESS-CONTROL). §6.6.2: an orchestrator admits parties whose role rests on a TransactionRole; others join by their own credentials.
 
 **Changes in v0.17:** §3 lists the PersonCredential ([02 §3.10](/specs/02-vc-data-model/), proposed).
 
@@ -46,7 +48,7 @@ description: "PDTF 2.0 specification document."
 
 PDTF 2.0 is the property-specific domain profile for the emerging UK digital identity and credentials ecosystem. It defines property credential types, trust marks, and composition rules within the OpenID Federation framework.
 
-Where PDTF v1 bound property data to a single platform's verified claims model, PDTF 2.0 makes property data portable, independently verifiable, and interoperable — by adopting the same standards that UK Smart Data, GOV.UK Wallet, and the EU Digital Identity Architecture are converging on: **OpenID Federation** for trust, **OID4VCI** for credential issuance, **OID4VP** for credential presentation, and **FAPI 2.0** for high-assurance API security.
+Where PDTF v1 bound property data to a single platform's verified claims model, PDTF 2.0 makes property data portable, independently verifiable, and interoperable — by adopting the same standards that UK Smart Data, GOV.UK Wallet, and the EU Digital Identity Architecture are converging on: **OpenID Federation** for trust, **FAPI 2.0** for high-assurance API security, and **OID4VCI** and **OID4VP** where a credential moves into or out of a person's wallet.
 
 PDTF's unique contribution is the **domain layer**: an entity graph that decomposes a property transaction into its constituent parts (Transaction, Property, Title, Person, Organisation, and the relationship credentials SellerCapacity, Offer, Gift, Representation, TransactionRole and PropertyTitleLink), a schema system that defines what property credentials contain, and composition rules that assemble individual credentials into coherent transaction state.
 
@@ -77,13 +79,13 @@ This section states what this specification covers. It is the scope of the speci
 | Aspect | PDTF v1 (Current) | PDTF 2.0 |
 |--------|-------------------|-----------|
 | **Data model** | Monolithic `pdtf-transaction.json` (~4,000 paths) | Entity graph: Transaction, Property, Title, Person, Organisation, plus role-embodying relationship credentials SellerCapacity, Offer, Gift, Representation, TransactionRole, and the standing PropertyTitleLink |
-| **Claims** | OpenID Connect verified claims with pathKey:value REPLACE semantics | W3C Verifiable Credentials with sparse objects, issued via OID4VCI |
+| **Claims** | OpenID Connect verified claims with pathKey:value REPLACE semantics | W3C Verifiable Credentials with sparse objects |
 | **Identity** | Platform account identifiers, no universal identifiers | DIDs (`did:web` for persons, organisations and transactions, hosted by account providers where they hold the key; `did:key` for a person holding their own) within a governed OpenID Federation |
 | **Entity identifiers** | Internal database document IDs | URNs: `urn:pdtf:titleNumber:{value}`, `urn:pdtf:uprn:{value}` |
 | **Verification** | Trust the platform serving the data | Cryptographic proof — verify the credential signature, check issuer trust via federation chain |
-| **Credential exchange** | Platform-specific API calls | OID4VCI (issuance) + OID4VP (presentation) — standard protocols |
+| **Credential exchange** | Platform-specific API calls | One property API between systems; OID4VCI and OID4VP for wallets ([11 §2](/specs/11-api-design/), provisional) |
 | **Provenance** | OIDC-derived evidence schema (deeply nested) | Simpler evidence model reflecting actual usage patterns |
-| **Access control** | Platform-enforced role checks | Per-credential `termsOfUse` + OID4VP presentation with participation credentials |
+| **Access control** | Platform-enforced role checks | Per-credential `termsOfUse`, applied to the roles a party's relationship credentials give it |
 | **Trust** | Single platform trust | OpenID Federation trust chain with property-specific trust marks |
 | **Interoperability** | REST API, platform-specific | FAPI 2.0 security profile, MCP + OpenAPI interface, federation metadata discovery |
 | **Data sync** | Platform-to-platform API calls | Encrypted VC replication — GDPR-safe sync with per-recipient envelope encryption *(target architecture; Phase 1 uses platform-level access control)* |
@@ -132,7 +134,7 @@ Because every role-bearing relationship is a credential that references the Tran
 Consider a mortgage lender who needs to view the property data to issue a formal mortgage offer:
 1. **Decision in Principle:** The buyer has a decision in principle from the lender and mentions it with their `Offer`. PDTF defines no credential for it yet; a mortgage entity is future work ([01 §3.1](/specs/01-entity-graph/)).
 2. **Participation:** If the offer is accepted, the lender is added to the roster and issued a `TransactionRole` credential (`role: "Lender"`). They don't have a `Representation` (they aren't acting *for* the buyer, they are funding them).
-3. **Graph Resolution:** The `TransactionRole` acts as the capability token. The lender presents it to the agent's MCP server/adapter. The server validates the chain: "This lender holds a TransactionRole on this `Transaction`, whose buyer holds an accepted `Offer`." Therefore, the lender is authorised to traverse the transaction graph and read the `Property` and `Title` VCs, subject to `termsOfUse`.
+3. **Graph Resolution:** The `TransactionRole` shows the lender's place in the sale, and the TransactionCredential shows which property and titles that place reaches ([11 §4.4](/specs/11-api-design/), provisional). Inside the transaction the system serving it already holds both. Anywhere else the lender presents them once, for a short-lived token. The lender can then traverse the transaction graph and read the `Property` and `Title` VCs, subject to `termsOfUse`.
 
 How a scoped, time-limited consent should sit on top of this for finer-grained access is an open consultation question (01 §9.2).
 
@@ -275,7 +277,7 @@ The `@context` gives each field its meaning, grounded in shared ontologies (§4.
 
 ### 4.2 Relationship to OpenID Verified Claims
 
-PDTF v1 used OpenID Connect verified claims with a `pathKey:value` model. PDTF 2.0 moves to W3C Verifiable Credentials, but the transition is enabled — not complicated — by the OpenID ecosystem's own evolution. OID4VCI and OID4VP now provide standard protocols for issuing and presenting VCs, meaning PDTF credentials live within the same ecosystem as the v1 OIDC claims, just in a more expressive and portable format.
+PDTF v1 used OpenID Connect verified claims with a `pathKey:value` model. PDTF 2.0 moves to W3C Verifiable Credentials, but the transition is enabled — not complicated — by the OpenID ecosystem's own evolution. OID4VCI and OID4VP now provide standard protocols for moving VCs into and out of wallets, so PDTF credentials can live within the same ecosystem as the v1 OIDC claims, in a more expressive and portable format.
 
 Implementers migrating from v1 should note:
 - The `credentialSubject` sparse object replaces `claimPath` + `claimValue`
@@ -331,21 +333,17 @@ Where JWS/JWT appears in PDTF 2.0:
 
 ### 4.5 Credential Issuance and Presentation Protocols
 
-PDTF 2.0 uses OpenID standards for credential exchange:
+Systems exchange PDTF credentials through one small property API, and use OpenID4VCI and OpenID4VP where a person's wallet or an identity from another framework is involved. [11 §2](/specs/11-api-design/) is the single statement of that division and its reasons (D37; provisional, consultation Q-EXCHANGE). The rest of this section covers the wallet protocols.
 
-**OID4VCI (OpenID for Verifiable Credential Issuance)** — how credentials are issued:
-- Adapters and primary sources act as OID4VCI credential issuers
-- Each issuer publishes a credential issuer metadata document at `/.well-known/openid-credential-issuer`
+**OID4VCI (OpenID for Verifiable Credential Issuance)** — how a credential is issued into a wallet:
+- An account provider or data provider that offers it publishes credential issuer metadata at `/.well-known/openid-credential-issuer`. Offering it is optional
 - Credential formats for PDTF's own credentials: `jwt_vc_json-ld` (VCDM 2.0 in JSON-LD, secured as `vc+jwt`), and `ldp_vc` for the optional Data Integrity addition, which the current reference libraries emit (provisional per [02 §2.4](/specs/02-vc-data-model/))
-- Credential types are PDTF-defined: `PropertyCredential`, `TitleCredential`, `SellerCapacityCredential`, `RepresentationCredential`, etc.
-- Pre-authorised code flow for adapter-initiated issuance (no user interaction needed for data lookups)
-- Authorization code flow for user-initiated credential requests
+- Credential types are PDTF-defined: `SellerCapacityCredential`, `RepresentationCredential`, etc.
 
-**OID4VP (OpenID for Verifiable Presentations)** — how credentials are presented:
-- Participants present credentials to prove their relationship to a transaction
+**OID4VP (OpenID for Verifiable Presentations)** — how a credential is presented from a wallet:
+- A person presents credentials to prove who they are, or their relationship to a transaction
 - The verifier's DCQL query names the credentials required. `credential_sets` expresses required combinations and alternatives, and one query can mix formats, for example an identity credential as an mdoc with a PDTF relationship credential ([02 §15.3](/specs/02-vc-data-model/))
 - The VP Token carries the requested credentials, each with its holder's proof of possession
-- Used for both human-initiated flows (wallet) and machine-to-machine (API access)
 - OpenID4VP 1.0's W3C format profiles cite VCDM 1.1. PDTF publishes a profile note for a JSON-LD VCDM 2.0 credential secured as `vc+jwt` ([02 §13.4](/specs/02-vc-data-model/))
 
 ```json
@@ -437,14 +435,13 @@ Discovery in PDTF 2.0 combines OpenID Federation metadata resolution with DID do
 
 2. **DID document** — resolve the entity's DID document for cryptographic keys and service endpoints. For `did:web` entities, this is at the standard `did.json` path.
 
-3. **Credential issuer metadata** — for adapters/issuers, resolve `/.well-known/openid-credential-issuer` for OID4VCI-specific metadata (supported credential types, formats, endpoints).
+3. **Service endpoints** — the DID document lists each operation the entity offers, such as ordering from a data provider or reading from a repository ([03 §6](/specs/03-did-methods/), [11 §3](/specs/11-api-design/)). An issuer that also issues into wallets publishes OID4VCI metadata at `/.well-known/openid-credential-issuer`.
 
 For a transaction, the discovery flow is:
 ```
 Transaction DID (did:web:platform.example.com:transactions:abc123)
   → DID Document (keys, service endpoints including PDTF API and MCP)
   → Federation entity configuration (trust chain, trust marks)
-  → Credential issuer metadata (for adapters providing data to this transaction)
 ```
 
 Finding a transaction, or the holders of facts about a property or title, from the subject's identifier alone is subject discovery. Its working assumption, a query that each repository answers for itself, is stated in [03 §6.5](/specs/03-did-methods/) (provisional, consultation Q-SUBJECT-DISCOVERY).
@@ -453,10 +450,10 @@ Finding a transaction, or the holders of facts about a property or title, from t
 
 To access restricted or confidential VCs (or the pre-composed state derived from them), a requester must:
 
-1. **Present a valid credential via OID4VP** — a SellerCapacity, Offer, Representation, or TransactionRole credential proving their relationship to the transaction
-2. **Prove control of their DID** — implicit in the OID4VP flow (the VP is signed by the holder's key)
-3. **Revocation check** — the presented credential must not be revoked (status list check, [14 §1](/specs/14-credential-revocation/))
-4. **termsOfUse filtering** — the system returns only VCs whose `termsOfUse` policy permits access for the requester's role
+1. **Prove control of its DID**, by authenticating with a key from its DID document ([11 §4.1](/specs/11-api-design/))
+2. **Hold a role that counts** — a SellerCapacity, Offer, Gift, Representation or TransactionRole credential on the transaction, unrevoked ([14 §1](/specs/14-credential-revocation/)) and meeting the conditions of [11 §4.3](/specs/11-api-design/). The system uses the credentials it already holds. Where it holds none, the requester presents them in exchange for a short-lived token ([11 §4.2](/specs/11-api-design/))
+3. **Ask for something that role reaches** — the transaction, its property and titles, and the parties to it ([11 §4.4](/specs/11-api-design/))
+4. **Pass `termsOfUse` filtering** — the system returns only VCs whose `termsOfUse` policy permits access for the requester's role, or that name the requester in `recipients`
 
 Only `public` VCs require no authentication: EPCs, flood risk zones and council tax bands, for example. Title register extracts and local authority searches are `transactionParticipants`, because the register names the proprietors. The classification vocabulary and its examples are stated in [02 §7.2–7.3](/specs/02-vc-data-model/) (provisional, consultation Q-ACCESS-CONTROL).
 
@@ -489,7 +486,6 @@ PDTF 2.0 uses **[OpenID Federation 1.0](https://openid.net/specs/openid-federati
                     │  ──────────────────       │
                     │  Entity Configuration     │
                     │  + Trust Marks held       │
-                    │  + OID4VCI metadata       │
                     └──────────────────────────┘
 ```
 
@@ -499,7 +495,7 @@ PDTF 2.0 uses **[OpenID Federation 1.0](https://openid.net/specs/openid-federati
 
 2. The Trust Anchor issues **subordinate entity statements** for each authorised entity in the federation — these are signed JWTs that bind the subordinate's identifier to its metadata and any constraints.
 
-3. Each **leaf entity** (adapter, issuer) publishes its own entity configuration at its domain, including the trust marks it holds and its OID4VCI credential issuer metadata.
+3. Each **leaf entity** (adapter, issuer) publishes its own entity configuration at its domain, including the trust marks it holds.
 
 4. A **verifier** resolves the trust chain by fetching the leaf entity's configuration, walking up through subordinate statements to the trust anchor, and validating signatures at each level.
 
@@ -624,11 +620,11 @@ EBSI's Root-TAO/TAO hierarchy is conceptually elegant — trust chains are VCs a
 
 **Phase 1 (now): One Operator Holding Every Role**
 - A single operator holds every ecosystem role of [§6.6](#66-ecosystem-roles) and runs the interim Trust Anchor at `https://propdata.org.uk` ([04 §3](/specs/04-openid-federation/); who operates it is held open by consultation [Q-TRUST-ANCHOR](/consultation/#q-trust-anchor))
-- Existing collectors become OID4VCI credential issuers (adapters) as leaf entities
+- Existing collectors become credential issuers (adapters) as leaf entities
 - Each adapter holds trust marks issued by the trust anchor
 - Federation metadata is served from the Trust Anchor's `.well-known/openid-federation` and federation endpoints
 - That operator is the sole account provider for user DIDs
-- "Map-and-wrap": call existing APIs (HMLR OC1, EPC API, EA flood), issue as signed VCs via OID4VCI
+- "Map-and-wrap": call existing APIs (HMLR OC1, EPC API, EA flood), issue as signed VCs
 
 **Phase 2 (medium-term): Federated Governance**
 - Property sector governance body operates the trust anchor (or becomes a higher-level trust anchor above the Phase 1 operator)
@@ -639,7 +635,7 @@ EBSI's Root-TAO/TAO hierarchy is conceptually elegant — trust chains are VCs a
 
 **Phase 3 (future): Government Sources as Trust Anchors**
 - HMLR, MHCLG, Environment Agency publish their own federation entity configurations
-- They become trust anchors or intermediate entities in their own right, issuing credentials directly via OID4VCI
+- They become trust anchors or intermediate entities in their own right, issuing credentials directly
 - Trust marks for adapter proxies carry `proxy_for` indicating the primary source
 - Primary source credentials carry higher trust weight than proxy credentials
 - Verifiers can resolve trust chains to government sources without intermediaries
@@ -660,7 +656,7 @@ The framework has two sets of roles. **Transaction roles** (Seller, Buyer, Conve
 |---|---|---|---|---|
 | **Trust Anchor** | Publishes the federation's root statements and the rules for admission. Holds no data and serves no credentials | Entity Statements for its subordinates | Federation endpoints, the bootstrap bundle ([04 §3, §9.3](/specs/04-openid-federation/)) | Its key, pinned by verifiers |
 | **Trust Mark issuer** | Accredits entities for a role against published criteria ([04 §10.5](/specs/04-openid-federation/)). May be the Trust Anchor or a body it authorises, such as a regulator for conveyancers | Trust Marks | The mark policy at its `ref` URL | Named as a mark issuer in the Trust Anchor's configuration |
-| **Data provider** | Issues credentials about assets. A primary source issuing from its own records is a `root_issuer`; an adapter reproducing a source that does not issue is a `trusted_proxy` and names the source in `proxy_for` ([04 §8](/specs/04-openid-federation/)) | Responses to the instruments it is authorised for, as Property and Title credentials, and PropertyTitleLink credentials where the link's rule makes it the issuer ([01 §3.2](/specs/01-entity-graph/)) | Its status lists, and an issuance endpoint | `pdtf-verified-issuer`, naming each instrument and its trust level |
+| **Data provider** | Issues credentials about assets. A primary source issuing from its own records is a `root_issuer`; an adapter reproducing a source that does not issue is a `trusted_proxy` and names the source in `proxy_for` ([04 §8](/specs/04-openid-federation/)) | Responses to the instruments it is authorised for, as Property and Title credentials, and PropertyTitleLink credentials where the link's rule makes it the issuer ([01 §3.2](/specs/01-entity-graph/)) | Its status lists, and an order endpoint ([11 §5](/specs/11-api-design/)) where it fetches data on request | `pdtf-verified-issuer`, naming each instrument and its trust level |
 | **Account provider** | Holds accounts for persons and firms that do not run their own infrastructure: hosts their DIDs, holds their keys, and signs their assertions only on their action ([02 §3.2.1](/specs/02-vc-data-model/); [06 §3.2](/specs/06-key-management/)). Verifies identity and binds it to the DID | IdentityBinding and SellerCapacity credentials; a person's or firm's own credentials, under that party's DID | Hosted DID documents (`did:web:{provider}:…`), and the status lists for what it issues | `account-provider`, with `delegation.hosted_dids` ([04 §5.4](/specs/04-openid-federation/)) |
 | **Orchestrator** | Runs a transaction. Mints the Transaction DID, hosts its DID document and service endpoints, keeps the roster, admits parties by issuing role credentials, and records milestones. "Orchestration" in other descriptions of a property data exchange | TransactionCredential and TransactionRole credentials | The Transaction DID document and its `PdtfTransactionEndpoint` ([03 §4.3, §6.1](/specs/03-did-methods/)); the transaction's credentials, or pointers to where they are held | `orchestrator` (proposed, [04 §5](/specs/04-openid-federation/)) |
 | **Repository** | Holds credentials about subjects on behalf of others, and answers subject queries ([03 §6.5](/specs/03-did-methods/)). A repository that keeps Property and Title credentials after a sale completes is a *custodian* for the enduring record | Nothing of its own. It serves what others issued, under their access policies ([07 §4.5](/specs/07-state-assembly/)) | Credentials it holds for others; a `PdtfSubjectQuery` service | `repository` (proposed, [04 §5](/specs/04-openid-federation/)) |
@@ -676,7 +672,7 @@ The repository is not called a hub. In descriptions of property data exchange a 
 The orchestrator is the role earlier versions of this specification called "the platform hosting the transaction". It carries the most authority over a sale, because it decides who is admitted.
 
 - **One orchestrator per Transaction.** The Transaction DID is minted under the orchestrator's domain, and its DID document names the orchestrator as `controller`. Other systems taking part in the sale are parties to it, through a TransactionRole such as `platformSupport` ([16 §6.2](/specs/16-framework-ontology/)), or repositories holding its credentials. They do not issue role credentials for it.
-- **Admission on published criteria.** An orchestrator admits a party by issuing it a role credential on evidence of its role, such as an instruction from a seller or buyer, or an accepted Offer for a lender. It publishes the evidence it accepts for each role, records each refusal with the reason, and gives the refused party that record, as a Trust Mark issuer does ([04 §10.5](/specs/04-openid-federation/)). An orchestrator that could refuse a party holding the evidence it publishes would be the single point of refusal R-PARTICIPATION tests for.
+- **Admission on published criteria.** Sellers, buyers, giftors and representatives join by their own relationship credentials, and need no admission from the orchestrator ([11 §4.3, §8](/specs/11-api-design/)). A party whose role rests on a TransactionRole, such as a lender, is admitted by the orchestrator, which issues that credential on evidence of the role, such as an accepted Offer. It publishes the evidence it accepts for each role, records each refusal with the reason, and gives the refused party that record, as a Trust Mark issuer does ([04 §10.5](/specs/04-openid-federation/)). An orchestrator that could refuse a party holding the evidence it publishes would be the single point of refusal R-PARTICIPATION tests for.
 - **Withdrawal.** When a party leaves the sale, the orchestrator revokes its role credential, which removes its access ([14 §7](/specs/14-credential-revocation/)).
 - **Change of orchestrator.** How a Transaction moves to another orchestrator, for example when a firm changes system mid-sale, is not yet specified. The DID cannot move without changing its identifier, so the likely route is a successor Transaction DID that names its predecessor in `alsoKnownAs`, with role credentials reissued under it. This is left open.
 
@@ -793,7 +789,7 @@ To solve this while retaining cryptographic provenance, account providers ([§6.
 2. **Key Provisioning:** The account provider generates a unique key pair for that specific user, held in a managed, HSM-backed key service ([06 §4](/specs/06-key-management/)).
 3. **Session Binding:** When the user logs into the web portal, their session is securely bound to that cloud wallet key.
 4. **Seamless Issuance:** As the user fills out forms, the account provider issues each assertion as a credential under the user's own DID, a `did:web` it hosts, signing with the user's KMS key. The DID document names the account provider as `controller`, so the custody is on the record. The working assumption is stated in [02 §3.2.1](/specs/02-vc-data-model/); it is provisional, consultation Q-CONSUMER-WALLET.
-5. **Presentation:** The account provider uses the user's KMS key to sign the presentation (`vp+jwt`). It delivers the assertions plus the Identity VC to the verifier (e.g. the buyer's conveyancer) through OID4VP.
+5. **Presentation:** The account provider uses the user's KMS key to sign the presentation (`vp+jwt`). It delivers the assertions plus the Identity VC to the verifier (e.g. the buyer's conveyancer) as [11 §4](/specs/11-api-design/) describes.
 
 To the verifier, this looks exactly like a standard OpenID presentation from a personal digital wallet. They receive a credential signed under the person's DID, a DID document showing that an accredited account provider holds the key, and proof that the same key controls the presentation. To the user, it feels like a normal web application.
 
@@ -844,14 +840,14 @@ The `property:` prefix maps to the Property entity. `pdtfPaths.js` becomes a map
 
 Separate domain: `adapters.propdata.org.uk` (separate deployment, potentially open-sourced).
 
-Each adapter is an **OID4VCI credential issuer** and an **OpenID Federation leaf entity**:
+Each adapter is a **data provider** (§6.6) and an **OpenID Federation leaf entity**:
 - Has its own `did:web` identity (DID document at `adapters.propdata.org.uk/{adapter}/did.json`)
 - Publishes federation entity configuration at `adapters.propdata.org.uk/{adapter}/.well-known/openid-federation`
-- Publishes credential issuer metadata at `adapters.propdata.org.uk/{adapter}/.well-known/openid-credential-issuer`
+- Advertises its order endpoint, and the instruments it accepts, in its DID document ([03 §6.3](/specs/03-did-methods/))
 - Holds trust marks from the property sector trust anchor
 - Has its own signing key in an HSM-backed key management service
 - Calls existing source APIs (HMLR OC1, EPC API, EA flood data, LLC API, etc.)
-- Issues signed VCs in PDTF 2.0 format via OID4VCI credential endpoint
+- Takes orders and issues signed VCs in PDTF 2.0 format ([11 §5](/specs/11-api-design/))
 
 ### 9.2 Initial Adapters (from existing collectors)
 
@@ -869,27 +865,23 @@ Every adapter holds the `pdtf-verified-issuer` trust mark ([04 §5](/specs/04-op
 ### 9.3 Adapter Credential Issuance Flow
 
 ```
-OID4VCI Credential Request
-  → Adapter validates requester (OID4VP participation proof or pre-authorised code)
+Order (instrument, subject)
+  → Adapter authenticates the client, and checks any evidence it requires
   → Adapter calls source API
   → Adapter records the response as answers to its instrument (or, with no instrument yet, maps it to the entity schema)
-  → Adapter signs VC with its KMS key
-  → Returns signed VC in OID4VCI credential response
+  → Adapter signs VC with its own key
+  → Returns the signed VC, or deposits it with the system the order names
 ```
 
-The pre-authorised code flow is typical for adapter-initiated issuance: an orchestrator or account provider requests a credential for a specific property/title, and the adapter issues it without user interaction. The authorization code flow is used when a user initiates a credential request through a wallet or application.
+An order may be answered at once or after days. [11 §5](/specs/11-api-design/) states the request, its states and how the result is delivered.
 
 ### 9.4 Access Control for Adapter API
 
-1. Requester presents a **SellerCapacity, Offer, Representation, or TransactionRole credential** via OID4VP
-2. Adapter verifies the VP signature and the contained credential(s)
-3. Adapter checks credential is **not revoked** (status list, 14 §1)
-4. Adapter verifies its own **trust chain** is valid (federation metadata)
-5. Adapter checks `termsOfUse` of the requested credential against requester's role
-6. If authorised: fetch data, issue VC, return
-7. If public data: no authentication required
-
-*(Full spec: `papers/pdtf-v2/12-adapter-access-control.md` — TBD)*
+1. Requester **authenticates** with a key from its DID document ([11 §4](/specs/11-api-design/))
+2. Where the adapter requires evidence of a role, the requester presents its relationship credential, which the adapter verifies and checks is **not revoked** ([14 §1](/specs/14-credential-revocation/))
+3. Adapter checks the `termsOfUse` it will set on the credential against the requester's role
+4. If authorised: fetch data, issue VC, return or deposit it
+5. If the data is public: no role is required
 
 ---
 
@@ -939,7 +931,7 @@ Data hubs that carry PDTF v1 transactions today need to work with PDTF 2.0, not 
 - A hub can continue as a transaction orchestration layer
 - PDTF 2.0 credentials flow through the hub as the data format
 - The hub validates credentials with a conforming validator, including federation trust chain resolution ([13](/specs/13-reference-implementations/))
-- Credential exchange between the hub and participants uses **OID4VP**: participants present credentials to prove their relationship, and the hub presents credentials to participants
+- Credentials move between the hub and other systems through the property API of [11](/specs/11-api-design/): deposit, read and watch. A hub that serves people with their own wallets also accepts presentations by OID4VP
 - A hub's existing claim filtering (confidentiality, role-based) maps to `termsOfUse`
 - A hub can act as a federation intermediate entity, with trust marks authorising it to relay credentials
 - Sub-spec 10 explains the architecture in terms hub operators and other implementers can implement
@@ -948,7 +940,7 @@ Data hubs that carry PDTF v1 transactions today need to work with PDTF 2.0, not 
 
 Comprehensive guide covering:
 - Why VCs and OpenID Federation (business case, not just technical)
-- How a hub handles VCs (receive via OID4VCI, validate, store, present via OID4VP, filter, serve)
+- How a hub handles VCs (receive, validate, store, filter, serve)
 - Migration path from current verified claims to VCs
 - Validator and federation client integration
 - Migration timeline for a hub moving from PDTF v1
@@ -964,10 +956,9 @@ PDTF 2.0 adopts **FAPI 2.0 (Financial-grade API Security Profile)** as its high-
 FAPI 2.0 provides:
 - **Sender-constrained tokens** (DPoP or mTLS) — tokens are bound to the client that requested them, preventing token theft/replay
 - **PAR (Pushed Authorization Requests)** — authorization parameters are sent directly to the server, not via browser redirect
-- **JARM (JWT-Secured Authorization Response Mode)** — authorization responses are signed, preventing response injection
 - **PKCE** — mandatory for all authorization code flows
 
-This is not "FAPI for transport only" — FAPI 2.0 is the security profile for all API interactions, including OID4VCI credential requests and OID4VP presentation flows.
+This is not "FAPI for transport only" — FAPI 2.0 is the security profile for every authorised call. How systems use it, and the two grants that fall outside what its published analysis covered, are in [11 §4](/specs/11-api-design/).
 
 ### 12.2 Unified API: MCP + OpenAPI
 
@@ -978,7 +969,7 @@ The core PDTF API is **MCP-compliant** (Model Context Protocol). Every transacti
 
 Both bindings share the same service layer, authentication model (FAPI 2.0), and credential access rules. The MCP binding is not a wrapper around the REST API — they are peer interfaces to the same operations.
 
-**Core operations (both bindings):**
+**Core operations (both bindings).** The table gives the operations a client library or agent tool offers. The calls between systems beneath them are defined in [11](/specs/11-api-design/).
 
 | Operation | Description |
 |-----------|-------------|
@@ -986,43 +977,29 @@ Both bindings share the same service layer, authentication model (FAPI 2.0), and
 | `fetchCredentials(identifier, options)` | Fetch VCs by entity identifier (UPRN, title number, transaction DID) with optional type/path filtering |
 | `composeState(transactionDid, options)` | Traverse the full entity graph from a transaction DID, collect all VCs, compose state with dependency pruning. Options: v3/v4 format, include provenance |
 | `verifyCredential(vc)` | Verify a single VC: signature check, federation trust chain resolution, revocation status |
-| `issueCredential(type, subject, data)` | Issue a new VC via OID4VCI (adapter/platform only) |
+| `orderCredential(instrument, subject)` | Ask a data provider for a response to an instrument, new or refreshed ([11 §5](/specs/11-api-design/)) |
+| `depositCredential(vc)` | Deliver a signed VC to the transaction or repository that holds the record ([11 §6](/specs/11-api-design/)) |
+| `issueCredential(type, subject, data)` | Issue a new VC (issuer only) |
 | `revokeCredential(id)` | Revoke a VC by flipping its status bit (issuer only) |
 | `listParticipants(transactionDid)` | List the roster and the relationship credentials (SellerCapacity, Offer, Gift, Representation, TransactionRole) for a transaction |
-| `submitOffer(transactionDid, offer)` | Submit a buyer offer |
-| `presentCredentials(presentationDefinition)` | OID4VP credential presentation |
+| `submitOffer(transactionDid, offer)` | Issue a buyer's Offer credential and deposit it |
+| `watch(subject)` | Be told when something about a subject changes ([11 §9](/specs/11-api-design/)) |
+| `presentCredentials(query)` | Present credentials, for a token or in answer to a wallet request ([11 §4.2, §10](/specs/11-api-design/)) |
 
 **AI agent skill layer:** PDTF publishes agent skills (tool definitions + usage documentation) that allow AI agents to:
 - Build interface code against the API (code generation from the skill)
 - Directly operate on transactions (fetch VCs, compose state, run diligence) via MCP tool calls
-- Authenticate and prove participation via OID4VP without manual credential management
+- Act under the identity and roles of the party they work for, without manual credential management
 
-### 12.3 Authentication via OID4VP
+### 12.3 Authentication and Access
 
-Access to transaction data requires proof that the requester is a participant. Authentication uses OID4VP:
+How a system proves its identity and role is stated in [11 §4](/specs/11-api-design/). In outline:
 
-#### Phase 1: Account Provider Delegation (Custodial)
+- **Identity.** A caller authenticates with a key from its DID document, and receives a short-lived access token that only its own key can use.
+- **Role.** A system that holds the transaction's relationship credentials works out the caller's role from them. Anywhere else, the caller presents its credentials once, in exchange for the token.
+- **People.** A person whose account provider holds their key signs in to the provider, which acts under the person's DID. A person who holds their own key presents from their wallet with OID4VP.
 
-In Phase 1, the account provider holds the user's private key in its key management service. Authentication works via OAuth + OID4VP:
-
-1. **Agent/client authenticates** via FAPI 2.0 flow with the account provider
-2. **Account provider verifies** the user's identity and maps to their DID
-3. **Account provider constructs a Verifiable Presentation (VP)** on behalf of the user using their KMS-held key — the VP contains the user's participation credential(s)
-4. **PDTF service verifies** the VP via OID4VP, confirms participation credential validity and federation trust chain, grants access
-
-```
-Agent → FAPI 2.0 → Account Provider → KMS Sign VP → Agent → OID4VP → PDTF Service → Verify → Access
-```
-
-#### Phase 2: Direct Wallet Auth
-
-When users hold their own keys (wallet binding), standard OID4VP flow:
-
-1. **PDTF service sends presentation request** with a presentation definition specifying required credential types
-2. **User's wallet constructs VP** containing the requested credentials, signed with the wallet key
-3. **PDTF service verifies** the VP signature, credential validity, federation trust chain, and revocation status
-
-In both phases, the participation credential is the authorization — no separate role-check needed.
+A presentation earns a token. It is never itself sent in place of one.
 
 ### 12.4 Platform-to-Platform Sync & VC Encryption
 
@@ -1069,7 +1046,7 @@ With envelope encryption, platforms can sync freely:
 
 When a new participant joins a transaction (e.g. buyer's conveyancer appointed):
 
-1. New Representation credential is issued via OID4VCI
+1. New Representation credential is issued and deposited ([11 §6](/specs/11-api-design/))
 2. Existing encrypted VCs are **re-wrapped** — the CEK for each VC is wrapped with the new participant's X25519 public key and added to the `recipients` array
 3. No re-encryption of the content needed — only the key wrapping changes
 
@@ -1096,7 +1073,7 @@ X25519 key agreement keys are derived alongside Ed25519 signing keys:
 - **`did:key` (self-custody Persons):** The Ed25519 private key is converted to an X25519 private key using the birational map (RFC 7748 §6.1). The `did:key` document implicitly includes both verification and key agreement methods.
 - **`did:web` (provider-hosted Persons and Organisations, self-hosting Organisations, Transactions):** The DID document explicitly lists both an `Ed25519VerificationKey2020` (for signing) and an `X25519KeyAgreementKey2020` (for encryption) in `verificationMethod`, with the latter referenced from `keyAgreement`.
 
-*(Full spec: `papers/pdtf-v2/11-api-design.md` — TODO, `papers/pdtf-v2/12-adapter-access-control.md` — TODO)*
+*(Exchange and API: [11](/specs/11-api-design/). Encryption: sub-spec 12, not yet written.)*
 
 ### 12.6 Environment Separation
 
@@ -1162,14 +1139,14 @@ For local development and unit testing, `did:key` eliminates all infrastructure 
 | 02 | `02-vc-data-model.md` | DRAFTED | W3C VC mapping, evidence model, termsOfUse, claims representation |
 | 03 | `03-did-methods.md` | DRAFTED | did:key, did:web, URN schemes, DID document structure |
 | 04 | [`04-openid-federation.md`](/specs/04-openid-federation/) | Drafted | OpenID Federation trust architecture: Trust Anchor, Entity Statements, Trust Marks, authority to issue by instrument. |
-| 05 | `05-hosted-adapter-services.md` | TODO | Adapter architecture as OID4VCI issuers, federation leaf entities, issuance flow, deployment |
+| 05 | `05-hosted-adapter-services.md` | TODO | Adapter architecture, federation leaf entities, deployment |
 | 06 | `06-key-management.md` | DRAFTED | Key management service, key hierarchy, rotation, wallet binding, federation key handling. X25519 encryption key management deferred to Sub-spec 12. |
 | 07 | `07-state-assembly.md` | DRAFTED | composeV3/V4StateFromGraph, dependency pruning, migration |
 | 08 | `08-diligence-engine-migration.md` | TODO | entity:path mapping, pdtfPaths.js evolution |
-| 09 | `09-data-hub-integration.md` | TODO | OID4VP credential exchange through an existing PDTF v1 data hub; migration guide |
+| 09 | `09-data-hub-integration.md` | TODO | Credential exchange through an existing PDTF v1 data hub; migration guide |
 | 10 | `10-implementer-guide.md` | TODO | Architecture guide for implementers |
-| 11 | `11-api-design.md` | TODO | FAPI 2.0 security profile, MCP + OpenAPI interface, OID4VCI/OID4VP flows, AI agent skills |
-| 12 | `12-access-control-and-encryption.md` | TODO | OID4VP authentication, VP presentation, VC envelope encryption *(Phase 2+)*, platform sync |
+| 11 | [`11-api-design.md`](/specs/11-api-design/) | Draft | Exchange and API design: the property API between systems, proving identity and role, orders, deposits, events, and where OID4VCI and OID4VP apply |
+| 12 | `12-access-control-and-encryption.md` | TODO | VC envelope encryption *(Phase 2+)*, platform sync. Authentication and role are in 11 §4 |
 | 13 | `13-reference-implementations.md` | DRAFTED | VC validator, federation client, graph composer, DID resolver specs |
 | 14 | `14-credential-revocation.md` | DRAFTED | Status mechanism (Bitstring Status List, provisional), status list hosting, revocation flows, cache strategy |
 | 15 | `15-conformance-testing.md` | DRAFTED | Conformance levels, test vectors, interop protocols |
@@ -1228,13 +1205,13 @@ Reordered to reflect the OpenID ecosystem alignment:
 3. **OpenID Federation** (04) — Trust Anchor, Entity Statements, Trust Marks, authority to issue by instrument
 4. **DID methods** (03) — key generation, DID document hosting, federation entity configuration
 5. **Key management** (06) — key management service setup, federation key handling
-6. **One adapter PoC** (05) — EPC adapter as OID4VCI credential issuer with federation entity configuration
+6. **One adapter PoC** (05) — EPC adapter as a credential issuer with federation entity configuration
 7. **State assembly** (07) — composeV3StateFromGraph with validation against existing output
 8. **Reference implementations** (13) — VC validator with federation trust chain resolution, federation client
-9. **API design** (11) — FAPI 2.0 security profile, OID4VCI/OID4VP endpoints, MCP binding
-10. **Access control** (12) — OID4VP participation credential verification
+9. **API design** (11) — the property API of sub-spec 11, FAPI 2.0 security profile, MCP binding
+10. **Access control** (11 §4, 12) — role from relationship credentials, then encryption
 11. **DE migration** (08) — entity:path mapping
-12. **Data hub integration** (09) — OID4VP credential exchange through an existing data hub
+12. **Data hub integration** (09) — credential exchange through an existing data hub
 13. **Implementer guide** (10) — stakeholder guide
 
 ---

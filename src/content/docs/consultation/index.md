@@ -367,16 +367,16 @@ Every credential has a stable, unique subject identifier, and the same document 
 Property data is highly sensitive. How do we ensure that only authorised parties (e.g., a mortgage lender) can access the data?
 
 **The Options:**
-- **Option A (Centralised Hub ACL):** A designated platform or "transaction hub" acts as the data custodian for a specific property transaction. The hub maintains a dynamic Access Control List (ACL) and enforces role-based access rules via secure API gateways. *Benefits:* Immediate certainty of access revocation (no waiting for credential status lists to sync), far simpler to implement for data consumers (standard API keys rather than complex OID4VP presentation logic), and provides a clear single point of accountability for data governance.
+- **Option A (Centralised Hub ACL):** A designated platform or "transaction hub" acts as the data custodian for a specific property transaction. The hub maintains a dynamic Access Control List (ACL) and enforces role-based access rules via secure API gateways. *Benefits:* Immediate certainty of access revocation (no waiting for credential status lists to sync), far simpler to implement for data consumers (standard API keys rather than presenting credentials), and provides a clear single point of accountability for data governance.
 - **Option B (Intent-based Graph Traversal):** The graph itself dictates access. A `Transaction` represents the intent to sell; an `Offer` represents the intent to buy. A lender holding a `TransactionRole` credential on a transaction whose buyer holds an accepted `Offer` is cryptographically authorised to traverse the graph and read the property data directly from the issuers; a scoped, time-limited consent credential could be layered on top of that for finer control. *Benefits:* Removes the need for central API gatekeepers and prevents vendor lock-in around access routing.
 
 **Our Recommendation (Option B):** 
 Using relationship credentials (`Representation`, `TransactionRole`, `Offer`) as capability tokens aligns with the distributed nature of Verifiable Credentials and removes central bottlenecks.
 
-**Working assumption in the spec:** [Sub-spec 02 §7.2–7.5](/specs/02-vc-data-model/#7-terms-of-use) covers the `termsOfUse` classification (`public`, `transactionParticipants`, `roleRestricted`, `partyOnly`), the role identifiers and query-time filtering. [§7.7](/specs/02-vc-data-model/#77-named-recipients) adds named recipients: a credential may narrow any classification except `public` to listed DIDs, and a requester must prove control of one of them.
+**Working assumption in the spec:** [Sub-spec 11 §4](/specs/11-api-design/#4-proving-identity-and-role) says how a system proves its identity and role, when a role counts and what it reaches. A buyer's offer gives access as soon as it is made, before the seller accepts. Bidders can then check the title and searches early, and the cost is that anyone willing to sign an offer can read the title register, searches and seller's answers. [Sub-spec 02 §7.2–7.5](/specs/02-vc-data-model/#7-terms-of-use) covers the `termsOfUse` classification (`public`, `transactionParticipants`, `roleRestricted`, `partyOnly`), the role identifiers and query-time filtering. [§7.7](/specs/02-vc-data-model/#77-named-recipients) adds named recipients: a credential may narrow any classification except `public` to listed DIDs, and a requester must prove control of one of them.
 
 **Consultation Question:**
-> *Does the framing of Transaction (Intent to Sell) and Offer (Intent to Buy) provide a robust enough foundation for distributed access control, or are the practical simplicity and immediate revocation benefits of a Centralised Hub ACL more appropriate for the property industry?*
+> *Does the framing of Transaction (Intent to Sell) and Offer (Intent to Buy) provide a robust enough foundation for distributed access control, or are the practical simplicity and immediate revocation benefits of a Centralised Hub ACL more appropriate for the property industry? Should an offer open restricted data as soon as it is made, once the system running the sale has admitted the buyer, or only once it is accepted?*
 
 ---
 
@@ -390,12 +390,15 @@ Once a credential exists, how is it requested and delivered between different pl
 **The Options:**
 - **Option A (Custom Property REST API):** Define a bespoke, property-specific REST API specification for exchanging data packets. *Benefits:* Can be tailored exactly to conveyancing workflows (e.g., `/fetch-property-pack`, `/submit-enquiries`), uses standard web patterns familiar to all property tech teams, and avoids the steep learning curve of generic credential protocols.
 - **Option B (OID4VCI / OID4VP):** Adopt OID4VCI (OpenID for Verifiable Credential Issuance) and OID4VP (OpenID for Verifiable Presentations). *Benefits:* Standardised, heavily vetted by the global identity community, and ensures interoperability with non-property wallets and infrastructure.
+- **Option C (Property API between systems, OpenID protocols for wallets):** Systems order, deposit, read and watch credentials through one small property API, built on existing standards for identity, authorisation and events. OID4VCI and OID4VP serve exchanges with a person's wallet and identities from other frameworks. *Benefits:* Uses each protocol where it fits. The credential is the same on every route.
 
-**Our Recommendation (Option B):** 
-Adopting existing OIDF standards ensures compatibility with generic enterprise identity infrastructure and reduces the maintenance burden on the property industry.
+**Our Recommendation (Option C):** 
+An earlier version of this page recommended Option B. Working it through showed that the OpenID protocols assume a wallet presenting credentials about its holder. They have no standard way to name the property a credential should be about, or to deliver a result days later, and most exchanges in a sale are between servers. The strongest argument against Option C is that a sector API can cut property data off from the wider credential ecosystem, and every change to it needs coordination. Keeping the credential itself standard limits that cost and does not remove it.
+
+**Working assumption in the spec:** [Sub-spec 11 §2](/specs/11-api-design/#2-which-protocol-serves-which-exchange) states the division, its reasons and what would change it.
 
 **Consultation Question:**
-> *Should OID4VCI and OID4VP be mandated as the standard protocols for exchanging property credentials, or does a custom, property-specific REST API offer a more realistic path to industry adoption?*
+> *Is a small property API between systems, with OID4VCI and OID4VP kept for wallets, the right division? Or should the OpenID protocols serve every exchange?*
 
 ---
 

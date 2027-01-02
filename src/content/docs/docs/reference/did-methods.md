@@ -209,8 +209,8 @@ An adapter DID document SHOULD advertise issuance and status endpoints.
     {
       "id": "did:web:adapters.propdata.org.uk:hmlr#vc-issuance",
       "type": "VcIssuanceEndpoint",
-      "serviceEndpoint": "https://adapters.propdata.org.uk/hmlr/credentials/issue",
-      "credentialTypes": ["TitleCredential", "SellerCapacityCredential"]
+      "serviceEndpoint": "https://adapters.propdata.org.uk/hmlr",
+      "instruments": ["https://trust.propdata.org.uk/schemas/instruments/titleRegister.json"]
     },
     {
       "id": "did:web:adapters.propdata.org.uk:hmlr#status",

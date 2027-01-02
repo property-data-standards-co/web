@@ -4,10 +4,12 @@ description: "PDTF 2.0 specification document."
 ---
 
 
-**Version:** 0.6 (Draft)
-**Date:** 31 December 2026
+**Version:** 0.7 (Draft)
+**Date:** 1 January 2027
 **Author:** Ed Molyneux
 **Status:** Draft. The ten root decisions are traced, and twelve of the decisions within the strands
+
+**Changes in v0.7:** PDR-S5-1, PDR-S6-1 and PDR-S6-10 follow sub-spec [11](/specs/11-api-design/).
 
 **Changes in v0.6:** §5.5 counts the proposed PersonCredential.
 
@@ -63,8 +65,8 @@ When a design changes, the entry for each decision it bears on changes in the sa
 | [PDR-S2-1](#43-pdr-s2-1-subject-model) Subject model | (c) | Specified (D26, D30) | R-SUBJECT, R-REUSE, R-MINIMISATION | [00 §3.6, §3.8](/specs/00-architecture-overview/); [01 §2.1, §3.3](/specs/01-entity-graph/); [02 §2.5](/specs/02-vc-data-model/) |
 | [PDR-S3-1](#44-pdr-s3-1-unit-of-assertion) Unit of assertion | (c) | Specified (design basis) | R-INDEPENDENCE, R-PROVENANCE, R-WITHDRAWAL, R-MINIMISATION, R-ALIGNMENT | [00 §4.1](/specs/00-architecture-overview/); [02 §2.1, §6.1, §8.1](/specs/02-vc-data-model/) |
 | [PDR-S4-1](#45-pdr-s4-1-locus-of-trust) Locus of trust | (c), with (e), (f) | Specified (D8); the anchor's operator is provisional (consultation Q-TRUST-ANCHOR) | R-PARTICIPATION, R-DATA-PATH, R-INDEPENDENCE, R-ENTRY, R-AUTHORITY | [00 §6.1, §6.4](/specs/00-architecture-overview/); [04 §1.2, §2.3, §6.5, §10.5](/specs/04-openid-federation/) |
-| [PDR-S5-1](#46-pdr-s5-1-exchange-model) Exchange model | (c), with (e) | Specified for (c); replication is a target, not specified | R-ALIGNMENT, R-DATA-PATH, R-PARTICIPATION, R-MINIMISATION, R-COPIES | [00 §4.5, §12.4](/specs/00-architecture-overview/); [03 §6.4, §6.5](/specs/03-did-methods/); [18 §4, §7](/specs/18-architecture-alternatives/) |
-| [PDR-S6-1](#47-pdr-s6-1-access-and-consent-model) Access and consent model | (c) | Provisional (consultation Q-ACCESS-CONTROL) | R-MINIMISATION, R-ENTITLEMENT, R-CONTROLLER, R-DATA-PATH, R-ABSENCE | [00 §3.4, §5.4](/specs/00-architecture-overview/); [02 §7.1, §7.5](/specs/02-vc-data-model/); [16 §8.5](/specs/16-framework-ontology/) |
+| [PDR-S5-1](#46-pdr-s5-1-exchange-model) Exchange model | (b), with (c), (e) | Provisional (consultation Q-EXCHANGE); replication is a target, not specified | R-ALIGNMENT, R-DATA-PATH, R-PARTICIPATION, R-MINIMISATION, R-COPIES | [11 §2, §3](/specs/11-api-design/); [00 §4.5, §12.4](/specs/00-architecture-overview/); [03 §6.4, §6.5](/specs/03-did-methods/); [18 §4, §7](/specs/18-architecture-alternatives/) |
+| [PDR-S6-1](#47-pdr-s6-1-access-and-consent-model) Access and consent model | (c) | Provisional (consultation Q-ACCESS-CONTROL) | R-MINIMISATION, R-ENTITLEMENT, R-CONTROLLER, R-DATA-PATH, R-ABSENCE | [11 §4](/specs/11-api-design/); [00 §3.4, §5.4](/specs/00-architecture-overview/); [02 §7.1, §7.5](/specs/02-vc-data-model/); [16 §8.5](/specs/16-framework-ontology/) |
 | [PDR-S7-1](#48-pdr-s7-1-lifecycle-and-currency) Lifecycle and currency | (c), with (b), (d) | Provisional (consultation Q-CREDENTIAL-FORMAT, through the status mechanism); 14 §16 is proposed | R-WITHDRAWAL, R-REUSE, R-LIABILITY | [02 §8.1](/specs/02-vc-data-model/); [14 §1, §2, §16](/specs/14-credential-revocation/) |
 | [PDR-S8-1](#49-pdr-s8-1-framework-operation) Framework operation | No position | Not a matter for the specification (consultation Q-TRUST-ANCHOR) | R-PARTICIPATION, R-DATA-PATH, R-ENTRY | [04 §1.2, §3, §10.1, §10.4, §10.5](/specs/04-openid-federation/); [00 §6.6](/specs/00-architecture-overview/); [18 §4, §6](/specs/18-architecture-alternatives/) |
 | [PDR-S9-1](#410-pdr-s9-1-adoption-path) Adoption path | No position | Not a matter for the specification | R-INCREMENTAL, R-SMALL-FIRM | [00 §8.2](/specs/00-architecture-overview/); [07 §5.1, §8](/specs/07-state-assembly/) |
@@ -76,7 +78,7 @@ When a design changes, the entry for each decision it bears on changes in the sa
 | [PDR-S5-10](#56-pdr-s5-10-subject-discovery) Subject discovery | Options not lettered | Provisional (consultation Q-SUBJECT-DISCOVERY) | R-DISCOVERY, R-ENTITLEMENT, R-CONTROLLER, R-DATA-PATH | [03 §6.4, §6.5](/specs/03-did-methods/); [00 §5.3](/specs/00-architecture-overview/); [04 §5](/specs/04-openid-federation/); [18 §5, §7](/specs/18-architecture-alternatives/) |
 | [PDR-S6-5](#57-pdr-s6-5-encryption-between-parties-and-at-rest) Encryption between parties and at rest | Options not lettered | Specified as a target only; the access tiers are provisional (consultation Q-ACCESS-CONTROL, Q-FILE-ACCESS) | R-CONFIDENTIALITY, R-MINIMISATION, R-CONTROLLER, R-ARTEFACT, R-COPIES | [00 §12.4, §12.5](/specs/00-architecture-overview/); [02 §6.6, §7.7](/specs/02-vc-data-model/) |
 | [PDR-S6-9](#58-pdr-s6-9-disclosure-classification) Disclosure classification | Options not lettered | Provisional (consultation Q-ACCESS-CONTROL, Q-FILE-ACCESS) | R-CLASSIFICATION, R-PUBLIC, R-ENTITLEMENT, R-COPIES | [02 §7.1, §7.2, §7.3](/specs/02-vc-data-model/); [07 §4.5](/specs/07-state-assembly/); [16 §8.2](/specs/16-framework-ontology/) |
-| [PDR-S6-10](#59-pdr-s6-10-entitlement-demonstration) Entitlement demonstration | Options not lettered | Provisional (consultation Q-ACCESS-CONTROL) | R-ENTITLEMENT, R-ABSENCE, R-PARTICIPATION | [00 §5.4, §12.3, §6.6](/specs/00-architecture-overview/); [02 §7.4, §7.5, §7.7](/specs/02-vc-data-model/) |
+| [PDR-S6-10](#59-pdr-s6-10-entitlement-demonstration) Entitlement demonstration | Options not lettered | Provisional (consultation Q-ACCESS-CONTROL) | R-ENTITLEMENT, R-ABSENCE, R-PARTICIPATION | [11 §4](/specs/11-api-design/); [00 §5.4, §6.6](/specs/00-architecture-overview/); [02 §7.4, §7.5, §7.7](/specs/02-vc-data-model/) |
 | [PDR-S7-3](#510-pdr-s7-3-validity-and-refresh-policy-per-data-type) Validity and refresh policy per data type | (c), with (b) | Proposed (14 §16, no consultation question) | R-REUSE, R-WITHDRAWAL, R-LIABILITY | [14 §16.2, §16.3, §16.4, §16.5](/specs/14-credential-revocation/); [07 §4.5](/specs/07-state-assembly/) |
 | [PDR-S7-4](#511-pdr-s7-4-correction-versus-withdrawal) Correction versus withdrawal | Options not lettered | Specified for revocation and suspension; that no reason is recorded is proposed (14 §16.1) | R-WITHDRAWAL, R-LIABILITY | [14 §1, §8, §16.1, §16.6](/specs/14-credential-revocation/) |
 | [PDR-S7-5](#512-pdr-s7-5-supersession) Supersession | (b) | Specified for revocation (14 §1); that the new credential stands alone is proposed (14 §16.1) | R-WITHDRAWAL, R-LIABILITY | [14 §1, §16.1](/specs/14-credential-revocation/); [02 §5.5](/specs/02-vc-data-model/); [07 §7.3](/specs/07-state-assembly/) |
@@ -175,29 +177,29 @@ When a design changes, the entry for each decision it bears on changes in the sa
 
 ### 4.6 PDR-S5-1: Exchange model
 
-**Reading: (c), with (e).** (c), with (e) as a target, which together approach (f). Issuance and presentation use OpenID for Verifiable Credential Issuance and for Verifiable Presentations, with issuers discovered through the federation. Encrypted replication between platforms is a target, to be specified in a sub-spec not yet written.
+**Reading: (b), with (c), (e).** (b) between systems and (c) for wallets, with (e) as a target, which together approach (f). Systems order, deposit, read and watch credentials through one common interface, found through the federation. OpenID for Verifiable Credential Issuance and for Verifiable Presentations serve a person's wallet and identities from other frameworks. Encrypted replication between platforms is a target, to be specified in a sub-spec not yet written.
 
-**Reasons.** Standard issuance and presentation protocols are those that wallet and smart-data ecosystems use, so an extension or a new participant needs no coordinated change to a bespoke interface (R-ALIGNMENT, R-PARTICIPATION). Presentation puts a disclosure decision at the moment a party asks (R-MINIMISATION), and no intermediary sits between parties (R-DATA-PATH). Encrypting replicated credentials per recipient is the route by which a copy stays subject to the original's conditions (R-COPIES).
+**Reasons.** The standard issuance and presentation protocols assume a wallet whose holder is the credential's subject, and have no way to name a property or deliver a result days later, so they are used where a wallet is present and not between servers (R-PARTICIPATION). The interface carries standard credentials and does not describe their contents, so a new instrument needs no change to it. Identity, authorisation and events use existing standards (R-ALIGNMENT). A disclosure decision is made each time a party asks (R-MINIMISATION), and no intermediary sits between parties (R-DATA-PATH). Encrypting replicated credentials per recipient is the route by which a copy stays subject to the original's conditions (R-COPIES).
 
-**Strongest counter-argument.** Much property data moves today by replication, and under replication the disclosure decision at the time of asking disappears, as the decision map notes. The specification names replication as a target without its conditions, so the part of the design that matches current practice is the part that is least specified.
+**Strongest counter-argument.** The decision map's note applies: a bespoke interface can strand the sector from the wallet ecosystem, and a change to it needs coordination. Keeping the credential standard limits that and does not remove it. Much property data also moves today by replication, which the specification names as a target without its conditions.
 
-**What would change the reading.** If replication cannot be conditioned to meet R-COPIES, the reading narrows to (c) alone. If the presentation protocols prove too immature for machine-to-machine use at sector volumes, (b) against a common specification becomes the practical alternative.
+**What would change the reading.** If the OpenID issuance protocol, or a profile of it, gains a way to name a subject and deliver later, or presentation between servers is shown to work at sector volumes, the reading moves towards (c) alone. If replication cannot be conditioned to meet R-COPIES, (e) drops out.
 
-**Status in the specification.** Specified for (c); replication is a target, not specified.
+**Status in the specification.** Provisional (consultation Q-EXCHANGE); replication is a target, not specified.
 
 **Requirements.** R-ALIGNMENT, R-DATA-PATH, R-PARTICIPATION, R-MINIMISATION, R-COPIES.
 
-**Specification.** [00 §4.5, §12.4](/specs/00-architecture-overview/); [03 §6.4, §6.5](/specs/03-did-methods/); [18 §4, §7](/specs/18-architecture-alternatives/).
+**Specification.** [11 §2, §3](/specs/11-api-design/); [00 §4.5, §12.4](/specs/00-architecture-overview/); [03 §6.4, §6.5](/specs/03-did-methods/); [18 §4, §7](/specs/18-architecture-alternatives/).
 
 ---
 
 ### 4.7 PDR-S6-1: Access and consent model
 
-**Reading: (c).** (c) Graph-derived, first part only. Read access follows from a role-bearing relationship credential on the transaction, presented by the party and filtered by each credential's terms of use. The second part, explicit delegated consent for parties outside the transaction, is not specified.
+**Reading: (c).** (c) Graph-derived, first part only. Read access follows from a role-bearing relationship credential on the transaction, presented by the party or already held by the system asked, and filtered by each credential's terms of use. The second part, explicit delegated consent for parties outside the transaction, is not specified.
 
 **Reasons.** Entitlement follows from a verifiable relationship rather than from a central access list, so no service sits in the path of every read (R-DATA-PATH). Terms of use on each credential narrow what a role sees (R-ENTITLEMENT, R-MINIMISATION). Access does not wait on the data subject presenting each fact (R-ABSENCE).
 
-**Strongest counter-argument.** The controller and processor analysis for each flow is not done: 16 §8.5 lists the flows with their lawful basis still to be stated, and the decision map warns that getting it wrong invalidates decisions downstream. Membership is granted by whoever issues role credentials, so access depends on that issuer, and in the first phase enforcement is platform-level. Parties outside the transaction have no route.
+**Strongest counter-argument.** The controller and processor analysis for each flow is not done: 16 §8.5 lists the flows with their lawful basis still to be stated, and the decision map warns that getting it wrong invalidates decisions downstream. A buyer's own offer opens data classified for transaction participants as soon as it is made, so that class is only as private as the willingness to sign an offer. In the first phase enforcement is platform-level. Parties outside the transaction have no route.
 
 **What would change the reading.** If the flow-by-flow analysis finds a flow whose lawful basis cannot follow from a role relationship, that flow needs consent or another basis, and the reading moves towards (c) in full or (d) for that flow.
 
@@ -205,7 +207,7 @@ When a design changes, the entry for each decision it bears on changes in the sa
 
 **Requirements.** R-MINIMISATION, R-ENTITLEMENT, R-CONTROLLER, R-DATA-PATH, R-ABSENCE.
 
-**Specification.** [00 §3.4, §5.4](/specs/00-architecture-overview/); [02 §7.1, §7.5](/specs/02-vc-data-model/); [16 §8.5](/specs/16-framework-ontology/).
+**Specification.** [11 §4](/specs/11-api-design/); [00 §3.4, §5.4](/specs/00-architecture-overview/); [02 §7.1, §7.5](/specs/02-vc-data-model/); [16 §8.5](/specs/16-framework-ontology/).
 
 ---
 
@@ -410,11 +412,11 @@ When a design changes, the entry for each decision it bears on changes in the sa
 
 ### 5.9 PDR-S6-10: Entitlement demonstration
 
-**Reading: Options not lettered.** A party presents a role-bearing relationship credential with proof of possession; status is checked and a revoked credential fails. The access policy of each credential is then applied for that role, or for named recipients. Public data needs no presentation.
+**Reading: Options not lettered.** A party proves control of its DID, and its role comes from a relationship credential on the transaction. A system that holds the credential checks it directly; any other receives it once, as a presentation exchanged for a short-lived access token. Status is checked and a revoked credential fails. The role reaches only that transaction's property, titles and parties, and the access policy of each credential is applied on every read. Public data needs no presentation.
 
 **Reasons.** The credential that establishes the relationship is the proof of entitlement, so no separate access list is consulted (R-ENTITLEMENT). Relationship credentials are issued by providers, so the data subject need not be online for a party to be admitted (R-ABSENCE).
 
-**Strongest counter-argument.** Entitlement is role-level unless the issuer names recipients, so a party with a role can obtain facts it has no need for at that role's level. The orchestrator admits parties, so it is a point at which one organisation could refuse a conformant participant (R-PARTICIPATION); the duty to admit on published evidence and record refusals is a proposal (00 §6.6.2), not yet a rule.
+**Strongest counter-argument.** Entitlement is role-level unless the issuer names recipients, so a party with a role can obtain facts it has no need for at that role's level, and a buyer takes a role by making an offer, without the seller's agreement. Nothing signed by the seller's side records whether an offer was accepted. Exchanging a presentation for a token uses a grant outside the published analysis of the security profile, and needs review. A party whose role rests on a TransactionRole is admitted by the orchestrator, which could refuse a conformant participant (R-PARTICIPATION); the duty to admit on published evidence and record refusals is a proposal (00 §6.6.2), not yet a rule.
 
 **What would change the reading.** If the flow-by-flow controller analysis (S6-4) finds a flow whose lawful basis does not follow from a role, entitlement for that flow needs a consent or delegation artefact (S6-3), which the specification does not define.
 
@@ -422,7 +424,7 @@ When a design changes, the entry for each decision it bears on changes in the sa
 
 **Requirements.** R-ENTITLEMENT, R-ABSENCE, R-PARTICIPATION.
 
-**Specification.** [00 §5.4, §12.3, §6.6](/specs/00-architecture-overview/); [02 §7.4, §7.5, §7.7](/specs/02-vc-data-model/).
+**Specification.** [11 §4](/specs/11-api-design/); [00 §5.4, §6.6](/specs/00-architecture-overview/); [02 §7.4, §7.5, §7.7](/specs/02-vc-data-model/).
 
 ---
 

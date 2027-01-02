@@ -4,11 +4,13 @@ description: "PDTF 2.0 specification document."
 ---
 
 
-**Version:** 0.13 (Draft)
-**Date:** 31 December 2026
+**Version:** 0.14 (Draft)
+**Date:** 1 January 2027
 **Author:** Ed Molyneux
 **Status:** Draft
 **Parent:** [00 — Architecture Overview](/specs/00-architecture-overview/)
+
+**Changes in v0.14:** §6.1 to §6.4 follow sub-spec [11](/specs/11-api-design/), which now defines the operations behind each endpoint. `VcIssuanceEndpoint` takes orders by instrument, and its earlier request format is withdrawn. Authentication uses OAuth with the DID's own key in place of a PDTF challenge-response. `PdtfOrchestratorEndpoint` and `PdtfRepositoryEndpoint` are new.
 
 **Changes in v0.13:** §4 names the PersonCredential among the ways a verifier learns who a person is ([02 §3.10](/specs/02-vc-data-model/)).
 
@@ -503,7 +505,7 @@ For firms that want direct control of their identity, hosted at the firm's domai
       "id": "did:web:smithandjones.co.uk#pdtf-contact",
       "type": "PdtfOrganisationEndpoint",
       "serviceEndpoint": "https://portal.smithandjones.co.uk/pdtf",
-      "description": "PDTF credential exchange endpoint"
+      "description": "Where credentials for the firm can be deposited"
     }
   ]
 }
@@ -607,11 +609,10 @@ For the HMLR Official Copies adapter at `did:web:adapters.propdata.org.uk:hmlr`,
     {
       "id": "did:web:adapters.propdata.org.uk:hmlr#vc-issuance",
       "type": "VcIssuanceEndpoint",
-      "serviceEndpoint": "https://adapters.propdata.org.uk/hmlr/credentials/issue",
-      "description": "Request HMLR Official Copies as Verifiable Credentials",
-      "credentialTypes": [
-        "TitleCredential",
-        "SellerCapacityCredential"
+      "serviceEndpoint": "https://adapters.propdata.org.uk/hmlr",
+      "description": "Order HMLR Official Copies as Verifiable Credentials",
+      "instruments": [
+        "https://trust.propdata.org.uk/schemas/instruments/titleRegister.json"
       ]
     },
     {
@@ -667,7 +668,7 @@ DID documents assign keys to specific verification relationships, which determin
 
 | Relationship | Purpose in PDTF | Required for |
 |-------------|-----------------|--------------|
-| `authentication` | Prove control of the DID (DID Auth challenge-response) | Access control — presenting credentials to access restricted data |
+| `authentication` | Prove control of the DID, by signing an OAuth client assertion or a presentation ([11 §4](/specs/11-api-design/)) | Access control — presenting credentials to access restricted data |
 | `assertionMethod` | Sign Verifiable Credentials | VC issuance — any entity that issues credentials must have a key listed here |
 | `capabilityDelegation` | Delegate authority to another DID | `did:key` Person DIDs only — present because did:key resolution assigns every relationship; PDTF does not use it (a Representation credential is signed under `assertionMethod`) |
 | `capabilityInvocation` | Invoke capabilities | `did:key` Person DIDs only — included for completeness in did:key resolution |
@@ -742,9 +743,11 @@ The primary API for interacting with a PDTF transaction.
 | Submit credential | `POST` | `/credentials` |
 | List credentials | `GET` | `/credentials` |
 | Get entity | `GET` | `/entities/{entityType}/{id}` |
-| Verify credential | `POST` | `/credentials/verify` |
+| Ask to join on a TransactionRole | `POST` | `/parties` |
 
-**Authentication:** Credential presentation (SellerCapacity, Offer, Representation, or TransactionRole VC) with DID Auth challenge-response. Public endpoints (state/v3, state/v4 for public-only data) may be unauthenticated.
+Each operation is defined in [11 §6 to §8](/specs/11-api-design/). Verification is not one of them: a relying party verifies for itself, and an answer from the system that served the credential would not be independent.
+
+**Authentication:** An OAuth access token obtained with the DID's own key ([11 §4](/specs/11-api-design/)). `public` credentials are served without one.
 
 ### 6.2 McpEndpoint
 
@@ -761,41 +764,29 @@ The Model Context Protocol endpoint for AI agent interaction.
 
 **Capabilities:** Provides the same transaction data as the PDTF API but through the MCP protocol, enabling AI agents (property assistants, automated diligence tools, conveyancing copilots) to interact with transaction data using natural language tools.
 
-**Authentication:** Same credential presentation model as `PdtfTransactionEndpoint`. The MCP server verifies presented credentials before exposing tools.
+**Authentication:** The same access tokens as `PdtfTransactionEndpoint`.
 
 ### 6.3 VcIssuanceEndpoint
 
-Used by Trusted Adapters to advertise their credential issuance capability.
+Used by data providers to advertise that they take orders.
 
 ```json
 {
   "id": "did:web:adapters.propdata.org.uk:hmlr#vc-issuance",
   "type": "VcIssuanceEndpoint",
-  "serviceEndpoint": "https://adapters.propdata.org.uk/hmlr/credentials/issue",
-  "description": "Request HMLR Official Copies as Verifiable Credentials",
-  "credentialTypes": ["TitleCredential", "SellerCapacityCredential"]
+  "serviceEndpoint": "https://adapters.propdata.org.uk/hmlr",
+  "description": "Order HMLR Official Copies as Verifiable Credentials",
+  "instruments": ["https://trust.propdata.org.uk/schemas/instruments/titleRegister.json"]
 }
 ```
 
 **Request flow:**
 
-1. Consumer discovers adapter DID via OpenID Federation trust resolution
-2. Resolves adapter DID document → finds `VcIssuanceEndpoint`
-3. Sends issuance request to `serviceEndpoint`:
+1. A client finds the provider through OpenID Federation, and the provider's DID document gives its `VcIssuanceEndpoint`
+2. The client sends an order to `/orders` under `serviceEndpoint`, naming the instrument and the subject ([11 §5](/specs/11-api-design/))
+3. The provider fetches the data from its source, signs the credential, and returns it or deposits it where the order asked
 
-```json
-{
-  "type": "TitleCredential",
-  "subject": "urn:pdtf:titleNumber:DN123456",
-  "requester": "did:key:z6MkhaXgBZDvotDkL5257faiztiGiC2QtKLGpbnnEGta2doK",
-  "authPresentation": "eyJ..."
-}
-```
-
-4. Adapter fetches data from primary source (e.g., HMLR API)
-5. Adapter signs and returns VC
-
-**`credentialTypes`** — array of VC type strings this adapter can issue. Enables automated discovery: a platform can enumerate all subordinate entities from the Trust Anchor's `federation_list_endpoint` and determine which adapter to call for a given credential type.
+**`instruments`** — the `$id` of each instrument the provider accepts orders for. A platform can list the subordinate entities of the Trust Anchor from its `federation_list_endpoint` and find which provider to ask for a given instrument. Being listed here is an offer and not an authority: the Trust Mark says what a provider is authorised to issue ([04 §6](/specs/04-openid-federation/)).
 
 ### 6.4 Additional Service Endpoint Types
 
@@ -804,9 +795,11 @@ Used by Trusted Adapters to advertise their credential issuance capability.
 | `RegulatoryRegistration` | Organisations | Link to SRA, CLC, or other regulatory body registration |
 | `CompanyRegistration` | Organisations | Link to Companies House record |
 | `BitstringStatusListEndpoint` | Adapters | Credential revocation status list hosting |
-| `PdtfOrganisationEndpoint` | Organisations | PDTF credential exchange endpoint for the firm |
+| `PdtfOrganisationEndpoint` | Organisations | Where credentials for the firm can be deposited ([11 §6](/specs/11-api-design/)) |
+| `PdtfOrchestratorEndpoint` | Orchestrators | Opening a transaction ([11 §8](/specs/11-api-design/)) |
+| `PdtfRepositoryEndpoint` | Repositories | Depositing and reading credentials outside a transaction's own endpoint ([11 §6, §7](/specs/11-api-design/)) |
 | `PdtfDocumentEndpoint` | Transactions | Source-document retrieval for `pdtf://` URLs ([02 §6.6.2](/specs/02-vc-data-model/)) |
-| `PdtfChangeNotification` | Issuers | Subscriptions to changes in an issuer's credentials ([14 §16.6](/specs/14-credential-revocation/), proposed) |
+| `PdtfChangeNotification` | Issuers, orchestrators and repositories | Subscriptions to events ([11 §9](/specs/11-api-design/); [14 §16.6](/specs/14-credential-revocation/), proposed) |
 | `PdtfSubjectQuery` | Repositories | Subject discovery: which holdings a repository has about a property or title (§6.5) |
 
 ### 6.5 Subject Discovery
@@ -1381,7 +1374,7 @@ This generates the key pair, constructs the DID document with regulatory metadat
 | [01 — Entity Graph & Schema](/specs/01-entity-graph/) | Entity types that these identifiers address |
 | [02 — VC Data Model](/specs/02-vc-data-model/) | How DIDs appear in `issuer` and `credentialSubject.id` fields |
 | [04 — OpenID Federation](/specs/04-openid-federation/) | Federation accreditation of `did:web` entities via Entity Statements and Trust Marks |
-| 12 — Access Control & Encryption (planned, not yet written) | DID Auth and credential presentation protocols |
+| [11 — Exchange and API Design](/specs/11-api-design/) | The operations behind the service endpoints, and how a DID's key is used to authenticate |
 | [07 — State Assembly](/specs/07-state-assembly/) | How identifiers are used in graph composition |
 
 ---

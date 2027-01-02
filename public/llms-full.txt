@@ -14,6 +14,8 @@
 - Identity: did:web for persons and organisations, hosted by their account provider, which holds the key and signs the person's own statements under the person's DID (02 §3.2.1, provisional; 04 §5.4 hosted_dids); did:key for a person holding their own key; did:web for self-hosted organisations, transactions and adapters; urn:pdtf:* (properties, titles, relationships, credential ids)
 - Evidence and access: every credential carries exactly one PdtfAccessPolicy in termsOfUse (02 §7.1), and evidence unless the issuer is the source of its claims (02 §6.1); recipients narrow access to named DIDs that must prove control (02 §7.7, provisional, Q17); legal reliance is by a credential reissued for a named relyingParty, with no receipts (02 §7.8, provisional, consultation Q-RELIANCE)
 - Trust: OpenID Federation 1.0, Trust Anchor https://propdata.org.uk (interim; governance consultation Q-TRUST-ANCHOR), trust marks pdtf-verified-issuer / account-provider / regulated-conveyancer (provisional, consultation Q-TRUST-MARKS) naming the instruments an issuer may issue (04 §6); trust levels root_issuer, trusted_proxy, account_provider, assertion
+- Exchange (draft, provisional, sub-spec 11, consultation Q-EXCHANGE): one property API between systems (find, prove, order, deposit, read, run, watch); OpenID4VCI and OpenID4VP only for a person's wallet and identities from other frameworks; OAuth under FAPI 2.0 with private_key_jwt from the caller's DID key and DPoP; events by the OpenID Shared Signals Framework
+- Access (provisional, 11 §4, 02 §7, consultation Q-ACCESS-CONTROL): a role comes from a relationship credential the system holds or the caller presents once for a short-lived token; it reaches only that transaction's property, titles and parties; an Offer gives the Prospective Buyer role as soon as it is made
 - Revocation: W3C Bitstring Status List (`credentialStatus`; provisional, 14 §1–2), implemented by the reference libraries; if a status list is unavailable, relationship credentials are rejected and property-data credentials may rely on a cached list for up to 24 hours (14 §13)
 - State assembly: sparse objects with MERGE semantics and schema-driven dependency pruning (decided, 02 §5.7, 07 §6); conflict resolution is not prescribed, and the reference composer's default is higher trust level first, then the later validFrom (07 §7); a person's own statements are authorised by their relationship credential (04 §6.5)
 - Three trust phases: platform-operated trusted proxies → hosted adapters → primary source root issuers
@@ -26,6 +28,7 @@
 - [OpenID Federation](https://pdtf2.propdata.org.uk/specs/04-openid-federation/)
 - [Key Management](https://pdtf2.propdata.org.uk/specs/06-key-management/)
 - [State Assembly](https://pdtf2.propdata.org.uk/specs/07-state-assembly/)
+- [Exchange and API Design](https://pdtf2.propdata.org.uk/specs/11-api-design/) — draft: the property API between systems, proving identity and role, orders, deposits, events, and where OpenID4VCI and OpenID4VP apply
 - [Reference Implementations](https://pdtf2.propdata.org.uk/specs/13-reference-implementations/)
 - [Credential Revocation](https://pdtf2.propdata.org.uk/specs/14-credential-revocation/)
 - [Conformance Testing](https://pdtf2.propdata.org.uk/specs/15-conformance-testing/)
@@ -49,9 +52,11 @@
 
 # 00 Architecture Overview
 
-**Version:** 0.17 (Draft)
-**Date:** 31 December 2026
+**Version:** 0.18 (Draft)
+**Date:** 1 January 2027
 **Author:** Ed Molyneux
+
+**Changes in v0.18:** Sub-spec [11](./11-api-design.md) is written, and owns how credentials are requested, delivered and read: one property API between systems, and OpenID4VCI and OpenID4VP for wallets (D37, provisional, consultation Q-EXCHANGE). §1, §2, §4.2, §4.5, §5.3, §5.4, §6, §9, §11 and §12 follow. §12.1 no longer lists JARM, which the FAPI 2.0 Security Profile does not require. §3.4 and §5.4: when a role counts for access and what it reaches are stated in 11 §4.3 and §4.4 (provisional, consultation Q-ACCESS-CONTROL). §6.6.2: an orchestrator admits parties whose role rests on a TransactionRole; others join by their own credentials.
 
 **Changes in v0.17:** §3 lists the PersonCredential ([02 §3.10](./02-vc-data-model.md), proposed).
 
@@ -91,7 +96,7 @@
 
 PDTF 2.0 is the property-specific domain profile for the emerging UK digital identity and credentials ecosystem. It defines property credential types, trust marks, and composition rules within the OpenID Federation framework.
 
-Where PDTF v1 bound property data to a single platform's verified claims model, PDTF 2.0 makes property data portable, independently verifiable, and interoperable — by adopting the same standards that UK Smart Data, GOV.UK Wallet, and the EU Digital Identity Architecture are converging on: **OpenID Federation** for trust, **OID4VCI** for credential issuance, **OID4VP** for credential presentation, and **FAPI 2.0** for high-assurance API security.
+Where PDTF v1 bound property data to a single platform's verified claims model, PDTF 2.0 makes property data portable, independently verifiable, and interoperable — by adopting the same standards that UK Smart Data, GOV.UK Wallet, and the EU Digital Identity Architecture are converging on: **OpenID Federation** for trust, **FAPI 2.0** for high-assurance API security, and **OID4VCI** and **OID4VP** where a credential moves into or out of a person's wallet.
 
 PDTF's unique contribution is the **domain layer**: an entity graph that decomposes a property transaction into its constituent parts (Transaction, Property, Title, Person, Organisation, and the relationship credentials SellerCapacity, Offer, Gift, Representation, TransactionRole and PropertyTitleLink), a schema system that defines what property credentials contain, and composition rules that assemble individual credentials into coherent transaction state.
 
@@ -122,13 +127,13 @@ This section states what this specification covers. It is the scope of the speci
 | Aspect | PDTF v1 (Current) | PDTF 2.0 |
 |--------|-------------------|-----------|
 | **Data model** | Monolithic `pdtf-transaction.json` (~4,000 paths) | Entity graph: Transaction, Property, Title, Person, Organisation, plus role-embodying relationship credentials SellerCapacity, Offer, Gift, Representation, TransactionRole, and the standing PropertyTitleLink |
-| **Claims** | OpenID Connect verified claims with pathKey:value REPLACE semantics | W3C Verifiable Credentials with sparse objects, issued via OID4VCI |
+| **Claims** | OpenID Connect verified claims with pathKey:value REPLACE semantics | W3C Verifiable Credentials with sparse objects |
 | **Identity** | Platform account identifiers, no universal identifiers | DIDs (`did:web` for persons, organisations and transactions, hosted by account providers where they hold the key; `did:key` for a person holding their own) within a governed OpenID Federation |
 | **Entity identifiers** | Internal database document IDs | URNs: `urn:pdtf:titleNumber:{value}`, `urn:pdtf:uprn:{value}` |
 | **Verification** | Trust the platform serving the data | Cryptographic proof — verify the credential signature, check issuer trust via federation chain |
-| **Credential exchange** | Platform-specific API calls | OID4VCI (issuance) + OID4VP (presentation) — standard protocols |
+| **Credential exchange** | Platform-specific API calls | One property API between systems; OID4VCI and OID4VP for wallets ([11 §2](./11-api-design.md), provisional) |
 | **Provenance** | OIDC-derived evidence schema (deeply nested) | Simpler evidence model reflecting actual usage patterns |
-| **Access control** | Platform-enforced role checks | Per-credential `termsOfUse` + OID4VP presentation with participation credentials |
+| **Access control** | Platform-enforced role checks | Per-credential `termsOfUse`, applied to the roles a party's relationship credentials give it |
 | **Trust** | Single platform trust | OpenID Federation trust chain with property-specific trust marks |
 | **Interoperability** | REST API, platform-specific | FAPI 2.0 security profile, MCP + OpenAPI interface, federation metadata discovery |
 | **Data sync** | Platform-to-platform API calls | Encrypted VC replication — GDPR-safe sync with per-recipient envelope encryption *(target architecture; Phase 1 uses platform-level access control)* |
@@ -177,7 +182,7 @@ Because every role-bearing relationship is a credential that references the Tran
 Consider a mortgage lender who needs to view the property data to issue a formal mortgage offer:
 1. **Decision in Principle:** The buyer has a decision in principle from the lender and mentions it with their `Offer`. PDTF defines no credential for it yet; a mortgage entity is future work ([01 §3.1](./01-entity-graph.md)).
 2. **Participation:** If the offer is accepted, the lender is added to the roster and issued a `TransactionRole` credential (`role: "Lender"`). They don't have a `Representation` (they aren't acting *for* the buyer, they are funding them).
-3. **Graph Resolution:** The `TransactionRole` acts as the capability token. The lender presents it to the agent's MCP server/adapter. The server validates the chain: "This lender holds a TransactionRole on this `Transaction`, whose buyer holds an accepted `Offer`." Therefore, the lender is authorised to traverse the transaction graph and read the `Property` and `Title` VCs, subject to `termsOfUse`.
+3. **Graph Resolution:** The `TransactionRole` shows the lender's place in the sale, and the TransactionCredential shows which property and titles that place reaches ([11 §4.4](./11-api-design.md), provisional). Inside the transaction the system serving it already holds both. Anywhere else the lender presents them once, for a short-lived token. The lender can then traverse the transaction graph and read the `Property` and `Title` VCs, subject to `termsOfUse`.
 
 How a scoped, time-limited consent should sit on top of this for finer-grained access is an open consultation question (01 §9.2).
 
@@ -320,7 +325,7 @@ The `@context` gives each field its meaning, grounded in shared ontologies (§4.
 
 ### 4.2 Relationship to OpenID Verified Claims
 
-PDTF v1 used OpenID Connect verified claims with a `pathKey:value` model. PDTF 2.0 moves to W3C Verifiable Credentials, but the transition is enabled — not complicated — by the OpenID ecosystem's own evolution. OID4VCI and OID4VP now provide standard protocols for issuing and presenting VCs, meaning PDTF credentials live within the same ecosystem as the v1 OIDC claims, just in a more expressive and portable format.
+PDTF v1 used OpenID Connect verified claims with a `pathKey:value` model. PDTF 2.0 moves to W3C Verifiable Credentials, but the transition is enabled — not complicated — by the OpenID ecosystem's own evolution. OID4VCI and OID4VP now provide standard protocols for moving VCs into and out of wallets, so PDTF credentials can live within the same ecosystem as the v1 OIDC claims, in a more expressive and portable format.
 
 Implementers migrating from v1 should note:
 - The `credentialSubject` sparse object replaces `claimPath` + `claimValue`
@@ -376,21 +381,17 @@ Where JWS/JWT appears in PDTF 2.0:
 
 ### 4.5 Credential Issuance and Presentation Protocols
 
-PDTF 2.0 uses OpenID standards for credential exchange:
+Systems exchange PDTF credentials through one small property API, and use OpenID4VCI and OpenID4VP where a person's wallet or an identity from another framework is involved. [11 §2](./11-api-design.md) is the single statement of that division and its reasons (D37; provisional, consultation Q-EXCHANGE). The rest of this section covers the wallet protocols.
 
-**OID4VCI (OpenID for Verifiable Credential Issuance)** — how credentials are issued:
-- Adapters and primary sources act as OID4VCI credential issuers
-- Each issuer publishes a credential issuer metadata document at `/.well-known/openid-credential-issuer`
+**OID4VCI (OpenID for Verifiable Credential Issuance)** — how a credential is issued into a wallet:
+- An account provider or data provider that offers it publishes credential issuer metadata at `/.well-known/openid-credential-issuer`. Offering it is optional
 - Credential formats for PDTF's own credentials: `jwt_vc_json-ld` (VCDM 2.0 in JSON-LD, secured as `vc+jwt`), and `ldp_vc` for the optional Data Integrity addition, which the current reference libraries emit (provisional per [02 §2.4](./02-vc-data-model.md))
-- Credential types are PDTF-defined: `PropertyCredential`, `TitleCredential`, `SellerCapacityCredential`, `RepresentationCredential`, etc.
-- Pre-authorised code flow for adapter-initiated issuance (no user interaction needed for data lookups)
-- Authorization code flow for user-initiated credential requests
+- Credential types are PDTF-defined: `SellerCapacityCredential`, `RepresentationCredential`, etc.
 
-**OID4VP (OpenID for Verifiable Presentations)** — how credentials are presented:
-- Participants present credentials to prove their relationship to a transaction
+**OID4VP (OpenID for Verifiable Presentations)** — how a credential is presented from a wallet:
+- A person presents credentials to prove who they are, or their relationship to a transaction
 - The verifier's DCQL query names the credentials required. `credential_sets` expresses required combinations and alternatives, and one query can mix formats, for example an identity credential as an mdoc with a PDTF relationship credential ([02 §15.3](./02-vc-data-model.md))
 - The VP Token carries the requested credentials, each with its holder's proof of possession
-- Used for both human-initiated flows (wallet) and machine-to-machine (API access)
 - OpenID4VP 1.0's W3C format profiles cite VCDM 1.1. PDTF publishes a profile note for a JSON-LD VCDM 2.0 credential secured as `vc+jwt` ([02 §13.4](./02-vc-data-model.md))
 
 ```json
@@ -482,14 +483,13 @@ Discovery in PDTF 2.0 combines OpenID Federation metadata resolution with DID do
 
 2. **DID document** — resolve the entity's DID document for cryptographic keys and service endpoints. For `did:web` entities, this is at the standard `did.json` path.
 
-3. **Credential issuer metadata** — for adapters/issuers, resolve `/.well-known/openid-credential-issuer` for OID4VCI-specific metadata (supported credential types, formats, endpoints).
+3. **Service endpoints** — the DID document lists each operation the entity offers, such as ordering from a data provider or reading from a repository ([03 §6](./03-did-methods.md), [11 §3](./11-api-design.md)). An issuer that also issues into wallets publishes OID4VCI metadata at `/.well-known/openid-credential-issuer`.
 
 For a transaction, the discovery flow is:
 ```
 Transaction DID (did:web:platform.example.com:transactions:abc123)
   → DID Document (keys, service endpoints including PDTF API and MCP)
   → Federation entity configuration (trust chain, trust marks)
-  → Credential issuer metadata (for adapters providing data to this transaction)
 ```
 
 Finding a transaction, or the holders of facts about a property or title, from the subject's identifier alone is subject discovery. Its working assumption, a query that each repository answers for itself, is stated in [03 §6.5](./03-did-methods.md) (provisional, consultation Q-SUBJECT-DISCOVERY).
@@ -498,10 +498,10 @@ Finding a transaction, or the holders of facts about a property or title, from t
 
 To access restricted or confidential VCs (or the pre-composed state derived from them), a requester must:
 
-1. **Present a valid credential via OID4VP** — a SellerCapacity, Offer, Representation, or TransactionRole credential proving their relationship to the transaction
-2. **Prove control of their DID** — implicit in the OID4VP flow (the VP is signed by the holder's key)
-3. **Revocation check** — the presented credential must not be revoked (status list check, [14 §1](./14-credential-revocation.md))
-4. **termsOfUse filtering** — the system returns only VCs whose `termsOfUse` policy permits access for the requester's role
+1. **Prove control of its DID**, by authenticating with a key from its DID document ([11 §4.1](./11-api-design.md))
+2. **Hold a role that counts** — a SellerCapacity, Offer, Gift, Representation or TransactionRole credential on the transaction, unrevoked ([14 §1](./14-credential-revocation.md)) and meeting the conditions of [11 §4.3](./11-api-design.md). The system uses the credentials it already holds. Where it holds none, the requester presents them in exchange for a short-lived token ([11 §4.2](./11-api-design.md))
+3. **Ask for something that role reaches** — the transaction, its property and titles, and the parties to it ([11 §4.4](./11-api-design.md))
+4. **Pass `termsOfUse` filtering** — the system returns only VCs whose `termsOfUse` policy permits access for the requester's role, or that name the requester in `recipients`
 
 Only `public` VCs require no authentication: EPCs, flood risk zones and council tax bands, for example. Title register extracts and local authority searches are `transactionParticipants`, because the register names the proprietors. The classification vocabulary and its examples are stated in [02 §7.2–7.3](./02-vc-data-model.md) (provisional, consultation Q-ACCESS-CONTROL).
 
@@ -534,7 +534,6 @@ PDTF 2.0 uses **[OpenID Federation 1.0](https://openid.net/specs/openid-federati
                     │  ──────────────────       │
                     │  Entity Configuration     │
                     │  + Trust Marks held       │
-                    │  + OID4VCI metadata       │
                     └──────────────────────────┘
 ```
 
@@ -544,7 +543,7 @@ PDTF 2.0 uses **[OpenID Federation 1.0](https://openid.net/specs/openid-federati
 
 2. The Trust Anchor issues **subordinate entity statements** for each authorised entity in the federation — these are signed JWTs that bind the subordinate's identifier to its metadata and any constraints.
 
-3. Each **leaf entity** (adapter, issuer) publishes its own entity configuration at its domain, including the trust marks it holds and its OID4VCI credential issuer metadata.
+3. Each **leaf entity** (adapter, issuer) publishes its own entity configuration at its domain, including the trust marks it holds.
 
 4. A **verifier** resolves the trust chain by fetching the leaf entity's configuration, walking up through subordinate statements to the trust anchor, and validating signatures at each level.
 
@@ -669,11 +668,11 @@ EBSI's Root-TAO/TAO hierarchy is conceptually elegant — trust chains are VCs a
 
 **Phase 1 (now): One Operator Holding Every Role**
 - A single operator holds every ecosystem role of [§6.6](#66-ecosystem-roles) and runs the interim Trust Anchor at `https://propdata.org.uk` ([04 §3](./04-openid-federation.md); who operates it is held open by consultation [Q-TRUST-ANCHOR](/consultation/#q-trust-anchor))
-- Existing collectors become OID4VCI credential issuers (adapters) as leaf entities
+- Existing collectors become credential issuers (adapters) as leaf entities
 - Each adapter holds trust marks issued by the trust anchor
 - Federation metadata is served from the Trust Anchor's `.well-known/openid-federation` and federation endpoints
 - That operator is the sole account provider for user DIDs
-- "Map-and-wrap": call existing APIs (HMLR OC1, EPC API, EA flood), issue as signed VCs via OID4VCI
+- "Map-and-wrap": call existing APIs (HMLR OC1, EPC API, EA flood), issue as signed VCs
 
 **Phase 2 (medium-term): Federated Governance**
 - Property sector governance body operates the trust anchor (or becomes a higher-level trust anchor above the Phase 1 operator)
@@ -684,7 +683,7 @@ EBSI's Root-TAO/TAO hierarchy is conceptually elegant — trust chains are VCs a
 
 **Phase 3 (future): Government Sources as Trust Anchors**
 - HMLR, MHCLG, Environment Agency publish their own federation entity configurations
-- They become trust anchors or intermediate entities in their own right, issuing credentials directly via OID4VCI
+- They become trust anchors or intermediate entities in their own right, issuing credentials directly
 - Trust marks for adapter proxies carry `proxy_for` indicating the primary source
 - Primary source credentials carry higher trust weight than proxy credentials
 - Verifiers can resolve trust chains to government sources without intermediaries
@@ -705,7 +704,7 @@ The framework has two sets of roles. **Transaction roles** (Seller, Buyer, Conve
 |---|---|---|---|---|
 | **Trust Anchor** | Publishes the federation's root statements and the rules for admission. Holds no data and serves no credentials | Entity Statements for its subordinates | Federation endpoints, the bootstrap bundle ([04 §3, §9.3](./04-openid-federation.md)) | Its key, pinned by verifiers |
 | **Trust Mark issuer** | Accredits entities for a role against published criteria ([04 §10.5](./04-openid-federation.md)). May be the Trust Anchor or a body it authorises, such as a regulator for conveyancers | Trust Marks | The mark policy at its `ref` URL | Named as a mark issuer in the Trust Anchor's configuration |
-| **Data provider** | Issues credentials about assets. A primary source issuing from its own records is a `root_issuer`; an adapter reproducing a source that does not issue is a `trusted_proxy` and names the source in `proxy_for` ([04 §8](./04-openid-federation.md)) | Responses to the instruments it is authorised for, as Property and Title credentials, and PropertyTitleLink credentials where the link's rule makes it the issuer ([01 §3.2](./01-entity-graph.md)) | Its status lists, and an issuance endpoint | `pdtf-verified-issuer`, naming each instrument and its trust level |
+| **Data provider** | Issues credentials about assets. A primary source issuing from its own records is a `root_issuer`; an adapter reproducing a source that does not issue is a `trusted_proxy` and names the source in `proxy_for` ([04 §8](./04-openid-federation.md)) | Responses to the instruments it is authorised for, as Property and Title credentials, and PropertyTitleLink credentials where the link's rule makes it the issuer ([01 §3.2](./01-entity-graph.md)) | Its status lists, and an order endpoint ([11 §5](./11-api-design.md)) where it fetches data on request | `pdtf-verified-issuer`, naming each instrument and its trust level |
 | **Account provider** | Holds accounts for persons and firms that do not run their own infrastructure: hosts their DIDs, holds their keys, and signs their assertions only on their action ([02 §3.2.1](./02-vc-data-model.md); [06 §3.2](./06-key-management.md)). Verifies identity and binds it to the DID | IdentityBinding and SellerCapacity credentials; a person's or firm's own credentials, under that party's DID | Hosted DID documents (`did:web:{provider}:…`), and the status lists for what it issues | `account-provider`, with `delegation.hosted_dids` ([04 §5.4](./04-openid-federation.md)) |
 | **Orchestrator** | Runs a transaction. Mints the Transaction DID, hosts its DID document and service endpoints, keeps the roster, admits parties by issuing role credentials, and records milestones. "Orchestration" in other descriptions of a property data exchange | TransactionCredential and TransactionRole credentials | The Transaction DID document and its `PdtfTransactionEndpoint` ([03 §4.3, §6.1](./03-did-methods.md)); the transaction's credentials, or pointers to where they are held | `orchestrator` (proposed, [04 §5](./04-openid-federation.md)) |
 | **Repository** | Holds credentials about subjects on behalf of others, and answers subject queries ([03 §6.5](./03-did-methods.md)). A repository that keeps Property and Title credentials after a sale completes is a *custodian* for the enduring record | Nothing of its own. It serves what others issued, under their access policies ([07 §4.5](./07-state-assembly.md)) | Credentials it holds for others; a `PdtfSubjectQuery` service | `repository` (proposed, [04 §5](./04-openid-federation.md)) |
@@ -721,7 +720,7 @@ The repository is not called a hub. In descriptions of property data exchange a 
 The orchestrator is the role earlier versions of this specification called "the platform hosting the transaction". It carries the most authority over a sale, because it decides who is admitted.
 
 - **One orchestrator per Transaction.** The Transaction DID is minted under the orchestrator's domain, and its DID document names the orchestrator as `controller`. Other systems taking part in the sale are parties to it, through a TransactionRole such as `platformSupport` ([16 §6.2](./16-framework-ontology.md)), or repositories holding its credentials. They do not issue role credentials for it.
-- **Admission on published criteria.** An orchestrator admits a party by issuing it a role credential on evidence of its role, such as an instruction from a seller or buyer, or an accepted Offer for a lender. It publishes the evidence it accepts for each role, records each refusal with the reason, and gives the refused party that record, as a Trust Mark issuer does ([04 §10.5](./04-openid-federation.md)). An orchestrator that could refuse a party holding the evidence it publishes would be the single point of refusal R-PARTICIPATION tests for.
+- **Admission on published criteria.** Sellers, buyers, giftors and representatives join by their own relationship credentials, and need no admission from the orchestrator ([11 §4.3, §8](./11-api-design.md)). A party whose role rests on a TransactionRole, such as a lender, is admitted by the orchestrator, which issues that credential on evidence of the role, such as an accepted Offer. It publishes the evidence it accepts for each role, records each refusal with the reason, and gives the refused party that record, as a Trust Mark issuer does ([04 §10.5](./04-openid-federation.md)). An orchestrator that could refuse a party holding the evidence it publishes would be the single point of refusal R-PARTICIPATION tests for.
 - **Withdrawal.** When a party leaves the sale, the orchestrator revokes its role credential, which removes its access ([14 §7](./14-credential-revocation.md)).
 - **Change of orchestrator.** How a Transaction moves to another orchestrator, for example when a firm changes system mid-sale, is not yet specified. The DID cannot move without changing its identifier, so the likely route is a successor Transaction DID that names its predecessor in `alsoKnownAs`, with role credentials reissued under it. This is left open.
 
@@ -838,7 +837,7 @@ To solve this while retaining cryptographic provenance, account providers ([§6.
 2. **Key Provisioning:** The account provider generates a unique key pair for that specific user, held in a managed, HSM-backed key service ([06 §4](./06-key-management.md)).
 3. **Session Binding:** When the user logs into the web portal, their session is securely bound to that cloud wallet key.
 4. **Seamless Issuance:** As the user fills out forms, the account provider issues each assertion as a credential under the user's own DID, a `did:web` it hosts, signing with the user's KMS key. The DID document names the account provider as `controller`, so the custody is on the record. The working assumption is stated in [02 §3.2.1](./02-vc-data-model.md); it is provisional, consultation Q-CONSUMER-WALLET.
-5. **Presentation:** The account provider uses the user's KMS key to sign the presentation (`vp+jwt`). It delivers the assertions plus the Identity VC to the verifier (e.g. the buyer's conveyancer) through OID4VP.
+5. **Presentation:** The account provider uses the user's KMS key to sign the presentation (`vp+jwt`). It delivers the assertions plus the Identity VC to the verifier (e.g. the buyer's conveyancer) as [11 §4](./11-api-design.md) describes.
 
 To the verifier, this looks exactly like a standard OpenID presentation from a personal digital wallet. They receive a credential signed under the person's DID, a DID document showing that an accredited account provider holds the key, and proof that the same key controls the presentation. To the user, it feels like a normal web application.
 
@@ -889,14 +888,14 @@ The `property:` prefix maps to the Property entity. `pdtfPaths.js` becomes a map
 
 Separate domain: `adapters.propdata.org.uk` (separate deployment, potentially open-sourced).
 
-Each adapter is an **OID4VCI credential issuer** and an **OpenID Federation leaf entity**:
+Each adapter is a **data provider** (§6.6) and an **OpenID Federation leaf entity**:
 - Has its own `did:web` identity (DID document at `adapters.propdata.org.uk/{adapter}/did.json`)
 - Publishes federation entity configuration at `adapters.propdata.org.uk/{adapter}/.well-known/openid-federation`
-- Publishes credential issuer metadata at `adapters.propdata.org.uk/{adapter}/.well-known/openid-credential-issuer`
+- Advertises its order endpoint, and the instruments it accepts, in its DID document ([03 §6.3](./03-did-methods.md))
 - Holds trust marks from the property sector trust anchor
 - Has its own signing key in an HSM-backed key management service
 - Calls existing source APIs (HMLR OC1, EPC API, EA flood data, LLC API, etc.)
-- Issues signed VCs in PDTF 2.0 format via OID4VCI credential endpoint
+- Takes orders and issues signed VCs in PDTF 2.0 format ([11 §5](./11-api-design.md))
 
 ### 9.2 Initial Adapters (from existing collectors)
 
@@ -914,27 +913,23 @@ Every adapter holds the `pdtf-verified-issuer` trust mark ([04 §5](./04-openid-
 ### 9.3 Adapter Credential Issuance Flow
 
 ```
-OID4VCI Credential Request
-  → Adapter validates requester (OID4VP participation proof or pre-authorised code)
+Order (instrument, subject)
+  → Adapter authenticates the client, and checks any evidence it requires
   → Adapter calls source API
   → Adapter records the response as answers to its instrument (or, with no instrument yet, maps it to the entity schema)
-  → Adapter signs VC with its KMS key
-  → Returns signed VC in OID4VCI credential response
+  → Adapter signs VC with its own key
+  → Returns the signed VC, or deposits it with the system the order names
 ```
 
-The pre-authorised code flow is typical for adapter-initiated issuance: an orchestrator or account provider requests a credential for a specific property/title, and the adapter issues it without user interaction. The authorization code flow is used when a user initiates a credential request through a wallet or application.
+An order may be answered at once or after days. [11 §5](./11-api-design.md) states the request, its states and how the result is delivered.
 
 ### 9.4 Access Control for Adapter API
 
-1. Requester presents a **SellerCapacity, Offer, Representation, or TransactionRole credential** via OID4VP
-2. Adapter verifies the VP signature and the contained credential(s)
-3. Adapter checks credential is **not revoked** (status list, 14 §1)
-4. Adapter verifies its own **trust chain** is valid (federation metadata)
-5. Adapter checks `termsOfUse` of the requested credential against requester's role
-6. If authorised: fetch data, issue VC, return
-7. If public data: no authentication required
-
-*(Full spec: `papers/pdtf-v2/12-adapter-access-control.md` — TBD)*
+1. Requester **authenticates** with a key from its DID document ([11 §4](./11-api-design.md))
+2. Where the adapter requires evidence of a role, the requester presents its relationship credential, which the adapter verifies and checks is **not revoked** ([14 §1](./14-credential-revocation.md))
+3. Adapter checks the `termsOfUse` it will set on the credential against the requester's role
+4. If authorised: fetch data, issue VC, return or deposit it
+5. If the data is public: no role is required
 
 ---
 
@@ -984,7 +979,7 @@ Data hubs that carry PDTF v1 transactions today need to work with PDTF 2.0, not 
 - A hub can continue as a transaction orchestration layer
 - PDTF 2.0 credentials flow through the hub as the data format
 - The hub validates credentials with a conforming validator, including federation trust chain resolution ([13](./13-reference-implementations.md))
-- Credential exchange between the hub and participants uses **OID4VP**: participants present credentials to prove their relationship, and the hub presents credentials to participants
+- Credentials move between the hub and other systems through the property API of [11](./11-api-design.md): deposit, read and watch. A hub that serves people with their own wallets also accepts presentations by OID4VP
 - A hub's existing claim filtering (confidentiality, role-based) maps to `termsOfUse`
 - A hub can act as a federation intermediate entity, with trust marks authorising it to relay credentials
 - Sub-spec 10 explains the architecture in terms hub operators and other implementers can implement
@@ -993,7 +988,7 @@ Data hubs that carry PDTF v1 transactions today need to work with PDTF 2.0, not 
 
 Comprehensive guide covering:
 - Why VCs and OpenID Federation (business case, not just technical)
-- How a hub handles VCs (receive via OID4VCI, validate, store, present via OID4VP, filter, serve)
+- How a hub handles VCs (receive, validate, store, filter, serve)
 - Migration path from current verified claims to VCs
 - Validator and federation client integration
 - Migration timeline for a hub moving from PDTF v1
@@ -1009,10 +1004,9 @@ PDTF 2.0 adopts **FAPI 2.0 (Financial-grade API Security Profile)** as its high-
 FAPI 2.0 provides:
 - **Sender-constrained tokens** (DPoP or mTLS) — tokens are bound to the client that requested them, preventing token theft/replay
 - **PAR (Pushed Authorization Requests)** — authorization parameters are sent directly to the server, not via browser redirect
-- **JARM (JWT-Secured Authorization Response Mode)** — authorization responses are signed, preventing response injection
 - **PKCE** — mandatory for all authorization code flows
 
-This is not "FAPI for transport only" — FAPI 2.0 is the security profile for all API interactions, including OID4VCI credential requests and OID4VP presentation flows.
+This is not "FAPI for transport only" — FAPI 2.0 is the security profile for every authorised call. How systems use it, and the two grants that fall outside what its published analysis covered, are in [11 §4](./11-api-design.md).
 
 ### 12.2 Unified API: MCP + OpenAPI
 
@@ -1023,7 +1017,7 @@ The core PDTF API is **MCP-compliant** (Model Context Protocol). Every transacti
 
 Both bindings share the same service layer, authentication model (FAPI 2.0), and credential access rules. The MCP binding is not a wrapper around the REST API — they are peer interfaces to the same operations.
 
-**Core operations (both bindings):**
+**Core operations (both bindings).** The table gives the operations a client library or agent tool offers. The calls between systems beneath them are defined in [11](./11-api-design.md).
 
 | Operation | Description |
 |-----------|-------------|
@@ -1031,43 +1025,29 @@ Both bindings share the same service layer, authentication model (FAPI 2.0), and
 | `fetchCredentials(identifier, options)` | Fetch VCs by entity identifier (UPRN, title number, transaction DID) with optional type/path filtering |
 | `composeState(transactionDid, options)` | Traverse the full entity graph from a transaction DID, collect all VCs, compose state with dependency pruning. Options: v3/v4 format, include provenance |
 | `verifyCredential(vc)` | Verify a single VC: signature check, federation trust chain resolution, revocation status |
-| `issueCredential(type, subject, data)` | Issue a new VC via OID4VCI (adapter/platform only) |
+| `orderCredential(instrument, subject)` | Ask a data provider for a response to an instrument, new or refreshed ([11 §5](./11-api-design.md)) |
+| `depositCredential(vc)` | Deliver a signed VC to the transaction or repository that holds the record ([11 §6](./11-api-design.md)) |
+| `issueCredential(type, subject, data)` | Issue a new VC (issuer only) |
 | `revokeCredential(id)` | Revoke a VC by flipping its status bit (issuer only) |
 | `listParticipants(transactionDid)` | List the roster and the relationship credentials (SellerCapacity, Offer, Gift, Representation, TransactionRole) for a transaction |
-| `submitOffer(transactionDid, offer)` | Submit a buyer offer |
-| `presentCredentials(presentationDefinition)` | OID4VP credential presentation |
+| `submitOffer(transactionDid, offer)` | Issue a buyer's Offer credential and deposit it |
+| `watch(subject)` | Be told when something about a subject changes ([11 §9](./11-api-design.md)) |
+| `presentCredentials(query)` | Present credentials, for a token or in answer to a wallet request ([11 §4.2, §10](./11-api-design.md)) |
 
 **AI agent skill layer:** PDTF publishes agent skills (tool definitions + usage documentation) that allow AI agents to:
 - Build interface code against the API (code generation from the skill)
 - Directly operate on transactions (fetch VCs, compose state, run diligence) via MCP tool calls
-- Authenticate and prove participation via OID4VP without manual credential management
+- Act under the identity and roles of the party they work for, without manual credential management
 
-### 12.3 Authentication via OID4VP
+### 12.3 Authentication and Access
 
-Access to transaction data requires proof that the requester is a participant. Authentication uses OID4VP:
+How a system proves its identity and role is stated in [11 §4](./11-api-design.md). In outline:
 
-#### Phase 1: Account Provider Delegation (Custodial)
+- **Identity.** A caller authenticates with a key from its DID document, and receives a short-lived access token that only its own key can use.
+- **Role.** A system that holds the transaction's relationship credentials works out the caller's role from them. Anywhere else, the caller presents its credentials once, in exchange for the token.
+- **People.** A person whose account provider holds their key signs in to the provider, which acts under the person's DID. A person who holds their own key presents from their wallet with OID4VP.
 
-In Phase 1, the account provider holds the user's private key in its key management service. Authentication works via OAuth + OID4VP:
-
-1. **Agent/client authenticates** via FAPI 2.0 flow with the account provider
-2. **Account provider verifies** the user's identity and maps to their DID
-3. **Account provider constructs a Verifiable Presentation (VP)** on behalf of the user using their KMS-held key — the VP contains the user's participation credential(s)
-4. **PDTF service verifies** the VP via OID4VP, confirms participation credential validity and federation trust chain, grants access
-
-```
-Agent → FAPI 2.0 → Account Provider → KMS Sign VP → Agent → OID4VP → PDTF Service → Verify → Access
-```
-
-#### Phase 2: Direct Wallet Auth
-
-When users hold their own keys (wallet binding), standard OID4VP flow:
-
-1. **PDTF service sends presentation request** with a presentation definition specifying required credential types
-2. **User's wallet constructs VP** containing the requested credentials, signed with the wallet key
-3. **PDTF service verifies** the VP signature, credential validity, federation trust chain, and revocation status
-
-In both phases, the participation credential is the authorization — no separate role-check needed.
+A presentation earns a token. It is never itself sent in place of one.
 
 ### 12.4 Platform-to-Platform Sync & VC Encryption
 
@@ -1114,7 +1094,7 @@ With envelope encryption, platforms can sync freely:
 
 When a new participant joins a transaction (e.g. buyer's conveyancer appointed):
 
-1. New Representation credential is issued via OID4VCI
+1. New Representation credential is issued and deposited ([11 §6](./11-api-design.md))
 2. Existing encrypted VCs are **re-wrapped** — the CEK for each VC is wrapped with the new participant's X25519 public key and added to the `recipients` array
 3. No re-encryption of the content needed — only the key wrapping changes
 
@@ -1141,7 +1121,7 @@ X25519 key agreement keys are derived alongside Ed25519 signing keys:
 - **`did:key` (self-custody Persons):** The Ed25519 private key is converted to an X25519 private key using the birational map (RFC 7748 §6.1). The `did:key` document implicitly includes both verification and key agreement methods.
 - **`did:web` (provider-hosted Persons and Organisations, self-hosting Organisations, Transactions):** The DID document explicitly lists both an `Ed25519VerificationKey2020` (for signing) and an `X25519KeyAgreementKey2020` (for encryption) in `verificationMethod`, with the latter referenced from `keyAgreement`.
 
-*(Full spec: `papers/pdtf-v2/11-api-design.md` — TODO, `papers/pdtf-v2/12-adapter-access-control.md` — TODO)*
+*(Exchange and API: [11](./11-api-design.md). Encryption: sub-spec 12, not yet written.)*
 
 ### 12.6 Environment Separation
 
@@ -1207,14 +1187,14 @@ For local development and unit testing, `did:key` eliminates all infrastructure 
 | 02 | `02-vc-data-model.md` | DRAFTED | W3C VC mapping, evidence model, termsOfUse, claims representation |
 | 03 | `03-did-methods.md` | DRAFTED | did:key, did:web, URN schemes, DID document structure |
 | 04 | [`04-openid-federation.md`](./04-openid-federation.md) | Drafted | OpenID Federation trust architecture: Trust Anchor, Entity Statements, Trust Marks, authority to issue by instrument. |
-| 05 | `05-hosted-adapter-services.md` | TODO | Adapter architecture as OID4VCI issuers, federation leaf entities, issuance flow, deployment |
+| 05 | `05-hosted-adapter-services.md` | TODO | Adapter architecture, federation leaf entities, deployment |
 | 06 | `06-key-management.md` | DRAFTED | Key management service, key hierarchy, rotation, wallet binding, federation key handling. X25519 encryption key management deferred to Sub-spec 12. |
 | 07 | `07-state-assembly.md` | DRAFTED | composeV3/V4StateFromGraph, dependency pruning, migration |
 | 08 | `08-diligence-engine-migration.md` | TODO | entity:path mapping, pdtfPaths.js evolution |
-| 09 | `09-data-hub-integration.md` | TODO | OID4VP credential exchange through an existing PDTF v1 data hub; migration guide |
+| 09 | `09-data-hub-integration.md` | TODO | Credential exchange through an existing PDTF v1 data hub; migration guide |
 | 10 | `10-implementer-guide.md` | TODO | Architecture guide for implementers |
-| 11 | `11-api-design.md` | TODO | FAPI 2.0 security profile, MCP + OpenAPI interface, OID4VCI/OID4VP flows, AI agent skills |
-| 12 | `12-access-control-and-encryption.md` | TODO | OID4VP authentication, VP presentation, VC envelope encryption *(Phase 2+)*, platform sync |
+| 11 | [`11-api-design.md`](./11-api-design.md) | Draft | Exchange and API design: the property API between systems, proving identity and role, orders, deposits, events, and where OID4VCI and OID4VP apply |
+| 12 | `12-access-control-and-encryption.md` | TODO | VC envelope encryption *(Phase 2+)*, platform sync. Authentication and role are in 11 §4 |
 | 13 | `13-reference-implementations.md` | DRAFTED | VC validator, federation client, graph composer, DID resolver specs |
 | 14 | `14-credential-revocation.md` | DRAFTED | Status mechanism (Bitstring Status List, provisional), status list hosting, revocation flows, cache strategy |
 | 15 | `15-conformance-testing.md` | DRAFTED | Conformance levels, test vectors, interop protocols |
@@ -1273,13 +1253,13 @@ Reordered to reflect the OpenID ecosystem alignment:
 3. **OpenID Federation** (04) — Trust Anchor, Entity Statements, Trust Marks, authority to issue by instrument
 4. **DID methods** (03) — key generation, DID document hosting, federation entity configuration
 5. **Key management** (06) — key management service setup, federation key handling
-6. **One adapter PoC** (05) — EPC adapter as OID4VCI credential issuer with federation entity configuration
+6. **One adapter PoC** (05) — EPC adapter as a credential issuer with federation entity configuration
 7. **State assembly** (07) — composeV3StateFromGraph with validation against existing output
 8. **Reference implementations** (13) — VC validator with federation trust chain resolution, federation client
-9. **API design** (11) — FAPI 2.0 security profile, OID4VCI/OID4VP endpoints, MCP binding
-10. **Access control** (12) — OID4VP participation credential verification
+9. **API design** (11) — the property API of sub-spec 11, FAPI 2.0 security profile, MCP binding
+10. **Access control** (11 §4, 12) — role from relationship credentials, then encryption
 11. **DE migration** (08) — entity:path mapping
-12. **Data hub integration** (09) — OID4VP credential exchange through an existing data hub
+12. **Data hub integration** (09) — credential exchange through an existing data hub
 13. **Implementer guide** (10) — stakeholder guide
 
 ---
@@ -2214,11 +2194,13 @@ Any role with a non-empty `actingFor` yields Representation(s); any role with no
 
 # 02 Verifiable Credentials Data Model
 
-**Version:** 0.20 (Draft)
-**Date:** 31 December 2026
+**Version:** 0.21 (Draft)
+**Date:** 1 January 2027
 **Author:** Ed Molyneux
 **Status:** Draft
 **Parent:** [00 — Architecture Overview](./00-architecture-overview.md)
+
+**Changes in v0.21:** §7.5: a pending offer gives the Prospective Buyer role and an accepted one the Buyer role, as §7.4 says. §7.5 had given the Buyer role whatever the status. What a bidder can read is unchanged. Roles come from credentials the requester presents or the system already holds ([11 §4](./11-api-design.md)).
 
 **Changes in v0.20:** New §3.10 (proposed): a PersonCredential carries a person's own statement of their details, or the results of a check that confirms them. It says how a person joins a sale and how a transaction's credentials are found by following relationships. §13.3 question 12 is answered for people, and §7.8 no longer says that a source-of-funds type is to come.
 
@@ -4004,7 +3986,7 @@ Every PDTF credential MUST include exactly one `termsOfUse` entry of type `PdtfA
 - `roleRestrictions` SHOULD be omitted or empty
 - `pii` MUST be `false`
 
-**`transactionParticipants`** — Available to any party holding a valid role-bearing credential on the transaction (§7.4).
+**`transactionParticipants`** — Available to any party holding a role on the transaction (§7.4, §7.5).
 - Examples: title register extract, local authority searches, seller-attested property information (BASPI / TA6 answers), legal questions
 - `roleRestrictions` SHOULD be omitted
 - `pii` may be `true` or `false`. A register extract names the proprietors, so it is `transactionParticipants` with `pii: true`, not `public`
@@ -4044,7 +4026,7 @@ Role identifiers are the v3 participant role enum. Each is carried by exactly on
 
 When a requester queries transaction state (either via the API or through the graph composer), the system applies `termsOfUse` filtering:
 
-1. **Determine requester's roles** — from their presented credentials (SellerCapacity → `Seller`, Offer → `Buyer`, Gift → `Giftor`, Representation → its `role`, TransactionRole → its `role`). Each credential MUST reference the transaction being queried.
+1. **Determine requester's roles** — from relationship credentials the requester presents, or that the system already holds (SellerCapacity → `Seller`, Offer → `Buyer` if accepted and `Prospective Buyer` if pending, Gift → `Giftor`, Representation → its `role`, TransactionRole → its `role`). Each credential MUST reference the transaction being queried, and counts on the conditions of [11 §4.3](./11-api-design.md): for a Representation, the represented party must hold a role too.
 
 2. **Filter credentials** — for each credential in the entity graph:
    - If `confidentiality` is `public` → include
@@ -4056,21 +4038,21 @@ When a requester queries transaction state (either via the API or through the gr
 
 3. **Assemble filtered state** — compose state only from included credentials.
 
-This means different requesters see different views of the same transaction. A buyer's conveyancer sees title register details, AML status, and legal questions. A prospective buyer who has not made an offer holds no role on the transaction and sees only public data. Once they have issued an Offer credential they hold the `Buyer` role, whatever the offer's status, and see `transactionParticipants` data; terms they should not see before acceptance are `roleRestricted`.
+This means different requesters see different views of the same transaction. A buyer's conveyancer sees title register details, AML status, and legal questions. A prospective buyer who has not made an offer holds no role on the transaction and sees only public data. Once they have issued an Offer credential they hold the `Prospective Buyer` role and see `transactionParticipants` data, without waiting for the offer to be accepted (D38, [11 §4.3](./11-api-design.md)). Terms they should not see before acceptance are `roleRestricted`, to `Buyer` and the professionals concerned.
 
 ```
 Buyer's Conveyancer requests state
-  → Present RepresentationCredential (role: Buyer's Conveyancer)
+  → Role: Buyer's Conveyancer, from a RepresentationCredential held or presented
   → Filter: include public + transactionParticipants + roleRestricted where "Buyer's Conveyancer" ∈ roleRestrictions
   → Result: property data, title register, ownership claims, offer details, legal questions
 
 Estate Agent requests state
-  → Present RepresentationCredential (role: Estate Agent)
+  → Role: Estate Agent, from a RepresentationCredential held or presented
   → Filter: include public + transactionParticipants + roleRestricted where "Estate Agent" ∈ roleRestrictions
   → Result: property data, title register, basic offer info. NOT environmental search reports, NOT AML details
 
 Unauthenticated request
-  → No credential presented
+  → No role
   → Filter: include only public
   → Result: EPC rating, flood zone, address — nothing sensitive
 ```
@@ -5335,11 +5317,13 @@ TransactionCredential
 
 # 03 DID Methods & Identifiers
 
-**Version:** 0.13 (Draft)
-**Date:** 31 December 2026
+**Version:** 0.14 (Draft)
+**Date:** 1 January 2027
 **Author:** Ed Molyneux
 **Status:** Draft
 **Parent:** [00 — Architecture Overview](./00-architecture-overview.md)
+
+**Changes in v0.14:** §6.1 to §6.4 follow sub-spec [11](./11-api-design.md), which now defines the operations behind each endpoint. `VcIssuanceEndpoint` takes orders by instrument, and its earlier request format is withdrawn. Authentication uses OAuth with the DID's own key in place of a PDTF challenge-response. `PdtfOrchestratorEndpoint` and `PdtfRepositoryEndpoint` are new.
 
 **Changes in v0.13:** §4 names the PersonCredential among the ways a verifier learns who a person is ([02 §3.10](./02-vc-data-model.md)).
 
@@ -5834,7 +5818,7 @@ For firms that want direct control of their identity, hosted at the firm's domai
       "id": "did:web:smithandjones.co.uk#pdtf-contact",
       "type": "PdtfOrganisationEndpoint",
       "serviceEndpoint": "https://portal.smithandjones.co.uk/pdtf",
-      "description": "PDTF credential exchange endpoint"
+      "description": "Where credentials for the firm can be deposited"
     }
   ]
 }
@@ -5938,11 +5922,10 @@ For the HMLR Official Copies adapter at `did:web:adapters.propdata.org.uk:hmlr`,
     {
       "id": "did:web:adapters.propdata.org.uk:hmlr#vc-issuance",
       "type": "VcIssuanceEndpoint",
-      "serviceEndpoint": "https://adapters.propdata.org.uk/hmlr/credentials/issue",
-      "description": "Request HMLR Official Copies as Verifiable Credentials",
-      "credentialTypes": [
-        "TitleCredential",
-        "SellerCapacityCredential"
+      "serviceEndpoint": "https://adapters.propdata.org.uk/hmlr",
+      "description": "Order HMLR Official Copies as Verifiable Credentials",
+      "instruments": [
+        "https://trust.propdata.org.uk/schemas/instruments/titleRegister.json"
       ]
     },
     {
@@ -5998,7 +5981,7 @@ DID documents assign keys to specific verification relationships, which determin
 
 | Relationship | Purpose in PDTF | Required for |
 |-------------|-----------------|--------------|
-| `authentication` | Prove control of the DID (DID Auth challenge-response) | Access control — presenting credentials to access restricted data |
+| `authentication` | Prove control of the DID, by signing an OAuth client assertion or a presentation ([11 §4](./11-api-design.md)) | Access control — presenting credentials to access restricted data |
 | `assertionMethod` | Sign Verifiable Credentials | VC issuance — any entity that issues credentials must have a key listed here |
 | `capabilityDelegation` | Delegate authority to another DID | `did:key` Person DIDs only — present because did:key resolution assigns every relationship; PDTF does not use it (a Representation credential is signed under `assertionMethod`) |
 | `capabilityInvocation` | Invoke capabilities | `did:key` Person DIDs only — included for completeness in did:key resolution |
@@ -6073,9 +6056,11 @@ The primary API for interacting with a PDTF transaction.
 | Submit credential | `POST` | `/credentials` |
 | List credentials | `GET` | `/credentials` |
 | Get entity | `GET` | `/entities/{entityType}/{id}` |
-| Verify credential | `POST` | `/credentials/verify` |
+| Ask to join on a TransactionRole | `POST` | `/parties` |
 
-**Authentication:** Credential presentation (SellerCapacity, Offer, Representation, or TransactionRole VC) with DID Auth challenge-response. Public endpoints (state/v3, state/v4 for public-only data) may be unauthenticated.
+Each operation is defined in [11 §6 to §8](./11-api-design.md). Verification is not one of them: a relying party verifies for itself, and an answer from the system that served the credential would not be independent.
+
+**Authentication:** An OAuth access token obtained with the DID's own key ([11 §4](./11-api-design.md)). `public` credentials are served without one.
 
 ### 6.2 McpEndpoint
 
@@ -6092,41 +6077,29 @@ The Model Context Protocol endpoint for AI agent interaction.
 
 **Capabilities:** Provides the same transaction data as the PDTF API but through the MCP protocol, enabling AI agents (property assistants, automated diligence tools, conveyancing copilots) to interact with transaction data using natural language tools.
 
-**Authentication:** Same credential presentation model as `PdtfTransactionEndpoint`. The MCP server verifies presented credentials before exposing tools.
+**Authentication:** The same access tokens as `PdtfTransactionEndpoint`.
 
 ### 6.3 VcIssuanceEndpoint
 
-Used by Trusted Adapters to advertise their credential issuance capability.
+Used by data providers to advertise that they take orders.
 
 ```json
 {
   "id": "did:web:adapters.propdata.org.uk:hmlr#vc-issuance",
   "type": "VcIssuanceEndpoint",
-  "serviceEndpoint": "https://adapters.propdata.org.uk/hmlr/credentials/issue",
-  "description": "Request HMLR Official Copies as Verifiable Credentials",
-  "credentialTypes": ["TitleCredential", "SellerCapacityCredential"]
+  "serviceEndpoint": "https://adapters.propdata.org.uk/hmlr",
+  "description": "Order HMLR Official Copies as Verifiable Credentials",
+  "instruments": ["https://trust.propdata.org.uk/schemas/instruments/titleRegister.json"]
 }
 ```
 
 **Request flow:**
 
-1. Consumer discovers adapter DID via OpenID Federation trust resolution
-2. Resolves adapter DID document → finds `VcIssuanceEndpoint`
-3. Sends issuance request to `serviceEndpoint`:
+1. A client finds the provider through OpenID Federation, and the provider's DID document gives its `VcIssuanceEndpoint`
+2. The client sends an order to `/orders` under `serviceEndpoint`, naming the instrument and the subject ([11 §5](./11-api-design.md))
+3. The provider fetches the data from its source, signs the credential, and returns it or deposits it where the order asked
 
-```json
-{
-  "type": "TitleCredential",
-  "subject": "urn:pdtf:titleNumber:DN123456",
-  "requester": "did:key:z6MkhaXgBZDvotDkL5257faiztiGiC2QtKLGpbnnEGta2doK",
-  "authPresentation": "eyJ..."
-}
-```
-
-4. Adapter fetches data from primary source (e.g., HMLR API)
-5. Adapter signs and returns VC
-
-**`credentialTypes`** — array of VC type strings this adapter can issue. Enables automated discovery: a platform can enumerate all subordinate entities from the Trust Anchor's `federation_list_endpoint` and determine which adapter to call for a given credential type.
+**`instruments`** — the `$id` of each instrument the provider accepts orders for. A platform can list the subordinate entities of the Trust Anchor from its `federation_list_endpoint` and find which provider to ask for a given instrument. Being listed here is an offer and not an authority: the Trust Mark says what a provider is authorised to issue ([04 §6](./04-openid-federation.md)).
 
 ### 6.4 Additional Service Endpoint Types
 
@@ -6135,9 +6108,11 @@ Used by Trusted Adapters to advertise their credential issuance capability.
 | `RegulatoryRegistration` | Organisations | Link to SRA, CLC, or other regulatory body registration |
 | `CompanyRegistration` | Organisations | Link to Companies House record |
 | `BitstringStatusListEndpoint` | Adapters | Credential revocation status list hosting |
-| `PdtfOrganisationEndpoint` | Organisations | PDTF credential exchange endpoint for the firm |
+| `PdtfOrganisationEndpoint` | Organisations | Where credentials for the firm can be deposited ([11 §6](./11-api-design.md)) |
+| `PdtfOrchestratorEndpoint` | Orchestrators | Opening a transaction ([11 §8](./11-api-design.md)) |
+| `PdtfRepositoryEndpoint` | Repositories | Depositing and reading credentials outside a transaction's own endpoint ([11 §6, §7](./11-api-design.md)) |
 | `PdtfDocumentEndpoint` | Transactions | Source-document retrieval for `pdtf://` URLs ([02 §6.6.2](./02-vc-data-model.md)) |
-| `PdtfChangeNotification` | Issuers | Subscriptions to changes in an issuer's credentials ([14 §16.6](./14-credential-revocation.md), proposed) |
+| `PdtfChangeNotification` | Issuers, orchestrators and repositories | Subscriptions to events ([11 §9](./11-api-design.md); [14 §16.6](./14-credential-revocation.md), proposed) |
 | `PdtfSubjectQuery` | Repositories | Subject discovery: which holdings a repository has about a property or title (§6.5) |
 
 ### 6.5 Subject Discovery
@@ -6712,7 +6687,7 @@ This generates the key pair, constructs the DID document with regulatory metadat
 | [01 — Entity Graph & Schema](./01-entity-graph.md) | Entity types that these identifiers address |
 | [02 — VC Data Model](./02-vc-data-model.md) | How DIDs appear in `issuer` and `credentialSubject.id` fields |
 | [04 — OpenID Federation](./04-openid-federation.md) | Federation accreditation of `did:web` entities via Entity Statements and Trust Marks |
-| 12 — Access Control & Encryption (planned, not yet written) | DID Auth and credential presentation protocols |
+| [11 — Exchange and API Design](./11-api-design.md) | The operations behind the service endpoints, and how a DID's key is used to authenticate |
 | [07 — State Assembly](./07-state-assembly.md) | How identifiers are used in graph composition |
 
 ---
@@ -6723,11 +6698,13 @@ This generates the key pair, constructs the DID document with regulatory metadat
 
 # 04 OpenID Federation Trust Architecture
 
-**Version:** 0.13 (Draft)
-**Date:** 30 December 2026
+**Version:** 0.14 (Draft)
+**Date:** 1 January 2027
 **Author:** Ed Molyneux
 **Status:** Draft
 **Parent:** [00 — Architecture Overview](./00-architecture-overview.md)
+
+**Changes in v0.14:** §4 says that `openid_credential_issuer` metadata is needed only by an issuer that issues into wallets ([11 §10](./11-api-design.md)).
 
 **Changes in v0.13:** §6 is rewritten: an issuer is authorised for named **instruments** ([02 §4.4](./02-vc-data-model.md)), each with its own trust level and source, in place of entity types and paths. This follows from who issues what: a source issues a certificate, a register entry or a search, not a set of paths. §6.2 states what each instrument declares about how it is issued, and §6.3 when something should be an instrument. Authorisation by path stays only for a source with no instrument yet (§6.6). D36 replaces D20. §13 Q1 is resolved, Q3 and Q6 are narrowed, and Q8 and Q9 are new. §8.2 proposes the evidence for an intermediary that reads a document, and the leasehold pack is in Appendix A as an instrument in review.
 
@@ -6941,6 +6918,8 @@ A subordinate entity (e.g. an adapter) publishes its own self-signed **Entity Co
   ]
 }
 ```
+
+The `openid_credential_issuer` metadata is needed only by an issuer that also issues into wallets with OpenID4VCI ([11 §10](./11-api-design.md)). An adapter that only takes orders leaves it out.
 
 ### 4.2 Subordinate Entity Statement (issued by Trust Anchor)
 
@@ -11425,6 +11404,512 @@ A non-exhaustive list of discriminator patterns in the PDTF schema that the prun
 
 ---
 
+# 11 Exchange and API Design
+
+**Version:** 0.1 (Draft)
+**Date:** 1 January 2027
+**Author:** Ed Molyneux
+**Status:** Draft. The exchange model is a working assumption, held open by consultation Q-EXCHANGE
+**Parent:** [00 — Architecture Overview](./00-architecture-overview.md)
+
+---
+
+## 1. Purpose
+
+This sub-spec states how credentials are requested, delivered, read and kept up to date between the systems that take part in a sale. It answers three questions: which protocol serves which exchange (§2), what each role offers (§3), and how each operation works (§4 to §10).
+
+### 1.1 Scope
+
+It covers the interface between systems: orchestrators, repositories, data providers, account providers and relying parties ([00 §6.6](./00-architecture-overview.md)). It defers to:
+
+- [02 §7](./02-vc-data-model.md) for who may read a credential. This sub-spec says how a requester shows who it is and what its role reaches, not what each credential's policy then allows.
+- [03 §6.5](./03-did-methods.md) for subject discovery.
+- [04](./04-openid-federation.md) for whether an issuer is authorised.
+- [14](./14-credential-revocation.md) for status, refresh triggers and the rule that an event is never a source of truth.
+
+It does not cover encrypted replication between platforms ([00 §12.4](./00-architecture-overview.md)), which stays a target for sub-spec 12, or the price and terms on which a provider supplies data.
+
+### 1.2 Normative References
+
+| Reference | Used for |
+|---|---|
+| [FAPI 2.0 Security Profile](https://openid.net/specs/fapi-security-profile-2_0-final.html) | Security of every authorised call (§4) |
+| [RFC 7523](https://www.rfc-editor.org/rfc/rfc7523) JWT client authentication and authorisation grants | Proving who a system is, and presenting a role credential for a token (§4) |
+| [RFC 9449](https://www.rfc-editor.org/rfc/rfc9449) DPoP | Tokens usable only by the system they were issued to (§4) |
+| [RFC 9728](https://www.rfc-editor.org/rfc/rfc9728) Protected Resource Metadata | Finding the authorisation server for an endpoint (§4) |
+| [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457) Problem Details | Errors (§11) |
+| [OpenID Shared Signals Framework 1.0](https://openid.net/specs/openid-sharedsignals-framework-1_0-final.html), with [RFC 8417](https://www.rfc-editor.org/rfc/rfc8417), [RFC 8935](https://www.rfc-editor.org/rfc/rfc8935), [RFC 8936](https://www.rfc-editor.org/rfc/rfc8936) and [RFC 9493](https://www.rfc-editor.org/rfc/rfc9493) | Events (§9) |
+| [OpenID4VCI 1.0](https://openid.net/specs/openid-4-verifiable-credential-issuance-1_0.html) and [OpenID4VP 1.0](https://openid.net/specs/openid-4-verifiable-presentations-1_0.html) | Exchanges with a wallet (§10) |
+
+An OpenAPI description of the operations PDTF defines is in `api/openapi.yaml` in the specification repository. Where it and this text differ, this text governs.
+
+---
+
+## 2. Which Protocol Serves Which Exchange
+
+:::caution[Working assumption: provisional, consultation Q-EXCHANGE]
+This section is the single statement of the exchange model. It is held open by consultation [Q-EXCHANGE](/consultation/#q-exchange). [00 §4.5](./00-architecture-overview.md) and every other sub-spec defer to it.
+:::
+
+> **Decision D37:** Systems exchange credentials through one small property API. OpenID4VCI and OpenID4VP serve exchanges with a wallet: a person who holds their own key, or an identity from another framework.
+
+The credential is the same on every route. Its signature, issuer authority, status and access policy are checked in the same way whichever protocol delivered it, so the choice of protocol never changes what can be trusted.
+
+### 2.1 The Division
+
+| Exchange | Protocol | Section |
+|---|---|---|
+| A system reads credentials, or state composed from them | Property API | §7 |
+| A system asks a data provider for data about a property or title | Property API | §5 |
+| A provider delivers a credential to whoever holds the record | Property API | §6 |
+| A system learns that something changed | Shared Signals events | §9 |
+| A system proves its role to another system | OAuth, with a `vp+jwt` as the grant | §4 |
+| A person presents an identity credential from another framework | OpenID4VP | §10 |
+| A person holding their own key presents a PDTF credential | OpenID4VP | §10 |
+| A credential is issued into a person's wallet | OpenID4VCI | §10 |
+
+### 2.2 Reasons
+
+The OpenID protocols were designed for a wallet that receives credentials about its holder and presents them with the holder's approval. That fits a person. It does not fit most exchanges in a sale, where a property has no wallet, the credential's subject is often not its holder ([02 §9](./02-vc-data-model.md)), and both ends are servers. In OpenID4VCI 1.0:
+
+- a request selects one of the credential configurations an issuer publishes, with no standard field for the property or title the credential is to be about;
+- a result that takes days is collected by the wallet polling a deferred endpoint, with no callback;
+- an issuer cannot deliver a credential, only offer one for the wallet to collect;
+- the notification endpoint runs from wallet to issuer, and how an issuer signals that a credential needs refreshing is out of scope.
+
+Each gap could be closed by an extension, but the result would be a PDTF protocol carried inside OpenID4VCI, and a general-purpose wallet would not implement it.
+
+What PDTF defines itself is kept to the calls that are specific to property. Identity, authorisation, events, errors and trust all use existing standards.
+
+### 2.3 Strongest Counter-Argument
+
+A sector API can cut property data off from the wider credential ecosystem, and every change to it has to be coordinated across the sector (R-ALIGNMENT, R-EXTENSION). Three things limit that here. The credential stays a standard one, so any account provider can place it in a wallet through §10. The API carries credentials and does not describe their contents, so a new instrument needs no change to it. And no data provider or relying party has to support OpenID4VCI or OpenID4VP to take part, while none is prevented from doing so.
+
+### 2.4 What Would Change It
+
+- OpenID4VCI, or a published profile of it, gains a standard way to name a subject and to deliver a credential later. Ordering and delivery would then move to it.
+- Implementers show that OpenID4VP works between servers at sector volumes with no extension.
+- A general protocol for exchanging credentials between organisations matures. Two were considered. The Eclipse Decentralized Claims Protocol has the closest shape, a request that is acknowledged and later answered by delivery into the holder's store, and §5 and §6 follow that pattern. It is designed to establish who a participant is, and has no way to name a property. W3C VCALM is a Working Draft.
+
+---
+
+## 3. What Each Role Offers
+
+Seven operations cover the exchanges between systems.
+
+| Operation | Purpose | Section |
+|---|---|---|
+| **Find** | Learn which repositories hold something about a property or title | [03 §6.5](./03-did-methods.md) |
+| **Prove** | Obtain an access token by proving identity and, where needed, role | §4 |
+| **Order** | Ask a provider for a response to an instrument, new or refreshed | §5 |
+| **Deposit** | Deliver a signed credential to the system holding the record | §6 |
+| **Read** | Fetch credentials, or composed state | §7 |
+| **Run** | Open a transaction, admit and remove parties | §8 |
+| **Watch** | Be told when something changes | §9 |
+
+An organisation offers the operations of the roles it holds.
+
+| Role | Offers | Optional |
+|---|---|---|
+| **Relying party** | Nothing | An address to receive events; it can poll instead |
+| **Data provider**, primary source | A signing key, a status list and its federation entry | Order, Watch |
+| **Data provider**, proxy | As a primary source, and Order | Watch |
+| **Account provider** | Hosted DIDs, sign-in and signing for the people and firms it serves | OpenID4VCI and OpenID4VP for their wallets |
+| **Orchestrator** | Prove, Deposit, Read, Run and Watch for its transactions | OpenID4VP, for a person who joins with a wallet |
+| **Repository** | Prove, Find, Deposit, Read and Watch for what it holds | |
+
+- An orchestrator, and a repository, MUST offer every operation listed for its role.
+- A proxy MUST offer Order, because it holds data only when asked to fetch it.
+- A system MUST advertise each operation it offers through the service types of [03 §6](./03-did-methods.md), so that no address has to be agreed in advance.
+
+---
+
+## 4. Proving Identity and Role
+
+### 4.1 Security Profile
+
+Every call that needs authorisation uses OAuth 2.0 under the FAPI 2.0 Security Profile. Where FAPI 2.0 offers alternatives, PDTF fixes one, so that two implementations agree without negotiation:
+
+- A client MUST authenticate with `private_key_jwt`. Its `client_id` is its DID, and the key is one listed under `authentication` in its DID document ([03 §5.2](./03-did-methods.md)). Nothing is registered in advance and no secret is shared.
+- Access tokens MUST be sender-constrained with DPoP.
+- An endpoint that refuses a call for want of a token MUST identify its authorisation server as RFC 9728 describes.
+
+Where a firm's account provider holds its key, the provider signs the client assertion and the DPoP proof key stays with the firm's own software.
+
+A DID proves identity and nothing else. Any DID can authenticate, and one with no role and no `recipients` entry can read only `public` credentials. That keeps entry open without opening the data.
+
+### 4.2 Two Kinds of Token
+
+**Identity token.** The client uses the client credentials grant. The token says which DID is calling. It is enough wherever the system being called can work out the caller's role from relationship credentials it already holds, which is the ordinary case for an orchestrator or a repository holding the transaction. The system checks those credentials, and their status, when it answers each call.
+
+**Role token.** Where the system being called does not hold them, for example a data provider or a repository outside the transaction, the client presents its relationship credentials in the token request:
+
+```http
+POST /token HTTP/1.1
+Host: auth.search-provider.example.com
+Content-Type: application/x-www-form-urlencoded
+DPoP: eyJ0eXAiOiJkcG9wK2p3dCIs...
+
+grant_type=urn:ietf:params:oauth:grant-type:jwt-bearer
+&assertion={vp+jwt holding the role credential}
+&client_assertion_type=urn:ietf:params:oauth:client-assertion-type:jwt-bearer
+&client_assertion={JWT signed by the client's key}
+```
+
+- The assertion MUST be a `vp+jwt` ([02 §9](./02-vc-data-model.md)) signed by the party the relationship credentials name, with the authorisation server as `aud` and a short `exp`.
+- It MUST carry the `nonce` the authorisation server supplied. The server supplies it in the `DPoP-Nonce` header of [RFC 9449 §8](https://www.rfc-editor.org/rfc/rfc9449#section-8), and the same value serves both proofs.
+- The authorisation server MUST verify each presented credential in full: signature, issuer authority, validity and status, failing closed if status cannot be checked ([14 §13](./14-credential-revocation.md)).
+- The token MUST be limited to the transactions that the presented credentials reference, and to what the caller's role reaches in them (§4.4).
+- A role is counted only on the conditions of §4.3, whether its credentials are presented or already held. A representative therefore also presents the credential that gives its client a role. That one names the client and not the caller, and serves only as evidence.
+
+### 4.3 When a Role Counts
+
+:::caution[Working assumption: provisional, consultation Q-ACCESS-CONTROL]
+§4.3 and §4.4 state how a system decides that a caller holds a role and what that role reaches. They follow the graph-based option of consultation [Q-ACCESS-CONTROL](/consultation/#q-access-control). What the role may then read is decided by [02 §7](./02-vc-data-model.md).
+:::
+
+A system MUST count a role for access when both of these hold:
+
+1. **The relationship.** The caller is the party named in a relationship credential that references the transaction, was issued by the party its type requires ([02 §3](./02-vc-data-model.md)), and is valid and unrevoked.
+2. **The client.** Where the role is to act for someone, under a Representation, the represented party also holds a role in the transaction that counts under this section. A representative's access therefore ends when their client's does.
+
+A caller that fails either is treated as holding no role. It can still read `public` credentials, and any that name it in `recipients`.
+
+**An offer counts as soon as it is made.** A buyer issues their own Offer ([02 §3.7a](./02-vc-data-model.md)), and it gives them the role of Prospective Buyer without waiting for the seller or the orchestrator to agree (D38). A serious bidder can then check the title and searches before the offer is accepted, and no one stands between a buyer and a sale (R-PARTICIPATION).
+
+**The cost** is that anyone willing to sign an offer can read whatever is classified `transactionParticipants`, which includes the title register, searches and the seller's answers. Three things limit that. The offer is signed under the buyer's DID, so there is a record of who made it. Each read can be recorded against that DID (§13). And an issuer that wants a fact kept from bidders classifies it `roleRestricted` or `partyOnly`, or names its `recipients` ([02 §7.3, §7.7](./02-vc-data-model.md)).
+
+### 4.4 What a Role Reaches
+
+A role gives a party a way into one transaction. From there it can follow the graph, and each credential's policy is checked at every step. A role in a transaction reaches credentials about:
+
+- the Transaction itself;
+- the Property and the Titles of that Transaction;
+- the relationships that reference it;
+- the Persons and Organisations that hold those relationships.
+
+It reaches nothing else. A person's other sales, and another property a firm also acts on, are outside it, even where the same system holds them.
+
+A system outside the transaction cannot work out the second of these from a relationship credential, which names the sale and not the property. It needs the TransactionCredential, whose `property` and `titlesToBeSold` are signed by the orchestrator. It may already hold it, or the caller presents it beside the relationship credential. The system MUST refuse a subject that the TransactionCredential does not name.
+
+A party can present only what it may read, so an orchestrator SHOULD set the access policy of the TransactionCredential to admit every role that will need to read from other systems. A party that cannot read it reads through the orchestrator instead.
+
+**Example: a lender reads a title held by a separate repository.**
+
+1. The buyer's offer is accepted. The orchestrator issues the lender a TransactionRole credential, and the lender reads the TransactionCredential.
+2. The lender asks the repository for credentials about the title, is refused for want of a token, and learns which authorisation server to use.
+3. It presents both credentials in a token request (§4.2), authenticated with the key in its DID document. The server checks both signatures and statuses, that both name the same transaction, and that the orchestrator controls its DID.
+4. It receives a token that works for five minutes, only with its own key, and only for that sale's property and titles.
+5. The repository applies the title credential's access policy to the role `Lender`, and returns the credential or `404 Not Found`.
+6. If the sale falls through, the orchestrator revokes the lender's role credential, and the lender's next token request fails.
+
+### 4.5 Lifetime
+
+A role can end at any time, and a token must not outlive it. A role token MUST expire no later than the cached status it was issued on, which is five minutes by default ([14 §5](./14-credential-revocation.md)), unless the system checks the role credential's status again on each call. A client obtains a new token by presenting again.
+
+### 4.6 A Presentation Is Not an Access Token
+
+A client MUST NOT send a presentation with each data request in place of a token, and a system MUST NOT accept one there. A presentation is long, is replayable unless every request has a fresh nonce, and discloses the credentials it holds to every endpoint that sees it. The OpenID4VP 1.1 working draft says the same of its own VP Token.
+
+### 4.7 People
+
+A person does not call these operations directly. They act through software, in one of two ways:
+
+- **Through their account provider.** The person signs in to the provider with the authorization code flow under FAPI 2.0. The provider then signs what the person does, or obtains tokens under the person's DID ([02 §3.2.1](./02-vc-data-model.md)).
+- **With their own wallet.** The system asks for the relationship credential with OpenID4VP (§10) and, having verified it, starts a session for that person, which lasts no longer than §4.5 allows a token.
+
+### 4.8 Public Credentials
+
+A system MUST serve `public` credentials without a token. It MAY limit the rate at which it does so.
+
+### 4.9 Review Needed
+
+The FAPI 2.0 profile permits other grants, and notes that only the authorization code and CIBA flows had received detailed security analysis when it was written. The two grants of §4.2, client credentials and the JWT bearer grant with a presentation as its assertion, are outside that analysis. They need a security review before production use (§14, question 2).
+
+---
+
+## 5. Orders
+
+An order asks a data provider for a response to an instrument ([02 §4.4](./02-vc-data-model.md)) about one subject. It serves a first request and a refresh alike, and a proxy and a primary source alike.
+
+### 5.1 Request
+
+A provider advertises its order endpoint as `VcIssuanceEndpoint`, listing the instruments it accepts ([03 §6.3](./03-did-methods.md)).
+
+```json
+{
+  "requestId": "6b0f7c1e-3f0e-4a53-9a5e-0d6b6b2f7c11",
+  "instrument": "https://trust.propdata.org.uk/schemas/instruments/con29r.json",
+  "subject": "urn:pdtf:uprn:100023456789",
+  "transaction": "did:web:platform.example.com:transactions:abc123",
+  "deliverTo": "did:web:platform.example.com:transactions:abc123",
+  "reference": "SMITH-0042"
+}
+```
+
+| Field | Required | Meaning |
+|---|---|---|
+| `requestId` | Yes | A UUID the client chooses. Repeating it returns the same order and never creates a second |
+| `instrument` | Yes | The instrument to be answered |
+| `subject` | Yes | The entity it is to be about |
+| `transaction` | No | The sale it is for, where it is for one |
+| `deliverTo` | No | The DID to deliver to. Without it, the client collects the result |
+| `recipients` | No | Parties to name in `termsOfUse.recipients` ([02 §7.7](./02-vc-data-model.md)) |
+| `relyingParty` | No | The party that asks to rely on the result ([02 §7.8](./02-vc-data-model.md)) |
+| `refreshes` | No | The `id` of a credential this order would bring up to date |
+| `reference` | No | The client's own reference, returned unchanged |
+
+- `deliverTo` is a DID and never a URL. The provider MUST resolve it and deliver only to an endpoint its DID document advertises. That prevents an order from directing data to an address nobody has vouched for.
+- A provider MUST state the evidence it needs before it accepts an order, such as a role credential or a person's agreement to a check, and MUST NOT require more than it has stated.
+
+### 5.2 Answer
+
+| Response | When |
+|---|---|
+| `200 OK`, with the credential | The provider can answer at once |
+| `202 Accepted`, with the order and its `Location` | The answer will take time |
+| An error (§11) | The order is not accepted |
+
+An order has one of these states:
+
+| State | Meaning |
+|---|---|
+| `accepted` | Being worked on. `expectedBy` MAY say when it is likely |
+| `fulfilled` | The credential has been issued. `credentials` lists its `id` |
+| `unchanged` | A refresh found that the source has nothing newer. No credential is issued |
+| `declined` | The provider will not answer it. `reason` says why |
+| `cancelled` | Withdrawn by the client before it was fulfilled |
+
+A provider MUST let the client that placed an order read its state, collect its result and, until it is fulfilled, cancel it. Where the client watches the provider's events (§9), the provider MUST send one when the state changes.
+
+### 5.3 Fulfilment
+
+1. The provider obtains the data, answers the instrument, and signs the credential. A proxy names its source in the evidence ([02 §6](./02-vc-data-model.md)).
+2. Where the order has `deliverTo`, the provider deposits the credential there (§6). If the deposit cannot be completed, the client can still collect it.
+3. The order becomes `fulfilled`.
+
+Price, payment and service levels are agreed outside this interface. A provider that cannot accept an order until they are agreed declines it with a reason.
+
+Any party may order from any provider whose evidence it can meet. An orchestrator can order on a party's behalf, but a provider MUST NOT require an order to come through one.
+
+---
+
+## 6. Deposits
+
+A deposit hands a signed credential to a system that holds the record: an orchestrator for its transactions, or a repository. Data providers, account providers and parties all use it. It is how a seller's answers, a search result and an offer each reach a sale.
+
+The credential is sent in its secured form, as `application/vc+jwt`, to the `/credentials` path of the transaction's `PdtfTransactionEndpoint`, the repository's `PdtfRepositoryEndpoint`, or a firm's `PdtfOrganisationEndpoint`.
+
+### 6.1 Checks on Receipt
+
+Before storing a credential, the receiving system MUST:
+
+1. verify it as a relying party would: structure, signature, pinned contexts, schema, validity and status ([02 §9](./02-vc-data-model.md));
+2. confirm that its issuer is authorised for what it states ([04 §7](./04-openid-federation.md));
+3. confirm that it belongs to the record: its subject is an entity in the transaction's graph or one the repository holds, or it is a relationship that references the transaction.
+
+The depositor need not be the issuer, because the checks are on the credential. A receiving system's checks do not replace those of a relying party, which MUST verify what it reads for itself.
+
+### 6.2 Answer
+
+| Response | When |
+|---|---|
+| `201 Created` | Stored |
+| `200 OK` | The same credential was already held. Depositing twice is harmless |
+| `409 Conflict` | A different credential with the same `id` is held |
+| `422 Unprocessable Content` | A check failed. The error names it |
+
+### 6.3 Duty to Accept
+
+An orchestrator or repository that holds a record MUST NOT refuse a credential for it that passes §6.1 because of who issued it or who deposited it. Without that rule the system holding the record would decide whose data counts, and would be the point of refusal that R-PARTICIPATION tests for. It can limit size and rate, and it applies its own composition policy to what it has stored ([07 §7](./07-state-assembly.md)).
+
+---
+
+## 7. Reading
+
+### 7.1 Credentials
+
+`GET /credentials` returns the credentials the caller may read, in their secured form. It can be narrowed by `subject`, `instrument`, `type` or `issuer`.
+
+- The system MUST apply [02 §7.5](./02-vc-data-model.md) and [§7.7](./02-vc-data-model.md) before any other filter.
+- Where a credential exists that the caller may not read, the system MUST NOT say so. A request for it by `id` gets the same `404 Not Found` as one that does not exist.
+- Results come in pages, and `next` leads to the following one. Each answer also carries a `cursor` marking where the read ended, which can be kept and passed later as `after`. The answer then holds only what has been added since, and the identifiers of credentials whose status has changed since.
+
+The `after` cursor is how a system recovers from missed events. It asks what has changed since it last looked, and needs no record of which events it received.
+
+### 7.2 State
+
+`GET /state/v4` and `GET /state/v3` return state composed from the same credentials under the same rules ([07](./07-state-assembly.md)), with provenance on request. `GET /entities/{entityType}/{id}` returns one entity of it. Composed state is a convenience. It is not signed by the issuers, so a party that needs to rely on a fact reads the credential behind it, which the provenance names.
+
+### 7.3 Keeping Copies
+
+A system that serves several parties to a sale can keep its own copy by watching (§9) and reading what changed. It receives only what its parties may see, so no credential is replicated to a system with no right to read it. [02 §7](./02-vc-data-model.md) continues to apply to the copy. Encrypted replication ([00 §12.4](./00-architecture-overview.md)) is needed only where a system is to store credentials it may not read.
+
+---
+
+## 8. Running a Transaction
+
+These operations are offered by the orchestrator ([00 §6.6.2](./00-architecture-overview.md)).
+
+- **Open.** An authenticated party asks for a transaction about a property, at `/transactions` on the orchestrator's `PdtfOrchestratorEndpoint`. The orchestrator mints the Transaction DID, issues the TransactionCredential and returns the DID.
+- **Join by credential.** A seller, a buyer, a giftor or a representative joins when the relationship credential that makes them one is deposited (§6). No separate request is needed.
+- **Join by admission.** A party whose role rests on a TransactionRole credential, such as a lender, asks for it at `/parties` with the evidence the orchestrator has published for that role. The orchestrator issues the credential, or refuses with its reason and records the refusal.
+- **Leave.** The credential that gave the role is revoked by its issuer ([14 §7](./14-credential-revocation.md)). Access ends with it, and so do that party's events.
+- **Milestones.** The orchestrator records a change of status or a milestone by issuing a new TransactionCredential, which is read and watched like any other.
+
+---
+
+## 9. Events
+
+An event tells a system that something has changed and where to look. It carries no claims.
+
+### 9.1 Mechanism
+
+A system that offers Watch is a transmitter under the OpenID Shared Signals Framework 1.0, advertised as a `PdtfChangeNotification` service ([03 §6.4](./03-did-methods.md)). The framework supplies the rest: a receiver creates a stream, adds the subjects it wants to follow, and receives each event as a signed Security Event Token, either pushed to an address it gives (RFC 8935) or collected by polling (RFC 8936).
+
+- A transmitter MUST support both push and polling. Polling lets a small firm take part without running a public endpoint.
+- A transmitter MUST sign events with a key listed under `assertionMethod` in its DID document, so that no secret is exchanged to check them.
+- A transmitter MUST NOT add a subject by default. A receiver hears only about what it asked for.
+
+The subject is a transaction, a property or title, one credential, or an order, given as a `did` or `uri` identifier (RFC 9493).
+
+### 9.2 Event Types
+
+Event type identifiers begin `https://trust.propdata.org.uk/events/`.
+
+| Event type | Sent when | Carries |
+|---|---|---|
+| `credential-available` | A credential about the subject has been issued or stored | Its `id` |
+| `credential-status-changed` | A credential has been revoked, suspended or reinstated | Its `id` and new status |
+| `parties-changed` | A party has joined or left | The `id` of the credential that did it |
+| `order-changed` | An order has changed state | The order's identifier and new state |
+| `access-ended` | The receiver can no longer read the subject, and its subscription has ended | Nothing further |
+
+```json
+{
+  "iss": "https://platform.example.com",
+  "jti": "0d0c9a4e-6a53-4c0f-8a3e-2b8f5d7f1b20",
+  "iat": 1798761600,
+  "aud": "did:web:lender.example.com",
+  "sub_id": {
+    "format": "did",
+    "url": "did:web:platform.example.com:transactions:abc123"
+  },
+  "events": {
+    "https://trust.propdata.org.uk/events/credential-available": {
+      "credential": "urn:pdtf:vc:4f1d8f0e-7b7e-4d7c-8a55-2f0a4f6b9c31"
+    }
+  }
+}
+```
+
+### 9.3 Who Is Told
+
+- A transmitter MUST accept a subject only from a receiver that holds a role on it, or may read a credential about it.
+- It MUST NOT send an event about a credential to a receiver that may not read that credential. An event would otherwise reveal that it exists.
+- It MUST end a subscription when the receiver's access ends, and send `access-ended`.
+- A receiver that serves several parties subscribes once for each, so that each subscription can end on its own.
+
+### 9.4 What an Event Is Worth
+
+[14 §16.6](./14-credential-revocation.md) governs: an event is a prompt to look and never a source of truth. Events can be lost, repeated or arrive out of order. A receiver MUST ignore an event whose `jti` it has already handled, and SHOULD read with its `after` cursor (§7.1) at intervals, whether or not events arrive.
+
+---
+
+## 10. Wallets
+
+OpenID4VCI and OpenID4VP serve people who hold credentials in a wallet, and credentials from other frameworks ([02 §15](./02-vc-data-model.md)).
+
+**Presentation.** A system that needs a credential from a person's wallet asks with OpenID4VP 1.0 and a DCQL query. One query can ask for an identity credential in another format together with a PDTF relationship credential ([00 §4.5](./00-architecture-overview.md)).
+
+**Issuance.** An account provider or data provider that issues into a person's wallet uses OpenID4VCI 1.0, with `/.well-known/openid-credential-issuer` metadata. The credentials worth holding in a wallet are those about the person's part in a sale, such as SellerCapacity, Offer and Representation. Supporting it is optional.
+
+**Formats.** OpenID4VCI 1.0 offers `jwt_vc_json-ld`. OpenID4VP 1.0 has no identifier for a JSON-LD credential secured as `vc+jwt`, and the 1.1 working draft of 21 December 2026 adds none, so PDTF's profile note is still needed ([02 §13.4](./02-vc-data-model.md)).
+
+**Into the sale.** A credential a person holds in a wallet reaches the sale by deposit (§6), once the person has agreed. From then on it is read and watched like any other.
+
+---
+
+## 11. Errors
+
+Errors use Problem Details (RFC 9457). The `type` begins `https://trust.propdata.org.uk/problems/`.
+
+| Type | Status | Meaning |
+|---|---|---|
+| `evidence-required` | 403 | The caller has not shown a role or other evidence the operation needs. The error lists what would satisfy it |
+| `not-found` | 404 | Nothing by that identifier that the caller may see |
+| `credential-conflict` | 409 | A different credential has that `id` |
+| `order-closed` | 409 | The order is already fulfilled or declined, and cannot be cancelled |
+| `credential-rejected` | 422 | A deposited credential failed a check, which the error names |
+| `instrument-not-offered` | 422 | The provider does not answer that instrument |
+| `subject-not-covered` | 422 | The provider has no source for that subject |
+
+An error MUST NOT reveal that a restricted credential exists (§7.1).
+
+---
+
+## 12. Other Bindings and Version 1
+
+### 12.1 AI Agents
+
+The MCP binding of [00 §12.2](./00-architecture-overview.md) exposes the same operations. An MCP server accepts the tokens of §4 and applies the same access rules. An agent acts under the identity and roles of the party it works for, and gains no access of its own.
+
+### 12.2 From the Version 1 API
+
+| PDTF v1 (API 1.2.0) | PDTF 2.0 | What changes |
+|---|---|---|
+| `POST /transactions` | Open (§8) | Returns a DID |
+| `GET /transactions/search` | Find ([03 §6.5](./03-did-methods.md)) | Asked of each repository |
+| `GET /transactions/{id}` | `GET /state/v3` or `/state/v4` (§7.2) | Filtered by role |
+| `GET /transactions/{id}/claims` | `GET /credentials` (§7.1) | Signed credentials; `after` cursor |
+| `POST /transactions/{id}/claims` | `POST /credentials` (§6) | Checked on receipt, with a duty to accept |
+| `POST /transactions/{id}/subscribe` | Watch (§9) | Events are signed and carry no claims |
+| `DELETE /transactions/{id}/subscribe` | Remove the subject from the stream (§9.1) | |
+| None | Order (§5) | New |
+| None | Prove (§4) | New. Version 1 defines no security scheme |
+
+A v1 webhook posts each new claim in full to the subscriber. An event here names the credential, and the subscriber reads it under its own access rules. That costs one more call, and means that a subscriber can never be sent something it may not read.
+
+---
+
+## 13. Privacy, Security and Conformance
+
+**Records.** A system SHOULD record who read which credential and when, so that a data subject can be told ([16 §8.5](./16-framework-ontology.md)).
+
+**Event traffic.** An event shows its receiver that something happened in a sale. Transmitters MUST use TLS, and SHOULD NOT include anything beyond the fields of §9.2.
+
+**Orders.** An order tells a provider that a property is in a sale, where it names the transaction. A client SHOULD omit `transaction` where the provider does not need it.
+
+**Conformance.** Each operation is testable separately, and an organisation claims conformance for the roles it holds. Test vectors for this sub-spec have not been written. Those with priority are the refusals, which are the easiest to get wrong: a token that outlives its role, an event about a credential its receiver may not read, a restricted credential revealed by an error, a valid deposit refused because of its issuer, and a representative whose access outlives their client's.
+
+---
+
+## 14. Open Questions
+
+| # | Question | Notes |
+|---|---|---|
+| 1 | Is the division of §2 right? | Consultation Q-EXCHANGE |
+| 2 | Are the two grants of §4.2 sound under the FAPI 2.0 attacker model? | Needs an independent security review |
+| 3 | Is the Shared Signals Framework proportionate for a small supplier? | To be tested by implementation. The simpler alternative is a signed webhook without stream management |
+| 4 | Does the duty to accept (§6.3) need a limit, for example for a credential that is valid but plainly irrelevant? | Subject matching in §6.1 is the only test today |
+| 5 | How does a person's agreement to a check travel with an order? | Related to scoped consent, [01 §9.2](./01-entity-graph.md) |
+| 6 | Should a repository have to offer composed state, or only credentials? | Composition is the harder half to implement consistently |
+| 7 | Should an offer open `transactionParticipants` data as soon as it is made? | Consultation Q-ACCESS-CONTROL. The alternatives are to wait for the orchestrator to admit the buyer, or for the seller to accept |
+| 8 | How is the seller's answer to an offer recorded? | The buyer signs the offer and so its `status`. Nothing signed by the seller's side shows that an offer was accepted or rejected, so a system cannot confirm the step from Prospective Buyer to Buyer, or a rejection that should end access |
+| 9 | Does a role in this sale reach facts about the property recorded in an earlier one? | §4.4 lets it, because Property and Title outlive a sale. An earlier seller's statements may need a narrower policy |
+| 10 | How does a party outside the transaction gain access with a person's consent, for one purpose and a limited time? | Not specified. [01 §9.2](./01-entity-graph.md) |
+
+---
+
+## Appendix A: Decision Log
+
+| ID | Decision | Status |
+|----|----------|--------|
+| **D37** | One property API between systems; OpenID4VCI and OpenID4VP for exchanges with a wallet | Working assumption (consultation Q-EXCHANGE) |
+| **D38** | A buyer's Offer gives the role of Prospective Buyer, and the access that goes with any role, as soon as it is issued | Working assumption (consultation Q-ACCESS-CONTROL) |
+
+---
+
 # 13 Reference Implementations
 
 **Version:** 0.9 (Draft)
@@ -12348,11 +12833,13 @@ Anticipated but out of scope for initial release:
 
 # 14 Credential Revocation
 
-**Version:** 0.11 (Draft)
-**Date:** 16 December 2026
+**Version:** 0.12 (Draft)
+**Date:** 1 January 2027
 **Author:** Ed Molyneux
 **Status:** Draft
 **Parent:** [00 — Architecture Overview](./00-architecture-overview.md)
+
+**Changes in v0.12:** §16.5 and §16.6 point to sub-spec [11](./11-api-design.md), which defines the order that asks for a refresh and the form an event takes. Orchestrators and repositories may send events as well as issuers.
 
 **Changes in v0.11:** §16.1 withdraws the proposed `replaces` link and its reasons: each credential stands alone, and an issuer revokes an earlier one where it should no longer be accepted. §1, §7.2, §16.5 and §16.6 follow.
 
@@ -13716,15 +14203,15 @@ A credential is refreshed by issuing a new one under §16.1. Credentials are not
 | **Time-driven** | Whoever orchestrates the Transaction, ahead of a milestone at which a credential will fall outside a party's window (§16.4) | Ask the issuer for a new credential before the milestone |
 | **Party-driven** | A relying party | Ask the issuer for a new credential. The issuer fetches or confirms the data again and issues a new credential, or answers that its source has nothing newer |
 
-A request for a new credential uses the exchange interface of sub-spec 11, which is not yet written. Whether an issuer must honour a request, and at whose cost, is a matter for its terms, not for this specification.
+A request for a new credential is an order that names the credential it would bring up to date ([11 §5](./11-api-design.md)). Where the source has nothing newer, the order ends as `unchanged` and no credential is issued. Whether an issuer must honour a request, and at whose cost, is a matter for its terms, not for this specification.
 
 ### 16.6 Change Notification
 
 The status list is polled, so a revocation is seen at the next fetch: within the list's cache lifetime (§5, five minutes by default) when the list is reachable, and within the 24-hour grace of §13 for property data when it is not. A party that needs to know sooner can subscribe.
 
-- **Offer.** An issuer MAY offer change notification. It advertises the endpoint as a `PdtfChangeNotification` service in its DID document.
+- **Offer.** An issuer MAY offer change notification. It advertises the endpoint as a `PdtfChangeNotification` service in its DID document. An orchestrator or repository offers it for the credentials it holds ([11 §3, §9](./11-api-design.md)), and the rules below apply to it as they do to an issuer.
 - **Subscription.** A party subscribes to a credential, or to every credential about a subject, after proving control of its DID. An issuer MUST accept a subscription only from a party that may read the credential under its `termsOfUse` ([02 §7.5](./02-vc-data-model.md)), and MUST end it when that stops being true.
-- **Event.** On revoking or suspending a credential, the issuer sends each subscriber the credential's `id`, the new status and the time. On issuing one about a subject, it sends each subscriber to that subject the new credential's `id` and the time. An event carries no claims and links no credential to another. The subscriber fetches a new credential through the normal route, under its access policy.
+- **Event.** On revoking or suspending a credential, the issuer sends each subscriber the credential's `id`, the new status and the time. On issuing one about a subject, it sends each subscriber to that subject the new credential's `id` and the time. An event carries no claims and links no credential to another. The subscriber fetches a new credential through the normal route, under its access policy. [11 §9](./11-api-design.md) gives the format and the delivery.
 - **Not a source of truth.** A subscriber MUST NOT treat an event as a status. Before acting on it, it checks the status list, as for any credential. A lost event therefore delays knowledge of a change but never changes what is accepted.
 - **Timeliness.** An issuer that offers notification states, in its federation metadata ([04](./04-openid-federation.md)), the maximum time between a change and the event, and between a change and the updated status list. Together with the list's cache lifetime, these bound how long a change can go unseen.
 
@@ -13942,11 +14429,13 @@ The interop protocol requires:
 
 # 16 Framework Ontology
 
-**Version:** 0.10 (Draft)
-**Date:** 31 December 2026
+**Version:** 0.11 (Draft)
+**Date:** 1 January 2027
 **Author:** Ed Molyneux
 **Status:** Draft proposal. The artefacts of §11 are in review; nothing is published
 **Parent:** [00 — Architecture Overview](./00-architecture-overview.md)
+
+**Changes in v0.11:** §6.3 notes the further condition on a representative's access ([11 §4.3](./11-api-design.md)). §8.2 derives `requesterRole` from credentials presented or held. §8.5 gains the order and deposit flows of sub-spec 11.
 
 **Changes in v0.10:** §9 lists the issuer rule for the PersonCredential.
 
@@ -14215,6 +14704,8 @@ A role is never stored; it is derived from a credential that is valid, unrevoked
 | R6 | a `TransactionRole` as `participant` | the `role` it names | [01 §3.2](./01-entity-graph.md) |
 | R7 | a role derived by R5 | the same **side** as the party it acts for | Proposed |
 
+These rules say what role a party holds. For access there is one further condition: a role held under R5 counts only while the represented party holds a role too ([11 §4.3](./11-api-design.md)).
+
 An Offer whose status is `Withdrawn` or `Rejected` gives no role, and its credential is revoked ([14](./14-credential-revocation.md)). Every Offer has a status (C16). The schema's fifth value, `Note of Interest`, belongs to Scottish practice and is outside this model (§2): no rule gives it a role.
 
 ## 7. Constraints
@@ -14280,7 +14771,7 @@ The profile defines one action and two left operands, and is closed: a request t
 | Profile term | Kind | Meaning |
 |---|---|---|
 | `odrl:read` | Action (from the ODRL vocabulary) | Receive the credential, or state assembled from it |
-| `requesterRole` | Left operand | The set of roles the requester holds on the Transaction the target belongs to, derived by §6.3 from the credentials the requester presents |
+| `requesterRole` | Left operand | The set of roles the requester holds on the Transaction the target belongs to, derived by §6.3 from the credentials the requester presents or the system holds, and counted only where [11 §4.3](./11-api-design.md) allows |
 | `requesterIsSubjectParty` | Left operand | Whether the requester is the party the target concerns, or who commissioned it |
 | `requesterDid` | Left operand | The DID the requester has proved control of ([02 §7.7](./02-vc-data-model.md)) |
 
@@ -14363,7 +14854,9 @@ A data subject can only exercise rights against a controller they can identify. 
 | Compose | Composer, for one requester | As served | [07 §4.5](./07-state-assembly.md) | To be stated | To be stated |
 | Pass on | Relying party → another party | As served, under each path's policy | [07 §4.5](./07-state-assembly.md) | To be stated | To be stated |
 | Reliance | Provider of a check → relying party | The check's subject and result | [02 §7.8](./02-vc-data-model.md) | To be stated | To be stated |
-| Notification | Issuer → subscribers | Credential identifiers only; no claims | [14 §16.6](./14-credential-revocation.md) | To be stated | To be stated |
+| Order | Client → data provider | The property or title, and that it is in a sale where the order names one; the details of a person to be checked | [11 §5](./11-api-design.md) | To be stated | To be stated |
+| Deposit | Issuer or party → orchestrator or repository | Whatever the credential carries | [11 §6](./11-api-design.md) | To be stated | To be stated |
+| Notification | Issuer, orchestrator or repository → subscribers | Credential identifiers only; no claims | [14 §16.6](./14-credential-revocation.md) | To be stated | To be stated |
 | Discovery | Repository → querier | That a holding exists, and `public` credentials | [03 §6.5](./03-did-methods.md) | To be stated | To be stated |
 
 When the model is decided, each row names its controller, or its joint controllers, and its lawful basis, and the decision is recorded against the row. A flow the specification adds later gets a row before it is used. Three mechanisms already help a data subject see where their data has gone: `recipients` names who a credential is for ([02 §7.7](./02-vc-data-model.md)), a repository records subject queries ([03 §6.5](./03-did-methods.md)), and an issuer knows its subscribers ([14 §16.6](./14-credential-revocation.md)). None of them is a record of disclosures, which remains open.
@@ -14472,10 +14965,12 @@ Changes this draft calls for elsewhere. F1 to F3 are made in the schemas change 
 
 # 17 Decision Trace
 
-**Version:** 0.6 (Draft)
-**Date:** 31 December 2026
+**Version:** 0.7 (Draft)
+**Date:** 1 January 2027
 **Author:** Ed Molyneux
 **Status:** Draft. The ten root decisions are traced, and twelve of the decisions within the strands
+
+**Changes in v0.7:** PDR-S5-1, PDR-S6-1 and PDR-S6-10 follow sub-spec [11](./11-api-design.md).
 
 **Changes in v0.6:** §5.5 counts the proposed PersonCredential.
 
@@ -14531,8 +15026,8 @@ When a design changes, the entry for each decision it bears on changes in the sa
 | [PDR-S2-1](#43-pdr-s2-1-subject-model) Subject model | (c) | Specified (D26, D30) | R-SUBJECT, R-REUSE, R-MINIMISATION | [00 §3.6, §3.8](./00-architecture-overview.md); [01 §2.1, §3.3](./01-entity-graph.md); [02 §2.5](./02-vc-data-model.md) |
 | [PDR-S3-1](#44-pdr-s3-1-unit-of-assertion) Unit of assertion | (c) | Specified (design basis) | R-INDEPENDENCE, R-PROVENANCE, R-WITHDRAWAL, R-MINIMISATION, R-ALIGNMENT | [00 §4.1](./00-architecture-overview.md); [02 §2.1, §6.1, §8.1](./02-vc-data-model.md) |
 | [PDR-S4-1](#45-pdr-s4-1-locus-of-trust) Locus of trust | (c), with (e), (f) | Specified (D8); the anchor's operator is provisional (consultation Q-TRUST-ANCHOR) | R-PARTICIPATION, R-DATA-PATH, R-INDEPENDENCE, R-ENTRY, R-AUTHORITY | [00 §6.1, §6.4](./00-architecture-overview.md); [04 §1.2, §2.3, §6.5, §10.5](./04-openid-federation.md) |
-| [PDR-S5-1](#46-pdr-s5-1-exchange-model) Exchange model | (c), with (e) | Specified for (c); replication is a target, not specified | R-ALIGNMENT, R-DATA-PATH, R-PARTICIPATION, R-MINIMISATION, R-COPIES | [00 §4.5, §12.4](./00-architecture-overview.md); [03 §6.4, §6.5](./03-did-methods.md); [18 §4, §7](./18-architecture-alternatives.md) |
-| [PDR-S6-1](#47-pdr-s6-1-access-and-consent-model) Access and consent model | (c) | Provisional (consultation Q-ACCESS-CONTROL) | R-MINIMISATION, R-ENTITLEMENT, R-CONTROLLER, R-DATA-PATH, R-ABSENCE | [00 §3.4, §5.4](./00-architecture-overview.md); [02 §7.1, §7.5](./02-vc-data-model.md); [16 §8.5](./16-framework-ontology.md) |
+| [PDR-S5-1](#46-pdr-s5-1-exchange-model) Exchange model | (b), with (c), (e) | Provisional (consultation Q-EXCHANGE); replication is a target, not specified | R-ALIGNMENT, R-DATA-PATH, R-PARTICIPATION, R-MINIMISATION, R-COPIES | [11 §2, §3](./11-api-design.md); [00 §4.5, §12.4](./00-architecture-overview.md); [03 §6.4, §6.5](./03-did-methods.md); [18 §4, §7](./18-architecture-alternatives.md) |
+| [PDR-S6-1](#47-pdr-s6-1-access-and-consent-model) Access and consent model | (c) | Provisional (consultation Q-ACCESS-CONTROL) | R-MINIMISATION, R-ENTITLEMENT, R-CONTROLLER, R-DATA-PATH, R-ABSENCE | [11 §4](./11-api-design.md); [00 §3.4, §5.4](./00-architecture-overview.md); [02 §7.1, §7.5](./02-vc-data-model.md); [16 §8.5](./16-framework-ontology.md) |
 | [PDR-S7-1](#48-pdr-s7-1-lifecycle-and-currency) Lifecycle and currency | (c), with (b), (d) | Provisional (consultation Q-CREDENTIAL-FORMAT, through the status mechanism); 14 §16 is proposed | R-WITHDRAWAL, R-REUSE, R-LIABILITY | [02 §8.1](./02-vc-data-model.md); [14 §1, §2, §16](./14-credential-revocation.md) |
 | [PDR-S8-1](#49-pdr-s8-1-framework-operation) Framework operation | No position | Not a matter for the specification (consultation Q-TRUST-ANCHOR) | R-PARTICIPATION, R-DATA-PATH, R-ENTRY | [04 §1.2, §3, §10.1, §10.4, §10.5](./04-openid-federation.md); [00 §6.6](./00-architecture-overview.md); [18 §4, §6](./18-architecture-alternatives.md) |
 | [PDR-S9-1](#410-pdr-s9-1-adoption-path) Adoption path | No position | Not a matter for the specification | R-INCREMENTAL, R-SMALL-FIRM | [00 §8.2](./00-architecture-overview.md); [07 §5.1, §8](./07-state-assembly.md) |
@@ -14544,7 +15039,7 @@ When a design changes, the entry for each decision it bears on changes in the sa
 | [PDR-S5-10](#56-pdr-s5-10-subject-discovery) Subject discovery | Options not lettered | Provisional (consultation Q-SUBJECT-DISCOVERY) | R-DISCOVERY, R-ENTITLEMENT, R-CONTROLLER, R-DATA-PATH | [03 §6.4, §6.5](./03-did-methods.md); [00 §5.3](./00-architecture-overview.md); [04 §5](./04-openid-federation.md); [18 §5, §7](./18-architecture-alternatives.md) |
 | [PDR-S6-5](#57-pdr-s6-5-encryption-between-parties-and-at-rest) Encryption between parties and at rest | Options not lettered | Specified as a target only; the access tiers are provisional (consultation Q-ACCESS-CONTROL, Q-FILE-ACCESS) | R-CONFIDENTIALITY, R-MINIMISATION, R-CONTROLLER, R-ARTEFACT, R-COPIES | [00 §12.4, §12.5](./00-architecture-overview.md); [02 §6.6, §7.7](./02-vc-data-model.md) |
 | [PDR-S6-9](#58-pdr-s6-9-disclosure-classification) Disclosure classification | Options not lettered | Provisional (consultation Q-ACCESS-CONTROL, Q-FILE-ACCESS) | R-CLASSIFICATION, R-PUBLIC, R-ENTITLEMENT, R-COPIES | [02 §7.1, §7.2, §7.3](./02-vc-data-model.md); [07 §4.5](./07-state-assembly.md); [16 §8.2](./16-framework-ontology.md) |
-| [PDR-S6-10](#59-pdr-s6-10-entitlement-demonstration) Entitlement demonstration | Options not lettered | Provisional (consultation Q-ACCESS-CONTROL) | R-ENTITLEMENT, R-ABSENCE, R-PARTICIPATION | [00 §5.4, §12.3, §6.6](./00-architecture-overview.md); [02 §7.4, §7.5, §7.7](./02-vc-data-model.md) |
+| [PDR-S6-10](#59-pdr-s6-10-entitlement-demonstration) Entitlement demonstration | Options not lettered | Provisional (consultation Q-ACCESS-CONTROL) | R-ENTITLEMENT, R-ABSENCE, R-PARTICIPATION | [11 §4](./11-api-design.md); [00 §5.4, §6.6](./00-architecture-overview.md); [02 §7.4, §7.5, §7.7](./02-vc-data-model.md) |
 | [PDR-S7-3](#510-pdr-s7-3-validity-and-refresh-policy-per-data-type) Validity and refresh policy per data type | (c), with (b) | Proposed (14 §16, no consultation question) | R-REUSE, R-WITHDRAWAL, R-LIABILITY | [14 §16.2, §16.3, §16.4, §16.5](./14-credential-revocation.md); [07 §4.5](./07-state-assembly.md) |
 | [PDR-S7-4](#511-pdr-s7-4-correction-versus-withdrawal) Correction versus withdrawal | Options not lettered | Specified for revocation and suspension; that no reason is recorded is proposed (14 §16.1) | R-WITHDRAWAL, R-LIABILITY | [14 §1, §8, §16.1, §16.6](./14-credential-revocation.md) |
 | [PDR-S7-5](#512-pdr-s7-5-supersession) Supersession | (b) | Specified for revocation (14 §1); that the new credential stands alone is proposed (14 §16.1) | R-WITHDRAWAL, R-LIABILITY | [14 §1, §16.1](./14-credential-revocation.md); [02 §5.5](./02-vc-data-model.md); [07 §7.3](./07-state-assembly.md) |
@@ -14643,29 +15138,29 @@ When a design changes, the entry for each decision it bears on changes in the sa
 
 ### 4.6 PDR-S5-1: Exchange model
 
-**Reading: (c), with (e).** (c), with (e) as a target, which together approach (f). Issuance and presentation use OpenID for Verifiable Credential Issuance and for Verifiable Presentations, with issuers discovered through the federation. Encrypted replication between platforms is a target, to be specified in a sub-spec not yet written.
+**Reading: (b), with (c), (e).** (b) between systems and (c) for wallets, with (e) as a target, which together approach (f). Systems order, deposit, read and watch credentials through one common interface, found through the federation. OpenID for Verifiable Credential Issuance and for Verifiable Presentations serve a person's wallet and identities from other frameworks. Encrypted replication between platforms is a target, to be specified in a sub-spec not yet written.
 
-**Reasons.** Standard issuance and presentation protocols are those that wallet and smart-data ecosystems use, so an extension or a new participant needs no coordinated change to a bespoke interface (R-ALIGNMENT, R-PARTICIPATION). Presentation puts a disclosure decision at the moment a party asks (R-MINIMISATION), and no intermediary sits between parties (R-DATA-PATH). Encrypting replicated credentials per recipient is the route by which a copy stays subject to the original's conditions (R-COPIES).
+**Reasons.** The standard issuance and presentation protocols assume a wallet whose holder is the credential's subject, and have no way to name a property or deliver a result days later, so they are used where a wallet is present and not between servers (R-PARTICIPATION). The interface carries standard credentials and does not describe their contents, so a new instrument needs no change to it. Identity, authorisation and events use existing standards (R-ALIGNMENT). A disclosure decision is made each time a party asks (R-MINIMISATION), and no intermediary sits between parties (R-DATA-PATH). Encrypting replicated credentials per recipient is the route by which a copy stays subject to the original's conditions (R-COPIES).
 
-**Strongest counter-argument.** Much property data moves today by replication, and under replication the disclosure decision at the time of asking disappears, as the decision map notes. The specification names replication as a target without its conditions, so the part of the design that matches current practice is the part that is least specified.
+**Strongest counter-argument.** The decision map's note applies: a bespoke interface can strand the sector from the wallet ecosystem, and a change to it needs coordination. Keeping the credential standard limits that and does not remove it. Much property data also moves today by replication, which the specification names as a target without its conditions.
 
-**What would change the reading.** If replication cannot be conditioned to meet R-COPIES, the reading narrows to (c) alone. If the presentation protocols prove too immature for machine-to-machine use at sector volumes, (b) against a common specification becomes the practical alternative.
+**What would change the reading.** If the OpenID issuance protocol, or a profile of it, gains a way to name a subject and deliver later, or presentation between servers is shown to work at sector volumes, the reading moves towards (c) alone. If replication cannot be conditioned to meet R-COPIES, (e) drops out.
 
-**Status in the specification.** Specified for (c); replication is a target, not specified.
+**Status in the specification.** Provisional (consultation Q-EXCHANGE); replication is a target, not specified.
 
 **Requirements.** R-ALIGNMENT, R-DATA-PATH, R-PARTICIPATION, R-MINIMISATION, R-COPIES.
 
-**Specification.** [00 §4.5, §12.4](./00-architecture-overview.md); [03 §6.4, §6.5](./03-did-methods.md); [18 §4, §7](./18-architecture-alternatives.md).
+**Specification.** [11 §2, §3](./11-api-design.md); [00 §4.5, §12.4](./00-architecture-overview.md); [03 §6.4, §6.5](./03-did-methods.md); [18 §4, §7](./18-architecture-alternatives.md).
 
 ---
 
 ### 4.7 PDR-S6-1: Access and consent model
 
-**Reading: (c).** (c) Graph-derived, first part only. Read access follows from a role-bearing relationship credential on the transaction, presented by the party and filtered by each credential's terms of use. The second part, explicit delegated consent for parties outside the transaction, is not specified.
+**Reading: (c).** (c) Graph-derived, first part only. Read access follows from a role-bearing relationship credential on the transaction, presented by the party or already held by the system asked, and filtered by each credential's terms of use. The second part, explicit delegated consent for parties outside the transaction, is not specified.
 
 **Reasons.** Entitlement follows from a verifiable relationship rather than from a central access list, so no service sits in the path of every read (R-DATA-PATH). Terms of use on each credential narrow what a role sees (R-ENTITLEMENT, R-MINIMISATION). Access does not wait on the data subject presenting each fact (R-ABSENCE).
 
-**Strongest counter-argument.** The controller and processor analysis for each flow is not done: 16 §8.5 lists the flows with their lawful basis still to be stated, and the decision map warns that getting it wrong invalidates decisions downstream. Membership is granted by whoever issues role credentials, so access depends on that issuer, and in the first phase enforcement is platform-level. Parties outside the transaction have no route.
+**Strongest counter-argument.** The controller and processor analysis for each flow is not done: 16 §8.5 lists the flows with their lawful basis still to be stated, and the decision map warns that getting it wrong invalidates decisions downstream. A buyer's own offer opens data classified for transaction participants as soon as it is made, so that class is only as private as the willingness to sign an offer. In the first phase enforcement is platform-level. Parties outside the transaction have no route.
 
 **What would change the reading.** If the flow-by-flow analysis finds a flow whose lawful basis cannot follow from a role relationship, that flow needs consent or another basis, and the reading moves towards (c) in full or (d) for that flow.
 
@@ -14673,7 +15168,7 @@ When a design changes, the entry for each decision it bears on changes in the sa
 
 **Requirements.** R-MINIMISATION, R-ENTITLEMENT, R-CONTROLLER, R-DATA-PATH, R-ABSENCE.
 
-**Specification.** [00 §3.4, §5.4](./00-architecture-overview.md); [02 §7.1, §7.5](./02-vc-data-model.md); [16 §8.5](./16-framework-ontology.md).
+**Specification.** [11 §4](./11-api-design.md); [00 §3.4, §5.4](./00-architecture-overview.md); [02 §7.1, §7.5](./02-vc-data-model.md); [16 §8.5](./16-framework-ontology.md).
 
 ---
 
@@ -14878,11 +15373,11 @@ When a design changes, the entry for each decision it bears on changes in the sa
 
 ### 5.9 PDR-S6-10: Entitlement demonstration
 
-**Reading: Options not lettered.** A party presents a role-bearing relationship credential with proof of possession; status is checked and a revoked credential fails. The access policy of each credential is then applied for that role, or for named recipients. Public data needs no presentation.
+**Reading: Options not lettered.** A party proves control of its DID, and its role comes from a relationship credential on the transaction. A system that holds the credential checks it directly; any other receives it once, as a presentation exchanged for a short-lived access token. Status is checked and a revoked credential fails. The role reaches only that transaction's property, titles and parties, and the access policy of each credential is applied on every read. Public data needs no presentation.
 
 **Reasons.** The credential that establishes the relationship is the proof of entitlement, so no separate access list is consulted (R-ENTITLEMENT). Relationship credentials are issued by providers, so the data subject need not be online for a party to be admitted (R-ABSENCE).
 
-**Strongest counter-argument.** Entitlement is role-level unless the issuer names recipients, so a party with a role can obtain facts it has no need for at that role's level. The orchestrator admits parties, so it is a point at which one organisation could refuse a conformant participant (R-PARTICIPATION); the duty to admit on published evidence and record refusals is a proposal (00 §6.6.2), not yet a rule.
+**Strongest counter-argument.** Entitlement is role-level unless the issuer names recipients, so a party with a role can obtain facts it has no need for at that role's level, and a buyer takes a role by making an offer, without the seller's agreement. Nothing signed by the seller's side records whether an offer was accepted. Exchanging a presentation for a token uses a grant outside the published analysis of the security profile, and needs review. A party whose role rests on a TransactionRole is admitted by the orchestrator, which could refuse a conformant participant (R-PARTICIPATION); the duty to admit on published evidence and record refusals is a proposal (00 §6.6.2), not yet a rule.
 
 **What would change the reading.** If the flow-by-flow controller analysis (S6-4) finds a flow whose lawful basis does not follow from a role, entitlement for that flow needs a consent or delegation artefact (S6-3), which the specification does not define.
 
@@ -14890,7 +15385,7 @@ When a design changes, the entry for each decision it bears on changes in the sa
 
 **Requirements.** R-ENTITLEMENT, R-ABSENCE, R-PARTICIPATION.
 
-**Specification.** [00 §5.4, §12.3, §6.6](./00-architecture-overview.md); [02 §7.4, §7.5, §7.7](./02-vc-data-model.md).
+**Specification.** [11 §4](./11-api-design.md); [00 §5.4, §6.6](./00-architecture-overview.md); [02 §7.4, §7.5, §7.7](./02-vc-data-model.md).
 
 ---
 

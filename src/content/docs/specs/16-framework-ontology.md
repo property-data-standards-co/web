@@ -4,11 +4,13 @@ description: "PDTF 2.0 specification document."
 ---
 
 
-**Version:** 0.10 (Draft)
-**Date:** 31 December 2026
+**Version:** 0.11 (Draft)
+**Date:** 1 January 2027
 **Author:** Ed Molyneux
 **Status:** Draft proposal. The artefacts of §11 are in review; nothing is published
 **Parent:** [00 — Architecture Overview](/specs/00-architecture-overview/)
+
+**Changes in v0.11:** §6.3 notes the further condition on a representative's access ([11 §4.3](/specs/11-api-design/)). §8.2 derives `requesterRole` from credentials presented or held. §8.5 gains the order and deposit flows of sub-spec 11.
 
 **Changes in v0.10:** §9 lists the issuer rule for the PersonCredential.
 
@@ -277,6 +279,8 @@ A role is never stored; it is derived from a credential that is valid, unrevoked
 | R6 | a `TransactionRole` as `participant` | the `role` it names | [01 §3.2](/specs/01-entity-graph/) |
 | R7 | a role derived by R5 | the same **side** as the party it acts for | Proposed |
 
+These rules say what role a party holds. For access there is one further condition: a role held under R5 counts only while the represented party holds a role too ([11 §4.3](/specs/11-api-design/)).
+
 An Offer whose status is `Withdrawn` or `Rejected` gives no role, and its credential is revoked ([14](/specs/14-credential-revocation/)). Every Offer has a status (C16). The schema's fifth value, `Note of Interest`, belongs to Scottish practice and is outside this model (§2): no rule gives it a role.
 
 ## 7. Constraints
@@ -342,7 +346,7 @@ The profile defines one action and two left operands, and is closed: a request t
 | Profile term | Kind | Meaning |
 |---|---|---|
 | `odrl:read` | Action (from the ODRL vocabulary) | Receive the credential, or state assembled from it |
-| `requesterRole` | Left operand | The set of roles the requester holds on the Transaction the target belongs to, derived by §6.3 from the credentials the requester presents |
+| `requesterRole` | Left operand | The set of roles the requester holds on the Transaction the target belongs to, derived by §6.3 from the credentials the requester presents or the system holds, and counted only where [11 §4.3](/specs/11-api-design/) allows |
 | `requesterIsSubjectParty` | Left operand | Whether the requester is the party the target concerns, or who commissioned it |
 | `requesterDid` | Left operand | The DID the requester has proved control of ([02 §7.7](/specs/02-vc-data-model/)) |
 
@@ -425,7 +429,9 @@ A data subject can only exercise rights against a controller they can identify. 
 | Compose | Composer, for one requester | As served | [07 §4.5](/specs/07-state-assembly/) | To be stated | To be stated |
 | Pass on | Relying party → another party | As served, under each path's policy | [07 §4.5](/specs/07-state-assembly/) | To be stated | To be stated |
 | Reliance | Provider of a check → relying party | The check's subject and result | [02 §7.8](/specs/02-vc-data-model/) | To be stated | To be stated |
-| Notification | Issuer → subscribers | Credential identifiers only; no claims | [14 §16.6](/specs/14-credential-revocation/) | To be stated | To be stated |
+| Order | Client → data provider | The property or title, and that it is in a sale where the order names one; the details of a person to be checked | [11 §5](/specs/11-api-design/) | To be stated | To be stated |
+| Deposit | Issuer or party → orchestrator or repository | Whatever the credential carries | [11 §6](/specs/11-api-design/) | To be stated | To be stated |
+| Notification | Issuer, orchestrator or repository → subscribers | Credential identifiers only; no claims | [14 §16.6](/specs/14-credential-revocation/) | To be stated | To be stated |
 | Discovery | Repository → querier | That a holding exists, and `public` credentials | [03 §6.5](/specs/03-did-methods/) | To be stated | To be stated |
 
 When the model is decided, each row names its controller, or its joint controllers, and its lawful basis, and the decision is recorded against the row. A flow the specification adds later gets a row before it is used. Three mechanisms already help a data subject see where their data has gone: `recipients` names who a credential is for ([02 §7.7](/specs/02-vc-data-model/)), a repository records subject queries ([03 §6.5](/specs/03-did-methods/)), and an issuer knows its subscribers ([14 §16.6](/specs/14-credential-revocation/)). None of them is a record of disclosures, which remains open.
