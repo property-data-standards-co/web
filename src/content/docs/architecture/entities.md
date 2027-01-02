@@ -309,3 +309,9 @@ The entity decomposition is a **mechanical transformation**, not a creative rede
 The mapping is generated, published alongside the schemas as a manifest, and checked at build time: a v3 field with no home in v4 is a hard error rather than a field that silently disappears. The State Assembly specification defines both `composeV3StateFromGraph()` (backward-compatible reassembly) and `composeV4StateFromGraph()` (new ID-keyed format).
 
 [Read the full entity graph specification →](/specs/01-entity-graph/)
+
+## What the entity schemas are for
+
+Each entity says what a fact is **about**. For a property, a title or a person, the entity schema describes the assembled view: one predictable place to find each fact, whichever source it came from. Nobody signs that view. Sources sign the answers to an [instrument](/architecture/instruments/), and your software builds the view from them using their [published meanings](/architecture/meaning/).
+
+The relationship credentials and the transaction are different: their entity schema is the shape that is signed.

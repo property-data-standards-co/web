@@ -4,11 +4,15 @@ description: "PDTF 2.0 specification document."
 ---
 
 
-**Version:** 0.11 (Draft)
-**Date:** 1 January 2027
+**Version:** 0.13 (Draft)
+**Date:** 2 January 2027
 **Author:** Ed Molyneux
 **Status:** Draft proposal. The artefacts of §11 are in review; nothing is published
 **Parent:** [00 — Architecture Overview](/specs/00-architecture-overview/)
+
+**Changes in v0.13:** §8.4 and §8.5 follow [02 §7.8](/specs/02-vc-data-model/): shared evidence and reliance credentials are equal routes, and the kind of commitment is stated.
+
+**Changes in v0.12:** §9: every source is authorised by instrument, and the route by path is withdrawn ([04 §6.6](/specs/04-openid-federation/)).
 
 **Changes in v0.11:** §6.3 notes the further condition on a representative's access ([11 §4.3](/specs/11-api-design/)). §8.2 derives `requesterRole` from credentials presented or held. §8.5 gains the order and deposit flows of sub-spec 11.
 
@@ -80,7 +84,7 @@ The framework's meaning is stated in five layers. All five have a first version,
 | Core model | What each entity, relationship and role is | SKOS/OWL terms, in the same release and namespace | [01](/specs/01-entity-graph/); definitions proposed in §5 and §6 | In review |
 | Constraints | What must hold of a valid entity graph | [SHACL](https://www.w3.org/TR/shacl/) shapes | [01](/specs/01-entity-graph/), [02](/specs/02-vc-data-model/); indexed in §7 | In review |
 | Access policy | Who may read a credential | An [ODRL](https://www.w3.org/TR/odrl-model/) profile | [02 §7](/specs/02-vc-data-model/); formalised in §8 | In review |
-| Issuing authority | Who may issue what | Trust Mark `delegation` claims naming instruments, each instrument's issuance profile, and issuer rules per credential type | [04 §6](/specs/04-openid-federation/), [02 §3](/specs/02-vc-data-model/); indexed in §9 | In review, except the issuer rules per credential type |
+| Issuing authority | Who may issue what | Trust Mark `pdtf_authority` claims naming instruments, each instrument's issuance profile, and issuer rules per credential type | [04 §6](/specs/04-openid-federation/), [02 §3](/specs/02-vc-data-model/); indexed in §9 | In review, except the issuer rules per credential type |
 
 Each form is a W3C Recommendation already on the list of standards the grounding draws on ([02 §10.3](/specs/02-vc-data-model/)). The framework reuses their patterns as well as their terms: PROV-O for agents and acting on behalf of another, SKOS for the role and confidentiality vocabularies, SHACL for cardinality and consistency, ODRL for permissions.
 
@@ -406,7 +410,7 @@ The namespace and IRIs are illustrative.
 | Onward sharing | May the recipient pass it on, and to whom? | Not stated | A permission or prohibition to distribute |
 | Retention | How long may it be kept? | Not stated | Duty to delete, with a time constraint |
 | Refresh | How current must it be to be used, and when must it be fetched or issued again? | **Proposed** in [14 §16](/specs/14-credential-revocation/): every credential has a capture date, each schema path a currency class, and a relying party publishes how old is too old as an acceptance policy. Refresh is by re-issue with `replaces` | A permission to `use` *T*, constrained by `captureAge` and `milestone` (14 §16.4). The two left operands extend the profile of §8.2 |
-| Reliance | Who may rely on it, for what, and with what recourse against the issuer? | **Who** is now stated ([02 §7.8](/specs/02-vc-data-model/), proposed): a credential without `relyingParty` is shared for information; reliance is offered by issuing a credential to a named relying party, with its terms at `relianceTerms`. **For what, and with what recourse** is left to those terms. The trust level of the issuer ([04 §8](/specs/04-openid-federation/)) says how much weight a claim carries, not who may rely on it | A permission to `use` *T* for reliance, assigned to `relyingParty`, with the terms as an ODRL policy reference. To be confirmed |
+| Reliance | Who may rely on it, for what, and with what recourse against the issuer? | **Who** is now stated ([02 §7.8](/specs/02-vc-data-model/), proposed): a credential without `relyingParty` is shared evidence, for each party's own due diligence; reliance is offered by issuing a credential to a named relying party. **For what** is stated where it is limited to one sale (`relianceFor`), and the kind of commitment in `relianceBasis`. **Recourse** is left to the terms at `relianceTerms`. The trust level of the issuer ([04 §8](/specs/04-openid-federation/)) says how much weight a claim carries, not who may rely on it | A permission to `use` *T* for reliance, assigned to `relyingParty`, with the terms as an ODRL policy reference. To be confirmed |
 
 The first four fit ODRL without a new mechanism. Refresh and reliance are less settled: they are as much about the issuer's commitment as the recipient's permission (§12 Q7, Q8). Reliance now has a mechanism in 02 §7.8, which answers who may rely; the content of the issuer's commitment stays in the terms it publishes. Refresh has a proposed mechanism in 14 §16: the relying party's side is an acceptance policy in this profile, and the issuer's side is re-issue and, where offered, notification. Two further matters sit beside these: a permission that lapses, which is the open question of scoped, time-limited consent ([01 §9.2](/specs/01-entity-graph/)), and the licence terms on which register and address data are supplied by the bodies that hold them.
 
@@ -428,7 +432,7 @@ A data subject can only exercise rights against a controller they can identify. 
 | Serve | Repository → relying party, under `termsOfUse` | Whatever the requester may read | [02 §7.5](/specs/02-vc-data-model/) | To be stated | To be stated |
 | Compose | Composer, for one requester | As served | [07 §4.5](/specs/07-state-assembly/) | To be stated | To be stated |
 | Pass on | Relying party → another party | As served, under each path's policy | [07 §4.5](/specs/07-state-assembly/) | To be stated | To be stated |
-| Reliance | Provider of a check → relying party | The check's subject and result | [02 §7.8](/specs/02-vc-data-model/) | To be stated | To be stated |
+| Reliance | Provider of a check → relying party | The check's subject and result, or the provider's conclusion in a report | [02 §7.8](/specs/02-vc-data-model/) | To be stated | To be stated |
 | Order | Client → data provider | The property or title, and that it is in a sale where the order names one; the details of a person to be checked | [11 §5](/specs/11-api-design/) | To be stated | To be stated |
 | Deposit | Issuer or party → orchestrator or repository | Whatever the credential carries | [11 §6](/specs/11-api-design/) | To be stated | To be stated |
 | Notification | Issuer, orchestrator or repository → subscribers | Credential identifiers only; no claims | [14 §16.6](/specs/14-credential-revocation/) | To be stated | To be stated |
@@ -442,9 +446,7 @@ Who may assert what is stated in two places today, in two forms.
 
 **Data about assets** is authorised by Trust Mark. A `pdtf-verified-issuer` mark names the instruments its holder may issue, each with a trust level and, for a proxy, the source it stands in for ([04 §6.1, §8](/specs/04-openid-federation/)). This is already machine-readable and signed. The ontology gives its parts names: an `IssuingAuthorisation` relates one issuer, one instrument, one trust level and at most one source (C17).
 
-**Each instrument** says how it is issued: by the source, a professional, a party to the sale, or as a compilation ([04 §6.2](/specs/04-openid-federation/)). The ontology publishes that with the instrument, so "who can issue this?" and "what may this issuer issue?" are answered from the same graph.
-
-A source with no instrument yet is authorised by path ([04 §6.6](/specs/04-openid-federation/)). That route is transitional, and the ontology does not model it.
+**Each instrument** says how it is issued: by the source, a professional, a party to the sale, or as a compilation ([19 §5](/specs/19-instruments/)). The ontology publishes that with the instrument, so "who can issue this?" and "what may this issuer issue?" are answered from the same graph.
 
 **A person's own statements** (the `assertion` level) are authorised by that person's relationship to the subject, as [04 §6.5](/specs/04-openid-federation/) states: a seller's SellerCapacity entitles statements about the property and titles being sold.
 
@@ -464,7 +466,7 @@ A source with no instrument yet is authorised by path ([04 §6.6](/specs/04-open
 
 **Proposed:** each of these rules is published as a statement of the same form as a Trust Mark authorisation, so that a verifier answers "may this issuer assert this?" in one way for every credential type. A rule has four parts: the credential type; the kind of issuer (an account provider, the Transaction's orchestrator, the registry, the party itself; [00 §6.6](/specs/00-architecture-overview/)); on whose behalf it issues, if not its own; and the condition, such as a title's registration status.
 
-Whether authorisation should attach to terms, for credentials built to a schema that is not published as an instrument, is already open ([04 §13 Q6](/specs/04-openid-federation/)).
+Another organisation's schema is authorised in the same way, as an instrument its owner publishes ([19 §7](/specs/19-instruments/)).
 
 ## 10. Competency Questions
 

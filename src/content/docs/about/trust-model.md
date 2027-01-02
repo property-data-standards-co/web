@@ -23,18 +23,18 @@ The signing happens automatically, as part of the organisation's systems. They d
 
 A valid signature tells you *who* issued the data. But how do you know they're *authorised* to issue it?
 
-That's the job of the OpenID Federation (relying on Trust Anchors, Federation Entity Statements, and Property Trust Marks like `pdtf-verified-issuer` and `regulated-conveyancer`). It's a public list that records which organisations are authorised to issue which types of property data.
+That's the job of the OpenID Federation (relying on Trust Anchors, Federation Entity Statements, and Property Trust Marks like `pdtf-verified-issuer` and `regulated-conveyancer`). It's a public list that records which organisations are authorised to issue which [instruments](/architecture/instruments/): which certificates, register entries, searches and reports.
 
 Think of it like the SRA roll for solicitors or the FCA register for financial firms. You can check whether someone is on it, and what they're authorised to do.
 
-The OpenID Federation answers a specific question: "Is this organisation allowed to issue this type of credential?" If the answer is yes, the credential is considered trustworthy. If not, it should be treated with caution.
+The OpenID Federation answers a specific question: "Is this organisation allowed to issue this instrument?" If the answer is yes, the credential is considered trustworthy. If not, it should be treated with caution.
 
 ### 3. The verifier checks everything
 
 When someone receives a property data credential — a conveyancer checking title data, a lender verifying an EPC — they run three checks:
 
 1. **Signature check** — Does the digital signature match the data? Has anything been altered?
-2. **Registry check** — Is the issuer registered in the OpenID Federation for this type of data?
+2. **Registry check** — Is the issuer authorised in the OpenID Federation for this instrument?
 3. **Revocation check** — Has the credential been revoked since it was issued?
 
 All three checks happen automatically, in milliseconds. No phone calls, no emails, no manual review. The verifier's software does the work.
@@ -57,13 +57,13 @@ Here's how it works for a real example — a local authority search:
 
 1. **Issuance.** The search provider conducts the search and issues a Verifiable Credential containing the results. The credential is signed with the search provider's private key.
 
-2. **Registration.** The search provider is listed in the OpenID Federation as an authorised issuer of local authority search credentials. Their registration includes their digital identity and the specific types of data they can issue.
+2. **Registration.** The search provider is listed in the OpenID Federation as an authorised issuer of local authority search credentials. Their registration includes their digital identity and the specific instruments they can issue.
 
 3. **Delivery.** The credential is delivered to the buyer's conveyancer — via whatever channel (email, API, portal). It doesn't matter how it arrives, because the credential proves itself.
 
 4. **Verification.** The conveyancer's case management system automatically verifies the credential:
    - Signature: valid ✓
-   - Registry: the issuer is authorised for this credential type ✓
+   - Registry: the issuer is authorised for this instrument ✓
    - Revocation: the credential has not been revoked ✓
 
 5. **Reliance.** The conveyancer can rely on the search results with cryptographic confidence, not just professional trust.
@@ -93,9 +93,9 @@ An assertion is potentially less reliable than data from a root issuer, because 
 
 Verifiers treat an assertion as exactly that. It is a signed, attributable statement, not independent confirmation, and the credential's evidence marks it as a user attestation so that nothing downstream mistakes it for registry data.
 
-The current working assumption is that the person's account provider issues the credential and names the person in its evidence. The person's own key is bound to the credential and proves their control when it is presented. That assumption is stated in [Sub-spec 02 §3.2.1](/specs/02-vc-data-model/) and is open for consultation ([Q-CONSUMER-WALLET](/consultation/#q-consumer-wallet)).
+The current working assumption is that the credential is issued under the person's own identifier. By default their account provider hosts that identifier, holds the key and signs when the person acts. A person who holds their own key signs for themselves. That assumption is stated in [Sub-spec 02 §3.2.1](/specs/02-vc-data-model/) and is open for consultation ([Q-CONSUMER-WALLET](/consultation/#q-consumer-wallet)).
 
-The OpenID Federation records the trust level of each **issuer**: root issuer, trusted proxy or account provider, held in the issuer's trust mark. **Assertion** is not recorded there. It is read from each credential's evidence. Together they tell verifiers the provenance chain of every credential.
+The OpenID Federation records the trust level of each **issuer**: root issuer, trusted proxy or account provider, held in the issuer's trust mark for each instrument it names. **Assertion** is not recorded there. It is read from each credential's evidence. Together they tell verifiers the provenance chain of every credential.
 
 ## What makes this different from today
 
@@ -109,5 +109,9 @@ The OpenID Federation records the trust level of each **issuer**: root issuer, t
 | **Data portability** | Locked in transaction-specific packs | Travels with the property |
 
 The fundamental shift is from *trusting people* to *verifying proofs*. The people are still there — conveyancers, search providers, registries — but their data now carries its own evidence.
+
+## What trust does not cover
+
+These checks show who made a statement, that they were entitled to, and that it still stands. They do not show what it **means**. That is the job of [instruments](/architecture/instruments/) and [published meanings](/architecture/meaning/).
 
 [See the roadmap →](/about/roadmap/)

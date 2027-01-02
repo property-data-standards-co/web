@@ -54,6 +54,8 @@ export default defineConfig({
 						{ label: 'Overview', slug: 'architecture/overview' },
 						{ label: 'Entity Graph', slug: 'architecture/entities' },
 						{ label: 'Credentials', slug: 'architecture/credentials' },
+						{ label: 'Instruments', slug: 'architecture/instruments' },
+						{ label: 'Meaning & Knowledge Graph', slug: 'architecture/meaning' },
 						{ label: 'Identifiers', slug: 'architecture/identifiers' },
 						{ label: 'Trust', slug: 'architecture/trust' },
 						{ label: 'Digital Identity', slug: 'architecture/digital-identity' },
@@ -136,6 +138,8 @@ export default defineConfig({
 								{ label: '16 — Framework Ontology', slug: 'specs/16-framework-ontology' },
 								{ label: '17 — Decision Trace', slug: 'specs/17-decision-trace' },
 								{ label: '18 — Architecture Alternatives', slug: 'specs/18-architecture-alternatives' },
+								{ label: '19 — Instruments', slug: 'specs/19-instruments' },
+								{ label: '20 — Meaning and the Knowledge Graph', slug: 'specs/20-meaning' },
 							],
 						},
 

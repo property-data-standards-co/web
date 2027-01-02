@@ -4,11 +4,15 @@ description: "PDTF 2.0 specification document."
 ---
 
 
-**Version:** 0.13 (Draft)
-**Date:** 31 December 2026
+**Version:** 0.15 (Draft)
+**Date:** 2 January 2027
 **Author:** Ed Molyneux
 **Status:** Draft
 **Parent:** [00 — Architecture Overview](/specs/00-architecture-overview/)
+
+**Changes in v0.15:** §7.1 names the default conflict policy `pdtf-default-1`, so that a composer can say which policy it used and a test can check it. §7.3 fixes the last tie-break. §7.4 shows authority settled for a whole response before any conflict.
+
+**Changes in v0.14:** Composition starts from the facts that instrument responses state, and the entity-shaped route is withdrawn ([19 §2](/specs/19-instruments/)). §3.1 shows instrument responses, §4.1 derives facts before grouping, and §4.2 and Appendix B show the facts at their paths and not as credentials. §3.5 covers facts stated in any publisher's terms. The example property moves to an address in England, because the specification covers England and Wales.
 
 **Changes in v0.13:** In Appendix B the person issues the credential that carries their own details ([02 §3.10](/specs/02-vc-data-model/)).
 
@@ -134,7 +138,7 @@ function composeV3StateFromGraph(
 
 ### 3.1 What the Composer Receives
 
-The composer's input is a set of Verifiable Credentials associated with a transaction. Each VC targets a specific entity via `credentialSubject.id`:
+The composer's input is a set of Verifiable Credentials associated with a transaction. Each VC targets a specific entity via `credentialSubject.id`. Those that carry data about a property, a title or a person are responses to instruments ([02 §4.4](/specs/02-vc-data-model/)). Abbreviated to the parts that matter here:
 
 ```json
 [
@@ -142,50 +146,40 @@ The composer's input is a set of Verifiable Credentials associated with a transa
     "type": ["VerifiableCredential", "PropertyCredential"],
     "issuer": "did:web:adapters.propdata.org.uk:epc",
     "validFrom": "2026-03-20T10:00:00Z",
+    "credentialSchema": {
+      "id": "https://trust.propdata.org.uk/schemas/instruments/energyPerformanceCertificate/response/1.json",
+      "type": "JsonSchema"
+    },
     "credentialSubject": {
       "id": "urn:pdtf:uprn:100023456789",
-      "energyEfficiency": {
-        "certificate": {
-          "currentEnergyRating": "C",
-          "currentEnergyEfficiency": 72
-        }
-      }
-    },
-    "proof": { "..." : "..." }
+      "ratings": { "currentEnergyRating": "C", "currentEnergyEfficiency": 72 }
+    }
   },
   {
     "type": ["VerifiableCredential", "PropertyCredential"],
-    "issuer": "did:web:platform.example.com",
+    "issuer": "did:web:platform.example.com:people:4f7a2c91",
     "validFrom": "2026-03-21T14:30:00Z",
+    "credentialSchema": {
+      "id": "https://trust.propdata.org.uk/schemas/instruments/ta6ed6/response/1.json",
+      "type": "JsonSchema"
+    },
     "credentialSubject": {
       "id": "urn:pdtf:uprn:100023456789",
-      "heating": {
-        "heatingSystem": {
-          "heatingType": "Central heating",
-          "centralHeatingDetails": {
-            "fuelType": "Mains gas",
-            "boilerAge": "3-6 years old"
-          }
-        }
-      }
-    },
-    "proof": { "..." : "..." }
+      "environmentalMatters": { "flooding": { "hasBeenFlooded": "No" } }
+    }
   },
   {
     "type": ["VerifiableCredential", "TitleCredential"],
     "issuer": "did:web:adapters.propdata.org.uk:hmlr",
     "validFrom": "2026-03-19T08:00:00Z",
+    "credentialSchema": {
+      "id": "https://trust.propdata.org.uk/schemas/instruments/titleRegister/response/1.json",
+      "type": "JsonSchema"
+    },
     "credentialSubject": {
       "id": "urn:pdtf:titleNumber:AB12345",
-      "registerExtract": {
-        "titleNumber": "AB12345",
-        "tenure": "Freehold",
-        "proprietorship": {
-          "owners": ["Jane Smith"]
-        }
-      }
-    },
-    "proof": { "..." : "..." }
+      "title": { "classOfTitle": "Absolute Freehold" }
+    }
   }
 ]
 ```
@@ -195,7 +189,8 @@ The composer's input is a set of Verifiable Credentials associated with a transa
 | Property | Role in Assembly |
 |----------|-----------------|
 | `credentialSubject.id` | Groups credential to entity — the entity identifier (DID or URN) |
-| `credentialSubject.*` | The sparse data to merge into entity state |
+| `credentialSchema` | Names the instrument, and so the grounding that turns answers into facts (§3.6) |
+| `credentialSubject.*` | The answers the facts are derived from, or, for a credential that answers no instrument, the sparse data to merge |
 | `issuer` | Determines trust level via OpenID Federation trust resolution (§7) |
 | `validFrom` | Temporal ordering — the later wins a conflict between credentials at the same trust level (§7.3) |
 | `type` | Entity type classification (PropertyCredential, TitleCredential, etc.) |
@@ -210,7 +205,7 @@ Before composition begins, credentials are filtered:
 1. **Signature verification** — invalid signatures are rejected
 2. **Revocation check** — revoked credentials are excluded (status list, [14 §9](/specs/14-credential-revocation/)). A credential whose status cannot be checked is handled as 14 §13 specifies: fail-closed for relationship credentials, and a bounded grace period on a cached status list for property data
 3. **Expiry check** — credentials past `validUntil` are excluded
-4. **OpenID Federation trust resolution** — the issuer must be authorised for what the credential carries. An instrument response is authorised by a Trust Mark that names its instrument ([04 §6.1](/specs/04-openid-federation/)), and is otherwise excluded whole. An entity-shaped credential from a source with no instrument yet is checked path by path against `delegation.authorised_paths` ([04 §6.6](/specs/04-openid-federation/)): claims at paths outside them are excluded from composition (§7.4), and a credential with no authorised path is excluded entirely. An `assertion`-level credential is authorised instead by the attesting person's relationship to the subject ([04 §6.5](/specs/04-openid-federation/)); a form response that fails only for want of a capacity credential is handled by §3.6 rule 8
+4. **OpenID Federation trust resolution** — the issuer must be authorised for what the credential carries. An instrument response is authorised by a Trust Mark that names its instrument ([04 §6.1](/specs/04-openid-federation/)), and is otherwise excluded whole. A `PropertyCredential`, `TitleCredential` or `PersonCredential` that answers no instrument is excluded ([04 §6.6](/specs/04-openid-federation/)). An `assertion`-level credential is authorised instead by the attesting person's relationship to the subject ([04 §6.5](/specs/04-openid-federation/)); a form response that fails only for want of a capacity credential is handled by §3.6 rule 8
 5. **Access policy** — credentials the requester may not see under their `termsOfUse` are excluded ([02 §7.5](/specs/02-vc-data-model/), including `recipients`, 02 §7.7). This is the step that makes composition per requester (§4.5): it runs before composition, never as a filter on composed state
 
 Only credentials passing all five checks enter the composition pipeline.
@@ -239,23 +234,23 @@ The composer must determine which entity type each credential targets. This is r
 
 3. **Transaction DID** — credentials targeting `did:web:platform.example.com:transactions:*` are Transaction credentials
 
-### 3.5 Credentials Built to Other Grounded Schemas
+### 3.5 Composing Grounded Facts
 
 :::caution[Provisional: consultation Q-GROUNDING]
-Schema neutrality is stated in [01 §2.4](/specs/01-entity-graph/), and the conditions a schema must meet in [02 §15.1](/specs/02-vc-data-model/). This section covers only what the composer does with such a credential.
+This section covers what the composer does with a fact once it has one. How a response becomes facts is in §3.6.
 :::
 
-A credential whose `credentialSchema` is not a PDTF entity schema still targets a PDTF entity: its `credentialSubject.id` is resolved as in §3.4. Before composition, the composer translates its fields through the published grounding of its schema ([02 §10.4](/specs/02-vc-data-model/)):
+A fact is a term, a value and the entity it is about. The instrument it came from may have been published by anyone, and the term may be one the composer has accepted or one it has never met ([19 §7.3](/specs/19-instruments/)).
 
-1. **Resolve each field to its term**, through the credential's `@context` and the schema's mapping set.
-2. **Exact or close match to a PDTF term:** the value is written at the PDTF path bound to that term, with any value mapping applied, and composes with PDTF-schema claims under the ordinary rules (§4, §7).
+1. **Resolve the term.** Each answer's term is read from the published grounding of its instrument ([02 §10.4](/specs/02-vc-data-model/), [19 §6](/specs/19-instruments/)). Terms the composer does not hold are fetched from their publisher.
+2. **A term bound to a PDTF path, or an exact or close match to one:** the value is written at that path, with any value mapping applied, and composes with the other facts there under the ordinary rules (§4, §7).
 3. **No PDTF equivalent:** the fact is kept, not dropped, in a `_grounded` sidecar on the entity, keyed by term identifier, alongside `_provenance` (§4.5). It does not enter the v3 recomposition, because v3 has nowhere to put it.
-4. **Broad or related match only:** the fact goes to the sidecar. A broader term is never written into a narrower PDTF path, because that would assert more than the issuer did.
-5. **Provenance** records the source schema, the term and the mapping release for every translated value, so a translated value can be traced back to the field the issuer actually signed.
+4. **Broad or related match only:** the fact goes to the sidecar. A broader term is never written into a narrower PDTF path, because that would assert more than the issuer did. Where the publisher has declared an entailment to an accepted term, and the composer accepts that publisher's entailments, the entailed fact is composed as well and marked as entailed.
+5. **Provenance** records the instrument, the term and the grounding release for every value, so that it can be traced back to the answer the issuer signed.
 
-Trust resolution (§3.3, check 4) applies to the PDTF paths a credential's fields translate to, so an issuer authorised for a path is authorised for it whichever schema carries the claim. How Trust Marks should express authorisation over terms rather than paths is an open question ([04](/specs/04-openid-federation/)).
+A match or an entailment is its publisher's claim. The composer applies one only where it has accepted the term or the publisher, and never on its own judgement ([19 §7.3](/specs/19-instruments/)).
 
-The translation depends on a mapping release, and a mapping can change when a term is harmonised ([02 §10.5](/specs/02-vc-data-model/)). Composed state therefore records the mapping release it used, and cached state is invalidated when the release changes (§11.3).
+Composition depends on a grounding release, and a mapping can be corrected ([19 §8.3](/specs/19-instruments/)). Composed state therefore records the release it used, and cached state is invalidated when the release changes (§11.3).
 
 ### 3.6 Instrument Responses
 
@@ -266,7 +261,7 @@ What an instrument response is, and the rules for issuing one, are stated in [02
 1. **Check it as one thing.** The response is validated against its instrument's schema, its type and `credentialSubject.id` against the instrument's main entity, and its issuer against [04 §6.1 or §6.5](/specs/04-openid-federation/). A response that fails is excluded whole, apart from the declaration rule 8 allows.
 2. **Combine the responses one issuer has given.** Each response stands alone, so a form saved a section at a time arrives as several. From one issuer, responses to the same instrument about the same main entity are one answered form: in order of issue, each section a later response covers replaces that section, whole, so an answer the later one omits is gone. Responses about different entities, such as two titles, stay apart. So do those of different issuers.
 3. **Derive its facts.** Each grounded answer gives facts about the entity its role names, which need not be the credential's subject. The composer identifies any other entity from the transaction: the sale is the Transaction, and the seller is the issuer's own SellerCapacity on it. Where more than one entity could be meant, none is chosen (rule 6). An answer the grounding does not map gives none.
-4. **Compose the facts** as §3.5 rules 2 to 4 state: a fact whose term is bound to a PDTF path is written there, on the entity it is about, and any other goes to the `_grounded` sidecar. Facts then compete with entity-shaped claims under the ordinary rules (§7). A fact is never written to a path whose meaning is narrower than the fact's.
+4. **Compose the facts** as §3.5 rules 2 to 4 state: a fact whose term is bound to a PDTF path is written there, on the entity it is about, and any other goes to the `_grounded` sidecar. Facts then compete with one another under the ordinary rules (§7), whichever instruments they came from. A fact is never written to a path whose meaning is narrower than the fact's.
 5. **Keep the response.** The composer keeps each combined response whole in an `_instruments` sidecar on the subject entity, keyed by instrument identifier, each a list because there can be several. A reader that needs the form or certificate as it was completed, including its free text, reads it there.
 6. **Facts with no identified entity** stay with their response. They are not joined to another source's facts until the entity is identified.
 7. **Provenance** records, for each value derived this way, the credential, the instrument, the question and the grounding release.
@@ -289,12 +284,15 @@ This is the core algorithm. It takes a filtered set of VCs and produces an ID-ke
 Input: VerifiableCredential[]
 Output: ComposedStateV4
 
-1. Group credentials by credentialSubject.id
+0. Turn each instrument response into facts, and write each fact to its path
+   on the entity it is about (§3.5, §3.6). Every response now gives one sparse
+   object per entity. A credential that answers no instrument is one already
+1. Group the sparse objects by entity
 2. For each entity group:
    a. Sort credentials by validFrom (ascending — latest applied last)
-   b. Resolve trust levels from Trust Mark delegation claims
+   b. Resolve each credential's trust level (04 §8)
    c. For conflicting paths: apply conflict resolution (§7)
-   d. Deep-merge credentialSubject sparse objects (in sorted order)
+   d. Deep-merge the sparse objects (in sorted order)
    e. Apply dependency pruning against entity schema (§6)
    f. Record provenance (which VC contributed which paths)
 3. Assemble entity groups into ID-keyed maps by entity type
@@ -303,14 +301,14 @@ Output: ComposedStateV4
 
 ### 4.2 Step-by-Step Example
 
-Consider a Property entity (`urn:pdtf:uprn:100023456789`) with three VCs arriving over time.
+Consider a Property entity (`urn:pdtf:uprn:100023456789`) with three VCs arriving over time. Step 0 has been done: each block shows the **facts** a response gave, at their paths on the entity, with the issuer and date of the credential they came from. None of the blocks is a credential.
 
 **VC 1 — EPC adapter (trusted proxy), issued 2026-03-18:**
 ```json
 {
   "issuer": "did:web:adapters.propdata.org.uk:epc",
   "validFrom": "2026-03-18T10:00:00Z",
-  "credentialSubject": {
+  "facts": {
     "id": "urn:pdtf:uprn:100023456789",
     "energyEfficiency": {
       "certificate": {
@@ -331,8 +329,8 @@ Consider a Property entity (`urn:pdtf:uprn:100023456789`) with three VCs arrivin
 {
   "issuer": "did:web:platform.example.com:people:4f7a2c91",
   "validFrom": "2026-03-20T14:30:00Z",
-  "evidence": [{ "type": "UserAttestation", "source": "did:web:platform.example.com:people:4f7a2c91", "method": "BASPI form completion" }],
-  "credentialSubject": {
+  "evidence": [{ "type": "UserAttestation", "source": "did:web:platform.example.com:people:4f7a2c91", "method": "Form completed online" }],
+  "facts": {
     "id": "urn:pdtf:uprn:100023456789",
     "heating": {
       "heatingSystem": {
@@ -345,8 +343,8 @@ Consider a Property entity (`urn:pdtf:uprn:100023456789`) with three VCs arrivin
     },
     "address": {
       "line1": "42 Oak Lane",
-      "town": "Peebles",
-      "postcode": "EH45 8AB"
+      "town": "Ludlow",
+      "postcode": "SY8 1AA"
     }
   }
 }
@@ -357,7 +355,7 @@ Consider a Property entity (`urn:pdtf:uprn:100023456789`) with three VCs arrivin
 {
   "issuer": "did:web:adapters.propdata.org.uk:epc",
   "validFrom": "2026-03-22T09:00:00Z",
-  "credentialSubject": {
+  "facts": {
     "id": "urn:pdtf:uprn:100023456789",
     "energyEfficiency": {
       "certificate": {
@@ -382,9 +380,9 @@ All three target `urn:pdtf:uprn:100023456789` → one entity group.
 VC 1 (2026-03-18) → VC 2 (2026-03-20) → VC 3 (2026-03-22)
 
 **Step 2b — Resolve trust levels:**
-- VC 1: `adapters.propdata.org.uk:epc` → OpenID Federation trust resolution → `trusted_proxy` for `Property:/energyEfficiency/*`
+- VC 1: `adapters.propdata.org.uk:epc` → OpenID Federation trust resolution → `trusted_proxy` for the energy performance certificate instrument
 - VC 2: `did:web:platform.example.com:people:4f7a2c91` → a person's DID, hosted by a trust-marked account provider ([04 §5.4](/specs/04-openid-federation/)) → credential level `assertion` ([04 §8.4](/specs/04-openid-federation/)), authorised by the seller's SellerCapacity ([04 §6.5](/specs/04-openid-federation/))
-- VC 3: `adapters.propdata.org.uk:epc` → OpenID Federation trust resolution → `trusted_proxy` for `Property:/energyEfficiency/*`
+- VC 3: `adapters.propdata.org.uk:epc` → OpenID Federation trust resolution → `trusted_proxy` for the energy performance certificate instrument
 
 **Step 2c — Conflict resolution:**
 VC 1 and VC 3 both claim `energyEfficiency.certificate.*`. Same trust level (`trusted_proxy`), so latest validFrom wins. VC 3 supersedes VC 1 for all `energyEfficiency` paths.
@@ -433,8 +431,8 @@ After VC 2 (merge — no conflicts, different paths):
   },
   "address": {
     "line1": "42 Oak Lane",
-    "town": "Peebles",
-    "postcode": "EH45 8AB"
+    "town": "Ludlow",
+    "postcode": "SY8 1AA"
   }
 }
 ```
@@ -464,8 +462,8 @@ After VC 3 (merge — overwrites energyEfficiency from VC 1):
   },
   "address": {
     "line1": "42 Oak Lane",
-    "town": "Peebles",
-    "postcode": "EH45 8AB"
+    "town": "Ludlow",
+    "postcode": "SY8 1AA"
   }
 }
 ```
@@ -549,7 +547,7 @@ The composed v4 state follows the structure defined in [Sub-spec 01 §6](/specs/
 
   "properties": {
     "urn:pdtf:uprn:100023456789": {
-      "address": { "line1": "42 Oak Lane", "town": "Peebles", "postcode": "EH45 8AB" },
+      "address": { "line1": "42 Oak Lane", "town": "Ludlow", "postcode": "SY8 1AA" },
       "energyEfficiency": { "..." : "..." },
       "heating": { "..." : "..." },
       "searches": {
@@ -1189,6 +1187,8 @@ The composer must decide which value wins.
 
 **Normative status.** PDTF does not prescribe how a relying party resolves a conflict ([00 §14.1 Q1.3](/specs/00-architecture-overview/)). Every contributing credential stays available for inspection, and the losing credentials are recorded in the provenance (§7.5), so a verifier can apply its own policy instead. This section is the single statement of the **reference composer's default**: higher trust level first (§7.2), then the later `validFrom` (§7.3). Other sub-specs defer to it.
 
+**The default has a name.** The ordering of §7.2 to §7.4, including its tie-breaks, is the policy `pdtf-default-1`. A relying party is free to apply another. A system that serves composed state MUST say in the provenance which policy it used, so that two systems showing different values can be seen to differ by policy and not by mistake. Conformance tests for composition are run under `pdtf-default-1` ([15](/specs/15-conformance-testing/)), so every Composer can apply it, whatever else it offers.
+
 ### 7.2 Trust Level Ordering
 
 The primary resolution mechanism is trust level. The taxonomy is defined in [04 §8](/specs/04-openid-federation/): three issuer levels resolved through OpenID Federation (from the Trust Mark's entry for the credential's instrument), and the credential-level `assertion`, read from `UserAttestation` evidence:
@@ -1208,7 +1208,7 @@ root_issuer > trusted_proxy > account_provider > assertion
 
 ### 7.3 Temporal Resolution (Same Trust Level)
 
-When two VCs have the same trust level, the later `validFrom` wins:
+When two VCs have the same trust level, the later `validFrom` wins. Values are compared as instants, so `2026-03-22T10:00:00+01:00` and `2026-03-22T09:00:00Z` are equal. Where they are equal, the credential whose `id` comes first in code point order wins. That choice has no meaning beyond giving every composer the same answer.
 
 ```typescript
 function resolveConflict(vc1: VC, vc2: VC, federation: FederationResolver): VC {
@@ -1220,10 +1220,11 @@ function resolveConflict(vc1: VC, vc2: VC, federation: FederationResolver): VC {
   if (trustRank(trust2) > trustRank(trust1)) return vc2;
 
   // Same trust level: latest validFrom wins
-  if (vc1.validFrom > vc2.validFrom) return vc1;
-  if (vc2.validFrom > vc1.validFrom) return vc2;
+  const t1 = Date.parse(vc1.validFrom), t2 = Date.parse(vc2.validFrom);
+  if (t1 > t2) return vc1;
+  if (t2 > t1) return vc2;
 
-  // Absolute tie: deterministic tiebreaker (e.g. VC ID lexicographic)
+  // Absolute tie: the id that comes first in code point order
   return vc1.id < vc2.id ? vc1 : vc2;
 }
 
@@ -1253,14 +1254,13 @@ Conflict resolution operates at the **path level**, not the VC level. A single V
 ```
 VC from EPC adapter (trusted_proxy):
   energyEfficiency.certificate.currentEnergyRating = "C"   ← wins (higher trust)
-  address.postcode = "EH45 8AB"                             ← loses (not authorised for address)
 
 VC from seller (assertion):
   energyEfficiency.certificate.currentEnergyRating = "D"    ← loses
-  address.postcode = "EH45 8AB"                             ← wins (authorised by the seller's capacity, 04 §6.5; no higher-level claim)
+  address.postcode = "SY8 1AA"                             ← wins (no other credential states it)
 ```
 
-The issuer's authority decides whether it is even *permitted* to make a claim. The example shows the transitional route of [04 §6.6](/specs/04-openid-federation/), where claims outside an issuer's authorised paths are ignored during assembly (they can still be stored for audit, but don't contribute to composed state). For an instrument response the question is settled once, for the whole response, and what follows is a comparison of facts: a fact keeps the trust level of the response that stated it, and one taken from a compiled response is never above `assertion` ([04 §6.2](/specs/04-openid-federation/)).
+Authority is settled before any conflict is. An instrument response whose issuer is not authorised for it is excluded whole ([04 §6.1](/specs/04-openid-federation/)) and never reaches this step. What follows is a comparison of facts: a fact keeps the trust level of the response that stated it, and one taken from a compiled response is never above `assertion` ([04 §6.2](/specs/04-openid-federation/)).
 
 ### 7.5 Provenance Tracking
 
@@ -1781,7 +1781,7 @@ For performance optimisation (future), the composer could support incremental up
 
 1. **`dependencyPruning.js`** — Start here. It's the most novel component and needs the most validation. Build the schema walker, extract discriminators from real PDTF schemas, write extensive tests.
 
-2. **`conflictResolution.js`** — Trust level lookup and temporal ordering. Depends on the Trust Mark `delegation` claim format being stable (Sub-spec 04).
+2. **`conflictResolution.js`** — Trust level lookup and temporal ordering. Depends on the Trust Mark `pdtf_authority` claim format being stable (Sub-spec 04).
 
 3. **`composeV4StateFromGraph.js`** — Core composer. Once pruning and conflict resolution are solid, this is straightforward deep merging with orchestration.
 
@@ -1854,7 +1854,7 @@ State assembly is a critical path. Every composition should log:
 {
   "address": {
     "line1": "42 Oak Lane",
-    "postcode": "EH45 8AB"
+    "postcode": "SY8 1AA"
   }
 }
 ```
@@ -1863,8 +1863,8 @@ State assembly is a critical path. Every composition should log:
 ```json
 {
   "address": {
-    "town": "Peebles",
-    "county": "Scottish Borders"
+    "town": "Ludlow",
+    "county": "Shropshire"
   },
   "heating": {
     "heatingSystem": {
@@ -1879,9 +1879,9 @@ State assembly is a critical path. Every composition should log:
 {
   "address": {
     "line1": "42 Oak Lane",
-    "postcode": "EH45 8AB",
-    "town": "Peebles",
-    "county": "Scottish Borders"
+    "postcode": "SY8 1AA",
+    "town": "Ludlow",
+    "county": "Shropshire"
   },
   "heating": {
     "heatingSystem": {
@@ -2018,7 +2018,7 @@ The `null` is an explicit signal: "this field has been cleared." Dependency prun
 
 ## Appendix B: Full Composition Example
 
-A complete worked example showing composition of a realistic transaction from VCs through to v4 and v3 state.
+A complete worked example showing composition of a realistic transaction from VCs through to v4 and v3 state. VC 1 answers no instrument and is shown as issued. For VCs 2 to 5, the facts their responses give are shown at their paths (step 0 of §4.1).
 
 ### B.1 Input: Five VCs for a Transaction
 
@@ -2040,18 +2040,17 @@ A complete worked example showing composition of a realistic transaction from VC
 }
 ```
 
-**VC 2 — Property data (seller attestation):**
+**VC 2 — Property information form (the seller):**
 ```json
 {
-  "type": ["VerifiableCredential", "PropertyCredential"],
-  "issuer": "did:web:platform.example.com",
+  "issuer": "did:key:z6Mkh...seller",
   "validFrom": "2026-03-16T14:00:00Z",
-  "credentialSubject": {
+  "facts": {
     "id": "urn:pdtf:uprn:100023456789",
     "address": {
       "line1": "42 Oak Lane",
-      "town": "Peebles",
-      "postcode": "EH45 8AB"
+      "town": "Ludlow",
+      "postcode": "SY8 1AA"
     },
     "heating": {
       "heatingSystem": {
@@ -2073,10 +2072,9 @@ A complete worked example showing composition of a realistic transaction from VC
 **VC 3 — EPC data (trusted proxy):**
 ```json
 {
-  "type": ["VerifiableCredential", "PropertyCredential"],
   "issuer": "did:web:adapters.propdata.org.uk:epc",
   "validFrom": "2026-03-17T09:00:00Z",
-  "credentialSubject": {
+  "facts": {
     "id": "urn:pdtf:uprn:100023456789",
     "energyEfficiency": {
       "certificate": {
@@ -2093,16 +2091,15 @@ A complete worked example showing composition of a realistic transaction from VC
 **VC 4 — Title data (HMLR proxy):**
 ```json
 {
-  "type": ["VerifiableCredential", "TitleCredential"],
   "issuer": "did:web:adapters.propdata.org.uk:hmlr",
   "validFrom": "2026-03-17T10:00:00Z",
-  "credentialSubject": {
+  "facts": {
     "id": "urn:pdtf:titleNumber:AB12345",
     "registerExtract": {
       "titleNumber": "AB12345",
       "tenure": "Freehold",
       "proprietorship": {
-        "owners": [{ "name": "Jane Smith", "address": "42 Oak Lane, Peebles" }]
+        "owners": [{ "name": "Jane Smith", "address": "42 Oak Lane, Ludlow" }]
       },
       "priceHistory": [
         { "date": "2018-05-14", "price": 320000 }
@@ -2119,10 +2116,9 @@ A complete worked example showing composition of a realistic transaction from VC
 **VC 5 — Person's own details (the seller):**
 ```json
 {
-  "type": ["VerifiableCredential", "PersonCredential"],
   "issuer": "did:key:z6Mkh...seller",
   "validFrom": "2026-03-15T09:00:00Z",
-  "credentialSubject": {
+  "facts": {
     "id": "did:key:z6Mkh...seller",
     "name": {
       "first": "Jane",
@@ -2150,16 +2146,14 @@ A complete worked example showing composition of a realistic transaction from VC
 **Step 2 — Compose each entity group:**
 
 Property (VC 2 + VC 3, sorted by validFrom):
-- Apply VC 2 (seller attestation): address, heating, buildInformation
+- Apply VC 2 (the seller's form): address, heating, buildInformation
 - Apply VC 3 (EPC proxy): energyEfficiency
 - No conflicts (different paths)
 - Dependency pruning: heatingType = "Central heating" → centralHeatingDetails valid ✓
 
 Transaction (VC 1 only): direct use of credentialSubject.
 
-Title (VC 4 only): direct use of credentialSubject.
-
-Person (VC 5 only): direct use of credentialSubject.
+Title (VC 4 only) and Person (VC 5 only): the facts as they stand.
 
 **Step 3 — Assemble v4 state:** See §4.4 for the output shape (this example produces a subset of that structure).
 

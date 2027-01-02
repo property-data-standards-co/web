@@ -55,7 +55,7 @@ An entity statement is a signed JWT published at `{entity_url}/.well-known/openi
     }
   },
   "trust_marks": [
-    { "id": "https://propdata.org.uk/trust-marks/pdtf-verified-issuer", "trust_mark": "eyJ..." }
+    { "trust_mark_type": "https://propdata.org.uk/trust-marks/pdtf-verified-issuer", "trust_mark": "eyJ..." }
   ]
 }
 ```
@@ -68,11 +68,11 @@ Each Property Trust Mark contains:
 
 | Field | Purpose | Example |
 |---|---|---|
-| `id` | The trust mark type URI | `https://propdata.org.uk/trust-marks/pdtf-verified-issuer` |
+| `trust_mark_type` | The trust mark type URI | `https://propdata.org.uk/trust-marks/pdtf-verified-issuer` |
 | `iss` | The Trust Anchor that issued it | `https://propdata.org.uk` |
 | `sub` | The entity it's issued to | `https://adapters.propdata.org.uk/hmlr` |
 | `iat` / `exp` | When issued and when it expires | Short-lived: days, not years (examples use 7 days) |
-| `delegation.authorised_instruments` | Which instruments the entity may issue, each with its `trust_level` and, for a proxy, its source in `proxy_for` | The title register, as `trusted_proxy` for HMLR |
+| `pdtf_authority.authorised_instruments` | Which instruments the entity may issue, each with its `trust_level` and, for a proxy, its source in `proxy_for` | The title register, as `trusted_proxy` for HMLR |
 
 ### Current Property Trust Marks
 
@@ -90,21 +90,22 @@ Authority is **scoped** by the instruments named inside the `pdtf-verified-issue
 
 ```json
 {
-  "id": "https://propdata.org.uk/trust-marks/pdtf-verified-issuer",
+  "trust_mark_type": "https://propdata.org.uk/trust-marks/pdtf-verified-issuer",
   "sub": "https://adapters.propdata.org.uk/epc",
-  "delegation": {
+  "pdtf_authority": {
     "authorised_instruments": [
       {
         "instrument": "https://trust.propdata.org.uk/schemas/instruments/energyPerformanceCertificate.json",
         "trust_level": "trusted_proxy",
-        "proxy_for": "https://www.gov.uk/government/organisations/ministry-of-housing-communities-local-government"
+        "proxy_for": "https://www.gov.uk/government/organisations/ministry-of-housing-communities-local-government",
+        "sources": ["get-energy-performance-data.communities.gov.uk"]
       }
     ]
   }
 }
 ```
 
-This adapter is trusted only for energy performance certificates, and for nothing else about the property. A source with no instrument yet can be authorised by entity:path in `delegation.authorised_paths` instead ([04 §6.6](/specs/04-openid-federation/#66-transitional-a-source-with-no-instrument-yet)).
+This adapter is trusted only for energy performance certificates, and for nothing else about the property.
 
 ## How verification works
 
@@ -114,12 +115,10 @@ When a verifier receives a credential, the trust check follows this sequence:
 2. **Build the trust chain** — follow the chain of subordinate statements up to the Trust Anchor
 3. **Validate signatures** — every statement in the chain must be properly signed
 4. **Check the Trust Mark** — find the relevant trust mark for the credential type
-5. **Verify the instrument** — confirm the trust mark's `delegation.authorised_instruments` names the instrument the credential responds to or, for a source with no instrument yet, that `delegation.authorised_paths` covers its data paths. A credential recording a person's own statement, issued under the person's DID, is the exception: it is authorised by the person's relationship credential on the transaction, not by the trust mark ([04 §6.5](/specs/04-openid-federation/#65-authorisation-of-an-assertion)).
+5. **Verify the instrument** — confirm the trust mark's `pdtf_authority.authorised_instruments` names the instrument the credential responds to. A credential recording a person's own statement, issued under the person's DID, is the exception: it is authorised by the person's relationship credential on the transaction, not by the trust mark ([04 §6.5](/specs/04-openid-federation/#65-authorisation-of-an-assertion)).
 6. **Check status** — ensure the trust mark hasn't expired or been revoked
 
 If trust resolution fails, the credential is excluded; there is no fallback trust level.
-
-The library call below checks authority by path. The specification now authorises an issuer for named instruments, and keeps paths only for a source that has no instrument yet ([04 §6.6](/specs/04-openid-federation/#66-transitional-a-source-with-no-instrument-yet)). To check a response to an instrument, also confirm that the Trust Mark names that instrument ([04 §6.1](/specs/04-openid-federation/#61-authorisation-by-instrument)).
 
 ```typescript
 import { FederationRegistryResolver } from '@pdtf/core';
@@ -130,7 +129,7 @@ const resolver = new FederationRegistryResolver({
 
 const trustResult = await resolver.verifyIssuer({
   issuerUrl: 'https://adapters.propdata.org.uk/epc',
-  credentialPaths: ['Property:/energyEfficiency/*'],
+  instrument: 'https://trust.propdata.org.uk/schemas/instruments/energyPerformanceCertificate.json',
 });
 
 if (!trustResult.trusted) {

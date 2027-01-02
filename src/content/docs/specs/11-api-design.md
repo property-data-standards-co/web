@@ -4,11 +4,15 @@ description: "PDTF 2.0 specification document."
 ---
 
 
-**Version:** 0.1 (Draft)
-**Date:** 1 January 2027
+**Version:** 0.3 (Draft)
+**Date:** 2 January 2027
 **Author:** Ed Molyneux
 **Status:** Draft. The exchange model is a working assumption, held open by consultation Q-EXCHANGE
 **Parent:** [00 — Architecture Overview](/specs/00-architecture-overview/)
+
+**Changes in v0.3:** §4.2 says which key signs a role presentation, by reference to [02 §9](/specs/02-vc-data-model/), and sets its longest life. §13 points to the roles of [15 §1](/specs/15-conformance-testing/).
+
+**Changes in v0.2:** The record of a transaction has one home, which may be a repository and not the orchestrator (§3.1, D41), and can move (§8.1). An account holder can give their provider a standing permission to read for them (§4.8, D42). `/parties` moves from the transaction's endpoint to the orchestrator's (§8). §7.3 says how copies for several parties are kept apart.
 
 ---
 
@@ -113,12 +117,34 @@ An organisation offers the operations of the roles it holds.
 | **Data provider**, primary source | A signing key, a status list and its federation entry | Order, Watch |
 | **Data provider**, proxy | As a primary source, and Order | Watch |
 | **Account provider** | Hosted DIDs, sign-in and signing for the people and firms it serves | OpenID4VCI and OpenID4VP for their wallets |
-| **Orchestrator** | Prove, Deposit, Read, Run and Watch for its transactions | OpenID4VP, for a person who joins with a wallet |
+| **Orchestrator** | Prove and Run for its transactions. Deposit, Read and Watch too, unless a repository is the home of the record (§3.1) | OpenID4VP, for a person who joins with a wallet |
 | **Repository** | Prove, Find, Deposit, Read and Watch for what it holds | |
 
 - An orchestrator, and a repository, MUST offer every operation listed for its role.
 - A proxy MUST offer Order, because it holds data only when asked to fetch it.
 - A system MUST advertise each operation it offers through the service types of [03 §6](/specs/03-did-methods/), so that no address has to be agreed in advance.
+
+### 3.1 One Home for Each Record
+
+:::caution[Working assumption: provisional, consultation Q-EXCHANGE]
+This section is the single statement of where the record of a transaction is held. It is part of the exchange model held open by consultation [Q-EXCHANGE](/consultation/#q-exchange).
+:::
+
+> **Decision D41:** The record of a transaction has one home at a time, named in the Transaction DID document. Every party reads it there. Systems do not mirror each other's records.
+
+The home is the system that holds every credential deposited for the transaction. It is the orchestrator, or a repository the orchestrator has chosen. Different transactions can have different homes, and one repository can be the home for the transactions of many orchestrators.
+
+- The Transaction DID document MUST list exactly one `PdtfTransactionEndpoint`, and it MUST be the home's. Where the home is not the orchestrator, the service entry MUST name the home's DID in `heldBy` ([03 §6.1](/specs/03-did-methods/)).
+- The home MUST offer Prove, Deposit, Read and Watch for the record. The orchestrator MUST offer Run, whoever holds the record.
+- A home other than the orchestrator MUST hold the `repository` Trust Mark ([04 §5](/specs/04-openid-federation/)).
+- The home decides access under §4.3 and §4.4 from the credentials it holds. It does not admit parties, and the orchestrator does not decide what the home may serve.
+- The home MUST return each credential exactly as it was deposited, including a response to an instrument it does not recognise. There is no other complete copy to correct it from.
+
+**Running a sale gives no right to read its record.** Where the home is elsewhere, an orchestrator reads as any other system does, for the parties it serves. It receives the evidence it needs to admit a party with the request (§8). An orchestrator MUST NOT issue a TransactionRole credential to itself.
+
+**Why not mirror.** Two complete copies have to be kept in step, and each system then holds credentials that none of its own parties may read, so the receiving system and not the home decides what is shown (R-COPIES, R-MINIMISATION). With one home, a party's access is decided in one place, each time it asks.
+
+**The cost** is dependence on the home. While it is unavailable, a party has only what it has already read, and a credential lost there is lost to everyone but its issuer. A depositor SHOULD keep each credential it deposits until it has read it back, and can retry safely, because depositing twice is harmless (§6.2).
 
 ---
 
@@ -154,7 +180,7 @@ grant_type=urn:ietf:params:oauth:grant-type:jwt-bearer
 &client_assertion={JWT signed by the client's key}
 ```
 
-- The assertion MUST be a `vp+jwt` ([02 §9](/specs/02-vc-data-model/)) signed by the party the relationship credentials name, with the authorisation server as `aud` and a short `exp`.
+- The assertion MUST be a `vp+jwt` ([02 §9](/specs/02-vc-data-model/)) whose `holder` is the party the relationship credentials name, signed with the key that [02 §9](/specs/02-vc-data-model/) requires, and with the authorisation server as `aud`. Its `exp` MUST be no more than five minutes after its `iat`.
 - It MUST carry the `nonce` the authorisation server supplied. The server supplies it in the `DPoP-Nonce` header of [RFC 9449 §8](https://www.rfc-editor.org/rfc/rfc9449#section-8), and the same value serves both proofs.
 - The authorisation server MUST verify each presented credential in full: signature, issuer authority, validity and status, failing closed if status cannot be checked ([14 §13](/specs/14-credential-revocation/)).
 - The token MUST be limited to the transactions that the presented credentials reference, and to what the caller's role reaches in them (§4.4).
@@ -216,11 +242,30 @@ A person does not call these operations directly. They act through software, in 
 - **Through their account provider.** The person signs in to the provider with the authorization code flow under FAPI 2.0. The provider then signs what the person does, or obtains tokens under the person's DID ([02 §3.2.1](/specs/02-vc-data-model/)).
 - **With their own wallet.** The system asks for the relationship credential with OpenID4VP (§10) and, having verified it, starts a session for that person, which lasts no longer than §4.5 allows a token.
 
-### 4.8 Public Credentials
+### 4.8 Reading While a Person Is Away
+
+:::caution[Working assumption: provisional, consultation Q-ACCESS-CONTROL]
+This section is the single statement of how an account provider may read for a person who is not signed in. It is held open with the access rules by consultation [Q-ACCESS-CONTROL](/consultation/#q-access-control).
+:::
+
+> **Decision D42:** An account holder can give their account provider a standing permission to read and watch on their behalf. It never extends to making a statement in their name.
+
+A provider may sign a person's statements only when that person acts ([06 §3.2](/specs/06-key-management/)). Moving a sale forward for them also means reading at other times. For example, a provider fetches a new search result overnight, runs its review of the sale again, and alerts the seller that something needs their attention. That needs a permission the account holder controls.
+
+- The account holder gives the permission in an authenticated session. For a firm, a person authorised to act for the firm gives it. The provider MUST show them whether it is in force.
+- It covers the transactions the holder names, or all those they take part in, and the provider MUST say which.
+- It allows the provider to obtain identity tokens (§4.2) under the holder's DID, and to use them only to read (§7) and watch (§9). It does not allow a deposit, an order, a presentation or a request to join in the holder's name. What the provider does with what it has read, such as reviewing it or sending an alert, it does as itself.
+- It gives no access the holder does not have, and ends for a transaction when their role in it ends (§4.3).
+- The holder can withdraw it at any time. The provider MUST then stop reading and remove the holder's event subscriptions.
+- The provider MUST record each use, and MUST show the holder that record on request.
+
+A system that receives the call cannot tell whether the person is present, so these duties rest on the account provider, and are for the policy of the `account-provider` Trust Mark ([04 §5.4](/specs/04-openid-federation/)) to enforce (§14, question 11).
+
+### 4.9 Public Credentials
 
 A system MUST serve `public` credentials without a token. It MAY limit the rate at which it does so.
 
-### 4.9 Review Needed
+### 4.10 Review Needed
 
 The FAPI 2.0 profile permits other grants, and notes that only the authorization code and CIBA flows had received detailed security analysis when it was written. The two grants of §4.2, client credentials and the JWT bearer grant with a presentation as its assertion, are outside that analysis. They need a security review before production use (§14, question 2).
 
@@ -341,7 +386,11 @@ The `after` cursor is how a system recovers from missed events. It asks what has
 
 ### 7.3 Keeping Copies
 
-A system that serves several parties to a sale can keep its own copy by watching (§9) and reading what changed. It receives only what its parties may see, so no credential is replicated to a system with no right to read it. [02 §7](/specs/02-vc-data-model/) continues to apply to the copy. Encrypted replication ([00 §12.4](/specs/00-architecture-overview/)) is needed only where a system is to store credentials it may not read.
+A system that serves several parties to a sale can keep its own copy by watching (§9) and reading what changed. It receives only what its parties may see, so no credential is replicated to a system with no right to read it. Where it reads for a person who is not signed in, §4.8 applies. [02 §7](/specs/02-vc-data-model/) continues to apply to the copy. Encrypted replication ([00 §12.4](/specs/00-architecture-overview/)) is needed only where a system is to store credentials it may not read.
+
+- Such a system MUST apply each party's access separately. What it read for one party MUST NOT be shown to another unless that party may read it too, for example where one system serves both the seller and the buyer.
+- It MUST NOT offer its copy to others as the record. A party that asks is referred to the home (§3.1).
+- When a party's access ends, its copy is no longer kept up to date. What was already read may be kept under that party's own retention duties ([14 §7.5](/specs/14-credential-revocation/)).
 
 ---
 
@@ -351,9 +400,24 @@ These operations are offered by the orchestrator ([00 §6.6.2](/specs/00-archite
 
 - **Open.** An authenticated party asks for a transaction about a property, at `/transactions` on the orchestrator's `PdtfOrchestratorEndpoint`. The orchestrator mints the Transaction DID, issues the TransactionCredential and returns the DID.
 - **Join by credential.** A seller, a buyer, a giftor or a representative joins when the relationship credential that makes them one is deposited (§6). No separate request is needed.
-- **Join by admission.** A party whose role rests on a TransactionRole credential, such as a lender, asks for it at `/parties` with the evidence the orchestrator has published for that role. The orchestrator issues the credential, or refuses with its reason and records the refusal.
+- **Join by admission.** A party whose role rests on a TransactionRole credential, such as a lender, asks for it at `/parties` on the same endpoint, naming the transaction, with the evidence the orchestrator has published for that role. The orchestrator is the `controller` of the Transaction DID document. It issues the credential and deposits it at the home of the record (§3.1), or refuses with its reason and records the refusal.
 - **Leave.** The credential that gave the role is revoked by its issuer ([14 §7](/specs/14-credential-revocation/)). Access ends with it, and so do that party's events.
 - **Milestones.** The orchestrator records a change of status or a milestone by issuing a new TransactionCredential, which is read and watched like any other.
+
+### 8.1 Moving the Record
+
+The home of a record (§3.1) can change without changing the Transaction DID, because the DID belongs to the orchestrator and the home is an entry in its document.
+
+1. The orchestrator instructs the old home, naming the new home's DID. The old home MUST confirm that the instruction comes from the `controller` of the Transaction DID.
+2. The old home stops accepting deposits and answers them with `record-moved` (§11). It goes on answering reads.
+3. The new home collects every credential in the record, including those that have been revoked. This is the one case in which a system reads a whole record without a role in the sale. It MUST be limited to the new home's DID and to that transaction.
+4. The new home checks each credential as in §6.1, and both homes confirm that they hold the same set.
+5. The orchestrator changes the `PdtfTransactionEndpoint` and `PdtfChangeNotification` entries to the new home's.
+6. The old home answers reads until cached copies of the DID document have expired ([03 §7.3](/specs/03-did-methods/)), and `record-moved` after that. It then deletes its copy, except for what it holds for its own parties under §7.3 or must keep by law.
+
+Cursors and event subscriptions belong to one home and do not move. A system that receives `record-moved` resolves the Transaction DID again, subscribes at the new home, and reads from the beginning.
+
+The calls for steps 1 to 4 are not yet defined (§14, question 12). A change of orchestrator is a different matter, and remains open ([00 §6.6.2](/specs/00-architecture-overview/)).
 
 ---
 
@@ -363,7 +427,7 @@ An event tells a system that something has changed and where to look. It carries
 
 ### 9.1 Mechanism
 
-A system that offers Watch is a transmitter under the OpenID Shared Signals Framework 1.0, advertised as a `PdtfChangeNotification` service ([03 §6.4](/specs/03-did-methods/)). The framework supplies the rest: a receiver creates a stream, adds the subjects it wants to follow, and receives each event as a signed Security Event Token, either pushed to an address it gives (RFC 8935) or collected by polling (RFC 8936).
+A system that offers Watch is a transmitter under the OpenID Shared Signals Framework 1.0, advertised as a `PdtfChangeNotification` service ([03 §6.4](/specs/03-did-methods/)). Events about a transaction come from the home of its record (§3.1), and the Transaction DID document lists that service. The framework supplies the rest: a receiver creates a stream, adds the subjects it wants to follow, and receives each event as a signed Security Event Token, either pushed to an address it gives (RFC 8935) or collected by polling (RFC 8936).
 
 - A transmitter MUST support both push and polling. Polling lets a small firm take part without running a public endpoint.
 - A transmitter MUST sign events with a key listed under `assertionMethod` in its DID document, so that no secret is exchanged to check them.
@@ -437,6 +501,7 @@ Errors use Problem Details (RFC 9457). The `type` begins `https://trust.propdata
 | `evidence-required` | 403 | The caller has not shown a role or other evidence the operation needs. The error lists what would satisfy it |
 | `not-found` | 404 | Nothing by that identifier that the caller may see |
 | `credential-conflict` | 409 | A different credential has that `id` |
+| `record-moved` | 409 on a deposit, 410 on a read | The record has another home, or is moving to one (§8.1). Resolve the Transaction DID again |
 | `order-closed` | 409 | The order is already fulfilled or declined, and cannot be cancelled |
 | `credential-rejected` | 422 | A deposited credential failed a check, which the error names |
 | `instrument-not-offered` | 422 | The provider does not answer that instrument |
@@ -478,7 +543,7 @@ A v1 webhook posts each new claim in full to the subscriber. An event here names
 
 **Orders.** An order tells a provider that a property is in a sale, where it names the transaction. A client SHOULD omit `transaction` where the provider does not need it.
 
-**Conformance.** Each operation is testable separately, and an organisation claims conformance for the roles it holds. Test vectors for this sub-spec have not been written. Those with priority are the refusals, which are the easiest to get wrong: a token that outlives its role, an event about a credential its receiver may not read, a restricted credential revealed by an error, a valid deposit refused because of its issuer, and a representative whose access outlives their client's.
+**Conformance.** Each operation is testable separately, and an organisation claims conformance for the roles it holds ([15 §1](/specs/15-conformance-testing/)). Tests for this sub-spec have not been written. Those with priority are the refusals, which are the easiest to get wrong: a token that outlives its role, an event about a credential its receiver may not read, a restricted credential revealed by an error, a valid deposit refused because of its issuer, and a representative whose access outlives their client's.
 
 ---
 
@@ -496,6 +561,9 @@ A v1 webhook posts each new claim in full to the subscriber. An event here names
 | 8 | How is the seller's answer to an offer recorded? | The buyer signs the offer and so its `status`. Nothing signed by the seller's side shows that an offer was accepted or rejected, so a system cannot confirm the step from Prospective Buyer to Buyer, or a rejection that should end access |
 | 9 | Does a role in this sale reach facts about the property recorded in an earlier one? | §4.4 lets it, because Property and Title outlive a sale. An earlier seller's statements may need a narrower policy |
 | 10 | How does a party outside the transaction gain access with a person's consent, for one purpose and a limited time? | Not specified. [01 §9.2](/specs/01-entity-graph/) |
+| 11 | Should the home be able to see that a call rests on a standing permission (§4.8)? | It could be a signed credential from the account holder, which the home checks. That is stronger evidence than the provider's word, at the cost of another credential type |
+| 12 | Which calls move a record from one home to another? | §8.1 states the rules. The instruction, the one-off read and the confirmation need operations of their own |
+| 13 | What happens to a record whose home fails or closes without handing over? | Issuers can deposit again what they issued. Whether an encrypted spare copy should be required is open ([00 §12.4](/specs/00-architecture-overview/)) |
 
 ---
 
@@ -505,3 +573,5 @@ A v1 webhook posts each new claim in full to the subscriber. An event here names
 |----|----------|--------|
 | **D37** | One property API between systems; OpenID4VCI and OpenID4VP for exchanges with a wallet | Working assumption (consultation Q-EXCHANGE) |
 | **D38** | A buyer's Offer gives the role of Prospective Buyer, and the access that goes with any role, as soon as it is issued | Working assumption (consultation Q-ACCESS-CONTROL) |
+| **D41** | The record of a transaction has one home at a time, the orchestrator or a repository it chooses, and is not mirrored | Working assumption (consultation Q-EXCHANGE) |
+| **D42** | An account holder can give their provider a standing permission to read and watch, and never to sign statements | Working assumption (consultation Q-ACCESS-CONTROL) |

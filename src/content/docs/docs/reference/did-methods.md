@@ -118,7 +118,7 @@ Ports are percent-encoded in the DID.
 
 ### Hosted person and organisation pattern
 
-An account provider hosts the DIDs of the people and organisations it onboards under its own domain, such as `did:web:platform.example.com:people:4f7a2c91`, and holds their keys. Each DID document names the provider's own DID as `controller`, and the last path segment is opaque, never derived from a name or email address. The provider's `account-provider` trust mark lists the prefixes it hosts under in `delegation.hosted_dids`; a verifier checks both the prefix and the `controller` ([04 §5.4](/specs/04-openid-federation/#54-hosted-dids)). Moving provider is not defined beyond `alsoKnownAs` on the new DID ([03 §8.4](/specs/03-did-methods/#84-moving-account-provider)).
+An account provider hosts the DIDs of the people and organisations it onboards under its own domain, such as `did:web:platform.example.com:people:4f7a2c91`, and holds their keys. Each DID document names the provider's own DID as `controller`, and the last path segment is opaque, never derived from a name or email address. The provider's `account-provider` trust mark lists the prefixes it hosts under in `pdtf_authority.hosted_dids`; a verifier checks both the prefix and the `controller` ([04 §5.4](/specs/04-openid-federation/#54-hosted-dids)). Moving provider is not defined beyond `alsoKnownAs` on the new DID ([03 §8.4](/specs/03-did-methods/#84-moving-account-provider)).
 
 ### Transaction pattern
 

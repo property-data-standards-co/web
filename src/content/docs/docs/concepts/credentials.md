@@ -33,43 +33,45 @@ PDTF keeps the set of credential types small and aligned to the entity graph:
 - `TransactionCredential`
 - `PersonCredential` (proposed)
 
-A key design choice is that domain-specific datasets like EPCs or flood data are not separate credential types. They are `PropertyCredential`s asserting specific paths on the Property entity.
+A key design choice is that domain-specific datasets like EPCs or flood data are not separate credential types. They are `PropertyCredential`s, and the [instrument](/architecture/instruments/) each one names says whether it is a certificate, a search or a form.
 
-## Sparse subjects, not giant payloads
+## The answers to one instrument
 
-A PDTF credential usually carries a **sparse object**, not a full entity.
-
-For example, an EPC credential only needs to assert the energy section:
+A credential about a property, title or person holds the answers to one instrument: one edition of a form, or one kind of certificate, register entry, search or report. For example:
 
 ```json
 {
   "id": "urn:pdtf:vc:7f3a2b1c-9d4e-4f6a-8b7c-0d1e2f3a4b5c",
   "type": ["VerifiableCredential", "PropertyCredential"],
   "issuer": "did:web:adapters.propdata.org.uk:epc",
+  "credentialSchema": {
+    "id": "https://trust.propdata.org.uk/schemas/instruments/energyPerformanceCertificate/response/1.json",
+    "type": "JsonSchema"
+  },
   "credentialSubject": {
     "id": "urn:pdtf:uprn:100023456789",
-    "energyEfficiency": {
-      "certificate": {
-        "currentEnergyRating": "C",
-        "currentEnergyEfficiency": 72
-      }
+    "ratings": {
+      "currentEnergyRating": "C",
+      "currentEnergyEfficiency": 72
     }
   }
 }
 ```
 
-Later, state assembly merges multiple credentials for the same entity. PDTF2 is moving toward **MERGE + schema-driven pruning**, so dependent stale subtrees can be removed when a discriminator changes.
+The answers stay in the source's own words. Each one leads to a [published meaning](/architecture/meaning/), and state assembly uses it to turn the answers into facts about the property. Facts from every credential are then merged, and details that a later answer makes irrelevant are removed.
+
+The relationship credentials and the transaction's own record answer no instrument. Each has a fixed shape.
 
 ## Evidence and access control
 
-Each credential can include an `evidence` array describing where the claim came from. PDTF uses a simplified evidence model with four common types:
+Each credential carries an `evidence` array describing where the claim came from. PDTF uses a simplified evidence model with four common types:
 
 - `ElectronicRecord`
 - `DocumentExtraction`
 - `UserAttestation`
 - `ProfessionalVerification`
 
-Access is controlled with `termsOfUse`, typically through a `PdtfAccessPolicy` that records:
+Access is controlled only by `termsOfUse`. Every credential must carry one `PdtfAccessPolicy`, which the issuer signs and which records:
 
 - confidentiality level (`public`, `transactionParticipants`, `roleRestricted` or `partyOnly`)
 - whether the data contains PII
@@ -77,7 +79,7 @@ Access is controlled with `termsOfUse`, typically through a `PdtfAccessPolicy` t
 
 That means the same transaction can yield different views depending on whether the requester is a seller, buyer, conveyancer, or unauthenticated user. The vocabulary is provisional and stated in [02 §7.2–7.4](/specs/02-vc-data-model/#73-confidentiality-levels).
 
-When a person asserts something through a platform, such as a BASPI answer or an offer, the credential is issued under the person's own DID. By default that is a `did:web` their account provider hosts, and the provider signs with the key it holds for them; its DID document names the provider as `controller`, so the custody is visible. A person holding their own key may use a `did:key` instead (provisional; see [02 §3.2.1](/specs/02-vc-data-model/#321-issuer-of-a-persons-assertion)).
+When a person asserts something through a platform, such as a property information form answer or an offer, the credential is issued under the person's own DID. By default that is a `did:web` their account provider hosts, and the provider signs with the key it holds for them; its DID document names the provider as `controller`, so the custody is visible. A person holding their own key may use a `did:key` instead (provisional; see [02 §3.2.1](/specs/02-vc-data-model/#321-issuer-of-a-persons-assertion)).
 
 ## Status and proof
 

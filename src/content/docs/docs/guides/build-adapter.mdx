@@ -5,14 +5,18 @@ description: "Create a data source adapter that issues PDTF credentials"
 
 import { Tabs, TabItem } from '@astrojs/starlight/components';
 
-A PDTF adapter is a trusted proxy. It fetches data from a source system, maps that data into a PDTF entity shape, signs a credential with its own `did:web` identity, and publishes revocation state for anything it issues.
+:::caution[Design, not a published package]
+The libraries used on this page are not published on npm, crates.io, PyPI or NuGet, so the install commands do not work yet. The code shows the interface being designed, which checks an issuer by [instrument](/architecture/instruments/). [Sub-spec 13](/specs/13-reference-implementations/) describes the design. None of the instruments, schemas or contexts resolves at its address yet.
+:::
+
+A PDTF adapter is a trusted proxy. It fetches data from a source system, records it as the answers to an [instrument](/architecture/instruments/), signs a credential with its own `did:web` identity, and publishes revocation state for anything it issues.
 
 In practice, an adapter has five moving parts:
 
 1. a `did:web` DID document
 2. an issuer key and `VcSigner`
 3. access to the source API
-4. a mapper from source response to PDTF JSON
+4. a mapper from the source's response to the instrument's answers
 5. status list allocation and publishing
 
 :::note[Provisional]
@@ -166,9 +170,11 @@ Keep source fetching separate from credential issuance. That makes it easier to 
   </TabItem>
 </Tabs>
 
-## 4. Map the source data to PDTF
+## 4. Record the answers
 
-The adapter should issue a complete subtree for the paths it is authoritative for.
+The adapter records the source's response as the answers to its instrument, keeping the source's own values. It gives the whole record each time. The certificate number goes in `evidence`, as the reference of the document.
+
+If no instrument describes your source, one has to be written first ([19 §7](/specs/19-instruments/#7-publishing-an-instrument)). Two proxies for the same source issue the same instrument, so check whether one exists.
 
 <Tabs syncKey="language">
   <TabItem label="TypeScript">
@@ -176,14 +182,9 @@ The adapter should issue a complete subtree for the paths it is authoritative fo
     function mapToCredentialSubject(source: EpcApiResponse) {
       return {
         id: `urn:pdtf:uprn:${source.uprn}`,
-        energyEfficiency: {
-          certificate: {
-            currentEnergyRating: source.currentEnergyRating,
-            potentialEnergyRating: source.potentialEnergyRating,
-            lodgementDate: source.lodgementDate,
-            expiryDate: source.expiryDate,
-            certificateNumber: source.certificateNumber,
-          },
+        ratings: {
+          currentEnergyRating: source.currentEnergyRating,
+          potentialEnergyRating: source.potentialEnergyRating,
         },
       };
     }
@@ -194,14 +195,9 @@ The adapter should issue a complete subtree for the paths it is authoritative fo
     fn map_to_credential_subject(source: &EpcApiResponse) -> serde_json::Value {
         serde_json::json!({
             "id": format!("urn:pdtf:uprn:{}", source.uprn),
-            "energyEfficiency": {
-                "certificate": {
-                    "currentEnergyRating": source.current_energy_rating,
-                    "potentialEnergyRating": source.potential_energy_rating,
-                    "lodgementDate": source.lodgement_date,
-                    "expiryDate": source.expiry_date,
-                    "certificateNumber": source.certificate_number,
-                }
+            "ratings": {
+                "currentEnergyRating": source.current_energy_rating,
+                "potentialEnergyRating": source.potential_energy_rating,
             }
         })
     }
@@ -212,14 +208,9 @@ The adapter should issue a complete subtree for the paths it is authoritative fo
     def map_to_credential_subject(source: EpcApiResponse) -> dict:
         return {
             "id": f"urn:pdtf:uprn:{source.uprn}",
-            "energyEfficiency": {
-                "certificate": {
-                    "currentEnergyRating": source.current_energy_rating,
-                    "potentialEnergyRating": source.potential_energy_rating,
-                    "lodgementDate": source.lodgement_date,
-                    "expiryDate": source.expiry_date,
-                    "certificateNumber": source.certificate_number,
-                }
+            "ratings": {
+                "currentEnergyRating": source.current_energy_rating,
+                "potentialEnergyRating": source.potential_energy_rating,
             },
         }
     ```
@@ -229,14 +220,9 @@ The adapter should issue a complete subtree for the paths it is authoritative fo
     object MapToCredentialSubject(EpcApiResponse source) => new
     {
         id = $"urn:pdtf:uprn:{source.Uprn}",
-        energyEfficiency = new {
-            certificate = new {
-                source.CurrentEnergyRating,
-                source.PotentialEnergyRating,
-                source.LodgementDate,
-                source.ExpiryDate,
-                source.CertificateNumber,
-            }
+        ratings = new {
+            currentEnergyRating = source.CurrentEnergyRating,
+            potentialEnergyRating = source.PotentialEnergyRating,
         }
     };
     ```
@@ -265,6 +251,10 @@ The adapter should issue a complete subtree for the paths it is authoritative fo
       return signer.sign({
         id: `urn:pdtf:vc:${crypto.randomUUID()}`,
         type: 'PropertyCredential',
+        credentialSchema: {
+          id: 'https://trust.propdata.org.uk/schemas/instruments/energyPerformanceCertificate/response/1.json',
+          type: 'JsonSchema',
+        },
         credentialSubject: mapToCredentialSubject(source),
         credentialStatus,
         evidence: [
@@ -294,6 +284,10 @@ The adapter should issue a complete subtree for the paths it is authoritative fo
                 id: format!("urn:pdtf:uprn:{}", source.uprn),
                 claims: serde_json::from_value(subject)?,
             },
+            credential_schema: Some(CredentialSchema {
+                id: "https://trust.propdata.org.uk/schemas/instruments/energyPerformanceCertificate/response/1.json".into(),
+                r#type: "JsonSchema".into(),
+            }),
             credential_status: Some(CredentialStatus {
                 id: "https://adapters.propdata.org.uk/status/epc/list-042#18293".into(),
                 r#type: "BitstringStatusListEntry".into(),
@@ -324,12 +318,17 @@ The adapter should issue a complete subtree for the paths it is authoritative fo
         vc = {
             "@context": [
                 "https://www.w3.org/ns/credentials/v2",
-                "https://propdata.org.uk/credentials/v2",
+                "https://trust.propdata.org.uk/ns/pdtf/v2",
+                "https://trust.propdata.org.uk/ns/instruments/energyPerformanceCertificate/v1",
             ],
             "id": f"urn:pdtf:vc:{uuid.uuid4()}",
             "type": ["VerifiableCredential", "PropertyCredential"],
             "issuer": {"id": issuer_did},
             "validFrom": datetime.now(timezone.utc).isoformat(),
+            "credentialSchema": {
+                "id": "https://trust.propdata.org.uk/schemas/instruments/energyPerformanceCertificate/response/1.json",
+                "type": "JsonSchema",
+            },
             "credentialSubject": subject,
             "credentialStatus": {
                 "id": "https://adapters.propdata.org.uk/status/epc/list-042#18293",
@@ -354,12 +353,17 @@ The adapter should issue a complete subtree for the paths it is authoritative fo
         var vc = JsonSerializer.Serialize(new {
             context = new[] {
                 "https://www.w3.org/ns/credentials/v2",
-                "https://propdata.org.uk/credentials/v2",
+                "https://trust.propdata.org.uk/ns/pdtf/v2",
+                "https://trust.propdata.org.uk/ns/instruments/energyPerformanceCertificate/v1",
             },
             id = $"urn:pdtf:vc:{Guid.NewGuid()}",
             type = new[] { "VerifiableCredential", "PropertyCredential" },
             issuer = new { id = keypair.Did },
             validFrom = DateTime.UtcNow.ToString("o"),
+            credentialSchema = new {
+                id = "https://trust.propdata.org.uk/schemas/instruments/energyPerformanceCertificate/response/1.json",
+                type = "JsonSchema",
+            },
             credentialSubject = subject,
             credentialStatus = new {
                 id = "https://adapters.propdata.org.uk/status/epc/list-042#18293",
@@ -397,7 +401,7 @@ Adapters should self-validate what they issue.
         federationResolver: new FederationRegistryResolver({
           trustAnchors: ['https://propdata.org.uk'],
         }),
-        credentialPaths: ['Property:/energyEfficiency/*'],
+        instrument: 'https://trust.propdata.org.uk/schemas/instruments/energyPerformanceCertificate.json',
       });
 
       if (!result.valid) {
@@ -423,7 +427,7 @@ Adapters should self-validate what they issue.
             trust_resolver: Some(Arc::new(FederationRegistryResolver::new(vec![
                 "https://propdata.org.uk".into(),
             ])?)),
-            claimed_paths: vec!["Property:/energyEfficiency/*".into()],
+            instrument: Some("https://trust.propdata.org.uk/schemas/instruments/energyPerformanceCertificate.json".into()),
             status_list_bitstring: None,
         }).await;
 
@@ -448,7 +452,7 @@ Adapters should self-validate what they issue.
             federation_resolver=FederationRegistryResolver(
                 trust_anchors=["https://propdata.org.uk"]
             ),
-            credential_paths=["Property:/energyEfficiency/*"],
+            instrument="https://trust.propdata.org.uk/schemas/instruments/energyPerformanceCertificate.json",
         )
 
         if not result["valid"]:
@@ -471,7 +475,7 @@ Adapters should self-validate what they issue.
             {
                 TrustAnchors = new[] { "https://propdata.org.uk" },
             }),
-            CredentialPaths = new[] { "Property:/energyEfficiency/*" },
+            Instrument = "https://trust.propdata.org.uk/schemas/instruments/energyPerformanceCertificate.json",
         });
 
         if (!result.Valid)
@@ -488,8 +492,8 @@ Adapters should self-validate what they issue.
 A good adapter is mostly disciplined plumbing:
 
 - keep the source fetch, mapping, signing, and publishing steps separate
-- issue only the instruments your `pdtf-verified-issuer` Trust Mark names in `delegation.authorised_instruments`. If your source has no instrument yet, issue only for the paths in `delegation.authorised_paths` ([04 §6.6](/specs/04-openid-federation/#66-transitional-a-source-with-no-instrument-yet))
-- set `termsOfUse.confidentiality` for each credential: `public` for EPC or flood risk, `transactionParticipants` for a title register extract ([02 §7.3](/specs/02-vc-data-model/#73-confidentiality-levels))
+- issue only the instruments your `pdtf-verified-issuer` Trust Mark names in `pdtf_authority.authorised_instruments`.
+- state `termsOfUse` on every credential. Decide it from the source's licence and any personal data in the answers, not from the kind of data: nothing downstream will correct terms that are too open ([02 §7.3](/specs/02-vc-data-model/#73-confidentiality-levels))
 - treat source metadata as evidence, not as issuer identity
 - revoke old credentials when source data changes
 - publish status lists at stable HTTPS URLs

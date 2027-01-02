@@ -8,16 +8,18 @@
 
 ## Key Concepts
 - Entity Graph: Transaction, Property, Title, Person, Organisation, plus role-embodying relationship credentials SellerCapacity, Offer, Gift, Representation, TransactionRole, and the standing PropertyTitleLink
-- Credentials: W3C Verifiable Credentials v2.0 data model in JSON-LD (`@context` and `credentialSchema` required), secured as `vc+jwt`, which issuers MUST produce, with Data Integrity an optional addition (provisional, 02 §2.4, consultation Q-CREDENTIAL-FORMAT); the reference libraries currently implement Data Integrity (eddsa-jcs-2022, Ed25519)
-- Semantic grounding: every schema field mapped to existing or proposed ontologies (JSON-LD context, SKOS/OWL terms, SSSOM mappings); the PDTF schemas are proposed, not exclusive, and claims built to other similarly grounded schemas can be accepted (02 §10, §15.1; 01 §2.4; consultation Q-GROUNDING)
+- Credentials: W3C Verifiable Credentials v2.0 data model in JSON-LD (`@context` and `credentialSchema` required), secured as `vc+jwt`, which issuers MUST produce, with Data Integrity an optional addition (provisional, 02 §2.4, consultation Q-CREDENTIAL-FORMAT)
+- Instruments (sub-spec 19, D39): every credential about a Property, Title or Person holds the answers to one instrument, named by `credentialSchema`: one edition of a form, or one kind of certificate, register entry, search or report. Relationship credentials, the Transaction and identity bindings answer none. The entity schemas describe the assembled view, which nobody signs. Anyone can publish an instrument under their own domain (proposed, 19 §7). A new edition is a new instrument; response formats are numbered and immutable; meanings are corrected by release (proposed, 19 §8)
+- Meaning (sub-spec 20, 02 §10, consultation Q-GROUNDING): each answer states a published term, or the instrument publishes why it states none; terms are built from parts anchored in legislation, schema.org and W3C vocabularies; facts form a knowledge graph that each party composes from the credentials it may read. Drafts only: 19 instruments, 898 terms, none reviewed externally or published at its address
+- Reading an unfamiliar credential: verify it, follow `credentialSchema` to the instrument, read the questions, follow each answer to its term, and make no automated decision on a term you have not accepted (19 §7.3, §9)
 - Other formats: mdoc (e.g. a mobile driving licence) and SD-JWT VC credentials are first-class evidence in their own formats, requested alongside PDTF credentials and bound to one holder by presentation and attribute matching, or by an account provider's IdentityBindingCredential recording an identity check it procured (02 §3.9, §15.2–15.3; consultation Q-WALLET-BINDING, Q-OTHER-FORMATS)
 - Identity: did:web for persons and organisations, hosted by their account provider, which holds the key and signs the person's own statements under the person's DID (02 §3.2.1, provisional; 04 §5.4 hosted_dids); did:key for a person holding their own key; did:web for self-hosted organisations, transactions and adapters; urn:pdtf:* (properties, titles, relationships, credential ids)
 - Evidence and access: every credential carries exactly one PdtfAccessPolicy in termsOfUse (02 §7.1), and evidence unless the issuer is the source of its claims (02 §6.1); recipients narrow access to named DIDs that must prove control (02 §7.7, provisional, Q17); legal reliance is by a credential reissued for a named relyingParty, with no receipts (02 §7.8, provisional, consultation Q-RELIANCE)
 - Trust: OpenID Federation 1.0, Trust Anchor https://propdata.org.uk (interim; governance consultation Q-TRUST-ANCHOR), trust marks pdtf-verified-issuer / account-provider / regulated-conveyancer (provisional, consultation Q-TRUST-MARKS) naming the instruments an issuer may issue (04 §6); trust levels root_issuer, trusted_proxy, account_provider, assertion
 - Exchange (draft, provisional, sub-spec 11, consultation Q-EXCHANGE): one property API between systems (find, prove, order, deposit, read, run, watch); OpenID4VCI and OpenID4VP only for a person's wallet and identities from other frameworks; OAuth under FAPI 2.0 with private_key_jwt from the caller's DID key and DPoP; events by the OpenID Shared Signals Framework
 - Access (provisional, 11 §4, 02 §7, consultation Q-ACCESS-CONTROL): a role comes from a relationship credential the system holds or the caller presents once for a short-lived token; it reaches only that transaction's property, titles and parties; an Offer gives the Prospective Buyer role as soon as it is made
-- Revocation: W3C Bitstring Status List (`credentialStatus`; provisional, 14 §1–2), implemented by the reference libraries; if a status list is unavailable, relationship credentials are rejected and property-data credentials may rely on a cached list for up to 24 hours (14 §13)
-- State assembly: sparse objects with MERGE semantics and schema-driven dependency pruning (decided, 02 §5.7, 07 §6); conflict resolution is not prescribed, and the reference composer's default is higher trust level first, then the later validFrom (07 §7); a person's own statements are authorised by their relationship credential (04 §6.5)
+- Revocation: W3C Bitstring Status List (`credentialStatus`; provisional, 14 §1–2); if a status list is unavailable, relationship credentials are rejected and property-data credentials may rely on a cached list for up to 24 hours (14 §13)
+- State assembly: each answer becomes facts about an entity, and the facts merge with MERGE semantics and schema-driven dependency pruning (decided, 02 §5.7, 07 §6); conflict resolution is not prescribed, and the reference composer's default is higher trust level first, then the later validFrom (07 §7); a person's own statements are authorised by their relationship credential (04 §6.5)
 - Three trust phases: platform-operated trusted proxies → hosted adapters → primary source root issuers
 
 ## Specifications
@@ -35,11 +37,11 @@
 - [Framework Ontology](https://pdtf2.propdata.org.uk/specs/16-framework-ontology/) — draft proposal: entity definitions, role vocabulary, constraints, access policy as an ODRL profile
 - [Decision Trace](https://pdtf2.propdata.org.uk/specs/17-decision-trace/) — draft: for each root decision in the governance decision map, the option this specification corresponds to, with reasons, counter-argument and what would change it. Evidence, not a decision
 - [Architecture Alternatives](https://pdtf2.propdata.org.uk/specs/18-architecture-alternatives/) — draft: the ecosystem architecture compared with a single hub, an encrypted single repository, a central index, point-to-point APIs, replication and holder wallets, requirement by requirement. Evidence, not a decision
+- [Instruments](https://pdtf2.propdata.org.uk/specs/19-instruments/) — draft: what a credential contains, who can publish an instrument, new meanings, versioning
+- [Meaning and the Knowledge Graph](https://pdtf2.propdata.org.uk/specs/20-meaning/) — draft: how signed answers become facts, with the case against
 
 ## Implementation
-- [@pdtf/core](https://github.com/property-data-standards-co/core) — signing, verification, DIDs, status lists, TIR client
-- [OpenID Federation](https://github.com/property-data-standards-co/tir) — live registry data
-- [Schemas](https://github.com/property-data-standards-co/schemas) — JSON Schemas
+The schemas package is `@pdtf/schemas` on npm. The signing and verification libraries described in sub-spec 13 are a design and are not published. No instrument, schema, term or context resolves at its `trust.propdata.org.uk` address yet.
 
-## Consensus Questions
-17 open questions (Q1.1–Q6.3) requiring industry consensus, documented in the Architecture Overview §14.
+## Consultation
+Open questions, each with options and a recommendation: https://pdtf2.propdata.org.uk/consultation/. Each has an identifier such as Q-GROUNDING.

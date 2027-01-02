@@ -4,11 +4,15 @@ description: "PDTF 2.0 specification document."
 ---
 
 
-**Version:** 0.9 (Draft)
-**Date:** 30 December 2026
+**Version:** 0.11 (Draft)
+**Date:** 2 January 2027
 **Author:** Ed Molyneux
 **Status:** Draft
 **Parent:** [00 — Architecture Overview](/specs/00-architecture-overview/)
+
+**Changes in v0.11:** §3.3 defers to the list of refusal reasons in [15 §3](/specs/15-conformance-testing/). Conformance no longer depends on any reference library.
+
+**Changes in v0.10:** §1 says what exists: the libraries are a design, and none but `@pdtf/schemas` is published. Trust levels, contexts, credential types and identifiers in the interfaces and examples follow [02](/specs/02-vc-data-model/), [04 §8](/specs/04-openid-federation/) and [19](/specs/19-instruments/). Federation lookup checks the instrument only.
 
 **Changes in v0.9:** Federation lookup checks the credential's instrument, and paths only for a source with no instrument yet ([04 §6](/specs/04-openid-federation/)).
 
@@ -16,9 +20,9 @@ description: "PDTF 2.0 specification document."
 
 **Changes in v0.7:** §5.2 describes the production signer as an adapter to any key service meeting 06 §4, without naming a service.
 
-**Changes in v0.6:** §2 lists `@pdtf/core`, which holds the federation client and is the conformance interop counterparty.
+**Changes in v0.6:** §2 lists `@pdtf/core`, which holds the federation client.
 
-**Changes in v0.5:** Stage 4 checks a hosted issuer DID against the account provider's `delegation.hosted_dids` and the DID document's `controller`, replacing the managed-organisations lookup.
+**Changes in v0.5:** Stage 4 checks a hosted issuer DID against the account provider's `pdtf_authority.hosted_dids` and the DID document's `controller`, replacing the managed-organisations lookup.
 
 **Changes in v0.4:** The builder requires `termsOfUse`, and evidence unless the issuer is the source of the claims (§5.3), and Stage 1 checks for them. The builder example uses a defined evidence type.
 
@@ -46,14 +50,18 @@ description: "PDTF 2.0 specification document."
 
 The PDTF 2.0 specification suite defines a trust architecture built on W3C Verifiable Credentials, Decentralised Identifiers, and OpenID Federation ([04](/specs/04-openid-federation/)), which replaced the earlier Trusted Issuer Registry. Specifications alone are insufficient — implementers need working code that demonstrates correct behaviour, provides ready-to-use libraries, and serves as the canonical interpretation of the spec when ambiguity arises.
 
-The reference implementations serve four goals:
+:::note[State on 2 January 2027]
+`@pdtf/schemas` is published on npm. The validator, resolver, builder and core packages described here are not: this sub-spec is their design. Where an interface below differs from another sub-spec, the other governs.
+:::
 
-1. **Proof of correctness.** Every sub-spec is validated by running code. If a design cannot be implemented cleanly, the spec is wrong — not the code.
+The reference implementations are to serve four goals:
+
+1. **Proof of correctness.** Each sub-spec is to be validated by running code. If a design cannot be implemented cleanly, the spec is wrong — not the code.
 2. **Implementer acceleration.** Data hubs, conveyancing platforms, and data aggregators can integrate `@pdtf` packages directly rather than building from scratch.
 3. **Interoperability baseline.** The test vectors and validation suites define the canonical behaviour all implementations must match.
 4. **Living documentation.** The TypeScript types serve as machine-readable documentation of the data model, complementing the prose specifications.
 
-All reference implementations are open-source under the Apache 2.0 licence, published to npm under the `@pdtf` scope, and maintained within the `property-data-standards-co` GitHub organisation.
+All reference implementations are to be open source under the Apache 2.0 licence, published to npm under the `@pdtf` scope, and maintained within the `property-data-standards-co` GitHub organisation.
 
 ---
 
@@ -67,7 +75,7 @@ All repositories live under the [`property-data-standards-co`](https://github.co
 | `pdtf-did-resolver` | `@pdtf/did-resolver` | DID resolution for `did:key` and `did:web` |
 | `pdtf-vc-builder` | `@pdtf/vc-builder` | Credential construction and signing |
 | `pdtf-schemas` | `@pdtf/schemas` | JSON schemas, entity types, and Graph Composer |
-| `core` | `@pdtf/core` | Signing, verification, DIDs, status lists and the federation client, including trust-chain resolution ([04 §14.1](/specs/04-openid-federation/)). The interop counterparty for conformance ([15 §3](/specs/15-conformance-testing/)) |
+| `core` | `@pdtf/core` | Signing, verification, DIDs, status lists and the federation client, including trust-chain resolution ([04 §14.1](/specs/04-openid-federation/)). |
 
 ### 2.1 Dependency Graph
 
@@ -122,16 +130,16 @@ The validator executes a sequential pipeline. Each stage can short-circuit on fa
 ```
 
 :::note[Current implementation state]
-The pipeline below describes what `@pdtf/vc-validator` implements today: Data Integrity (`eddsa-jcs-2022`) and Bitstring Status List. The securing mechanism is stated once, in [02 §2.4](/specs/02-vc-data-model/): an enveloping JOSE signature (`vc+jwt`), provisional pending consultation [Q-CREDENTIAL-FORMAT](/consultation/#q-credential-format). Issuers MUST issue `vc+jwt` and MAY add Data Integrity alongside ([02 §9.1](/specs/02-vc-data-model/)). The libraries therefore move to `vc+jwt` for issuing and verifying, and keep the Data Integrity pipeline below as the optional addition; `vc+jwt` support is still to be built. The revocation mechanism is stated in [14 §1](/specs/14-credential-revocation/).
+The pipeline below describes what the code for `@pdtf/vc-validator` does so far: Data Integrity (`eddsa-jcs-2022`) and Bitstring Status List. The securing mechanism is stated once, in [02 §2.4](/specs/02-vc-data-model/): an enveloping JOSE signature (`vc+jwt`), provisional pending consultation [Q-CREDENTIAL-FORMAT](/consultation/#q-credential-format). Issuers MUST issue `vc+jwt` and MAY add Data Integrity alongside ([02 §9.1](/specs/02-vc-data-model/)). The libraries therefore move to `vc+jwt` for issuing and verifying, and keep the Data Integrity pipeline below as the optional addition; `vc+jwt` support is still to be built. The revocation mechanism is stated in [14 §1](/specs/14-credential-revocation/).
 :::
 
-**Stage 1 — Structure Validation.** Validates the VC JSON against W3C VC Data Model 2.0 structure and PDTF-specific requirements: `@context` includes the PDTF context URL, `type` includes a recognised PDTF credential type, `credentialSubject` conforms to the entity schema, exactly one `PdtfAccessPolicy` is present, and evidence is present unless the issuer is the source of the claims ([02 §6.1, §7.1](/specs/02-vc-data-model/)), and, for a credential secured by Data Integrity, `proof` is present with a supported cryptosuite. A credential secured as `vc+jwt` carries no `proof` ([02 §9](/specs/02-vc-data-model/)).
+**Stage 1 — Structure Validation.** Validates the VC JSON against W3C VC Data Model 2.0 structure and PDTF-specific requirements: `@context` includes the PDTF context URL, `type` includes a recognised PDTF credential type, `credentialSubject` conforms to the schema `credentialSchema` names, which for a Property, Title or Person credential is an instrument's ([19 §2](/specs/19-instruments/)), exactly one `PdtfAccessPolicy` is present, and evidence is present unless the issuer is the source of the claims ([02 §6.1, §7.1](/specs/02-vc-data-model/)), and, for a credential secured by Data Integrity, `proof` is present with a supported cryptosuite. A credential secured as `vc+jwt` carries no `proof` ([02 §9](/specs/02-vc-data-model/)).
 
 **Stage 2 — Issuer DID Resolution.** Resolves the `issuer` field using the configured `@pdtf/did-resolver` instance. Extracts the verification method matching the proof's `verificationMethod` reference.
 
 **Stage 3 — Signature Verification.** Canonicalises the credential using JCS (RFC 8785), then verifies the `eddsa-jcs-2022` proof against the resolved public key.
 
-**Stage 4 — Federation Lookup.** Resolves the issuer's trust chain via OpenID Federation to the PDTF Trust Anchor, verifies the `pdtf-verified-issuer` Trust Mark, and confirms that it names the credential's instrument ([04 §6.1](/specs/04-openid-federation/)), or, for a source with no instrument yet, that its `delegation.authorised_paths` covers each path claimed ([04 §6.6](/specs/04-openid-federation/)). An `assertion`-level credential is checked instead against the attesting person's relationship to the subject ([04 §6.5](/specs/04-openid-federation/)). When the issuer is a DID hosted by an account provider, the validator MUST confirm that it falls under a prefix in that provider's `account-provider` Trust Mark `delegation.hosted_dids` and that its DID document names the provider as `controller` ([04 §5.4](/specs/04-openid-federation/)).
+**Stage 4 — Federation Lookup.** Resolves the issuer's trust chain via OpenID Federation to the PDTF Trust Anchor, verifies the `pdtf-verified-issuer` Trust Mark, and confirms that it names the credential's instrument ([04 §6.1](/specs/04-openid-federation/)) and that the signing key is one the Trust Anchor has pinned for the issuer ([04 §7.2](/specs/04-openid-federation/)). An `assertion`-level credential is checked instead against the attesting person's relationship to the subject ([04 §6.5](/specs/04-openid-federation/)). When the issuer is a DID hosted by an account provider, the validator MUST confirm that it falls under a prefix in that provider's `account-provider` Trust Mark `pdtf_authority.hosted_dids` and that its DID document names the provider as `controller` ([04 §5.4](/specs/04-openid-federation/)).
 
 **Stage 5 — Expiry Check.** Validates `validFrom` ≤ now ≤ `validUntil` (if present). Configurable clock skew tolerance (default: 60 seconds).
 
@@ -143,7 +151,7 @@ The pipeline below describes what `@pdtf/vc-validator` implements today: Data In
 interface ValidationResult {
   /** Overall validity — true only if all checks pass. */
   valid: boolean;
-  /** Trust level derived from Trust Mark delegation claim. */
+  /** Trust level from the Trust Mark entry for the instrument, or from the evidence (04 §8). */
   trustLevel: TrustLevel;
   /** Resolved issuer information. */
   issuer: ResolvedIssuer | null;
@@ -156,18 +164,17 @@ interface ValidationResult {
 }
 
 type TrustLevel =
-  | 'root'          // Primary source issuer (e.g., HMLR for title data)
-  | 'delegated'     // Issuer with explicit delegation from root
-  | 'proxy'         // Trusted proxy (e.g., a platform aggregating data)
-  | 'self-asserted' // Seller/owner self-declaration
-  | 'unknown';      // Issuer not found in federation
+  | 'root_issuer'      // The source itself, for its own record or work
+  | 'trusted_proxy'    // Stands in for a named source
+  | 'account_provider' // Identity and hosting of accounts
+  | 'assertion'        // A person's own statement
+  | null;              // Not authorised
 
 interface ResolvedIssuer {
   did: string;
   name?: string;
   verificationMethodId: string;
   authorisedInstruments: string[];
-  authorisedPaths: string[]; // transitional, 04 §6.6
 }
 
 interface ValidationError {
@@ -179,7 +186,7 @@ interface ValidationError {
 
 type ValidationStage =
   | 'structure' | 'did-resolution' | 'signature'
-  | 'tir-lookup' | 'expiry' | 'revocation';
+  | 'federation-lookup' | 'expiry' | 'revocation';
 
 interface StageResult {
   stage: ValidationStage;
@@ -191,37 +198,7 @@ interface StageResult {
 
 ### 3.3 Error Taxonomy
 
-```typescript
-type ValidationErrorCode =
-  // Structure errors
-  | 'INVALID_JSON'
-  | 'MISSING_CONTEXT'
-  | 'MISSING_TYPE'
-  | 'UNKNOWN_CREDENTIAL_TYPE'
-  | 'INVALID_SUBJECT'
-  | 'MISSING_PROOF'
-  | 'UNSUPPORTED_CRYPTOSUITE'
-  // DID resolution errors
-  | 'ISSUER_DID_NOT_FOUND'
-  | 'ISSUER_DID_INVALID'
-  | 'DID_RESOLUTION_NETWORK'
-  | 'VERIFICATION_METHOD_MISSING'
-  // Signature errors
-  | 'INVALID_SIGNATURE'
-  | 'CANONICALIZATION_ERROR'
-  // Federation errors
-  | 'ISSUER_NOT_IN_FEDERATION'
-  | 'UNTRUSTED_PATH'
-  | 'FEDERATION_NETWORK_ERROR'
-  | 'ORG_DID_KEY_NOT_IN_MANAGED_ORGS'
-  // Temporal errors
-  | 'CREDENTIAL_NOT_YET_VALID'
-  | 'CREDENTIAL_EXPIRED'
-  // Revocation errors
-  | 'CREDENTIAL_REVOKED'
-  | 'STATUS_LIST_FETCH_ERROR'
-  | 'STATUS_LIST_INVALID';
-```
+A validator reports why it refused a credential with a reason from the list in [15 §3](/specs/15-conformance-testing/), which is the only one. A failure of the validator itself, such as input that is not text, is reported separately and is not a refusal.
 
 ### 3.4 Configuration
 
@@ -447,7 +424,8 @@ interface BuildCredentialOptions {
   type: string | string[];
   issuer: string;
   subject: string;
-  claims: Record<string, unknown>;
+  instrument?: string;      // Response format. Required for Property, Title and Person (19 §2)
+  claims: Record<string, unknown>; // The answers, by name
   evidence?: Evidence[];    // Required unless the issuer is the source of the claims (02 §6.1)
   termsOfUse: TermsOfUse;   // Required, one PdtfAccessPolicy (02 §7.1)
   status?: CredentialStatusConfig;
@@ -471,25 +449,26 @@ const builder = createBuilder({
   signer,
   defaultContext: [
     'https://www.w3.org/ns/credentials/v2',
-    'https://purl.org/pdtf/v2/context',
+    'https://trust.propdata.org.uk/ns/pdtf/v2',
+    'https://trust.propdata.org.uk/ns/instruments/energyPerformanceCertificate/v1',
   ],
 });
 
 const credential = await builder.buildCredential({
-  type: 'PropertyEPCCredential',
+  type: 'PropertyCredential',
+  instrument: 'https://trust.propdata.org.uk/schemas/instruments/energyPerformanceCertificate/response/1.json',
   issuer: signer.keyId.split('#')[0],
-  subject: 'urn:pdtf:property:10001234',
+  subject: 'urn:pdtf:uprn:100023456789',
   claims: {
-    'property:epc': {
-      rating: 'C',
-      score: 72,
-      validUntil: '2033-06-15',
-      certificateNumber: '0123-4567-8901-2345',
+    ratings: {
+      currentEnergyRating: 'C',
+      currentEnergyEfficiency: 72,
     },
   },
   evidence: [{
     type: 'ElectronicRecord',
-    source: 'https://epc.opendatacommunities.org/api/v1/...',
+    source: 'get-energy-performance-data.communities.gov.uk',
+    documentReference: '1234-5678-9012-3456-7890',
     retrievedAt: '2026-03-24T12:00:00Z',
   }],
   termsOfUse: {
@@ -590,7 +569,7 @@ import { composeV4StateFromGraph, composeV3StateFromGraph } from '@pdtf/schemas'
 
 const v4State = composeV4StateFromGraph(validatedCredentials, {
   conflictStrategy: 'trust-then-recency',
-  minimumTrustLevel: 'proxy',
+  minimumTrustLevel: 'trusted_proxy',
 });
 
 const v3State = composeV3StateFromGraph(validatedCredentials, {
@@ -598,9 +577,10 @@ const v3State = composeV3StateFromGraph(validatedCredentials, {
 });
 
 // Access claims with provenance
-console.log(v4State.claims['epc']);
-console.log(v4State.provenance['epc'].trustLevel); // 'root'
-console.log(v4State.provenance['epc'].issuer);     // 'did:web:epc.gov.uk'
+const rating = '/energyEfficiency/certificate/currentEnergyRating';
+console.log(v4State.claims[rating]);
+console.log(v4State.provenance[rating].trustLevel); // 'trusted_proxy'
+console.log(v4State.provenance[rating].issuer);     // 'did:web:adapters.propdata.org.uk:epc'
 ```
 
 ### 6.3 Dependency Pruning
@@ -629,7 +609,7 @@ Algorithm:
 
 When multiple credentials state the same fact, whichever instrument or path each used:
 
-- **`trust-then-recency`** (default): Compare trust levels (`root` > `delegated` > `proxy` > `self-asserted` > `unknown`). If tied, prefer more recently issued credential. Record decision in `ClaimProvenance`.
+- **`trust-then-recency`** (default): Compare trust levels (`root_issuer` > `trusted_proxy` > `account_provider` > `assertion`, [04 §8.5](/specs/04-openid-federation/)). If tied, prefer more recently issued credential. Record decision in `ClaimProvenance`.
 - **`recency-only`**: Always prefer the most recently issued credential.
 - **`strict-trust`**: Compare trust levels only. If tied, emit an error requiring manual resolution.
 
@@ -654,7 +634,7 @@ test/vectors/
 │   ├── bad-signature.json
 │   ├── missing-context.json
 │   ├── unknown-issuer.json
-│   └── untrusted-path.json
+│   └── instrument-not-authorised.json
 └── keys/
     ├── test-key-1.json
     ├── test-key-2.json
@@ -679,15 +659,16 @@ describe('round-trip', () => {
     const signer = await createLocalSigner();
     const builder = createBuilder({ signer });
     const vc = await builder.buildCredential({
-      type: 'PropertyEPCCredential',
+      type: 'PropertyCredential',
+  instrument: 'https://trust.propdata.org.uk/schemas/instruments/energyPerformanceCertificate/response/1.json',
       issuer: signer.keyId.split('#')[0],
-      subject: 'urn:pdtf:property:10001234',
-      claims: { 'property:epc': { rating: 'C', score: 72 } },
+      subject: 'urn:pdtf:uprn:100023456789',
+      claims: { ratings: { currentEnergyRating: 'C' } },
     });
 
     const validator = createValidator({
       trustAnchor: 'mock://trust-anchor',
-      skipStages: ['tir-lookup', 'revocation'],
+      skipStages: ['federation-lookup', 'revocation'],
     });
     const result = await validator.validate(vc);
     expect(result.valid).toBe(true);
@@ -696,8 +677,9 @@ describe('round-trip', () => {
       [{ credential: vc, validation: result }],
       { conflictStrategy: 'trust-then-recency' }
     );
-    expect(state.claims['property:epc']).toEqual({ rating: 'C', score: 72 });
-    expect(state.provenance['property:epc'].issuer).toBe(
+    const rating = '/energyEfficiency/certificate/currentEnergyRating';
+    expect(state.claims[rating]).toBe('C');
+    expect(state.provenance[rating].issuer).toBe(
       signer.keyId.split('#')[0]
     );
   });
@@ -712,7 +694,7 @@ npx @pdtf/vc-builder generate-fixtures --output test/vectors/
 
 # Generate a specific credential type
 npx @pdtf/vc-builder generate-fixtures \
-  --type PropertyEPCCredential \
+  --instrument energyPerformanceCertificate \
   --output test/vectors/valid/
 ```
 

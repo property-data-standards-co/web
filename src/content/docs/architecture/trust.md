@@ -15,7 +15,7 @@ A verifier answers three questions:
 
 Anyone can create a DID and sign JSON. A valid signature proves *who* signed, not whether they are authoritative.
 
-Authority is established via the **OpenID Federation**, which grants trust by **instrument**: a Trust Mark names the certificates, register entries, searches or reports its holder may issue ([04 §6.1](/specs/04-openid-federation/#61-authorisation-by-instrument)). A source with no instrument yet can be authorised by entity:path instead.
+Authority is established via the **OpenID Federation**, which grants trust by **instrument**: a Trust Mark names the certificates, register entries, searches or reports its holder may issue ([04 §6.1](/specs/04-openid-federation/#61-authorisation-by-instrument)).
 
 ## Trust roles
 

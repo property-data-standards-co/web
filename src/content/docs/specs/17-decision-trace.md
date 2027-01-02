@@ -4,10 +4,14 @@ description: "PDTF 2.0 specification document."
 ---
 
 
-**Version:** 0.7 (Draft)
-**Date:** 1 January 2027
+**Version:** 0.9 (Draft)
+**Date:** 2 January 2027
 **Author:** Ed Molyneux
-**Status:** Draft. The ten root decisions are traced, and twelve of the decisions within the strands
+**Status:** Draft. The ten root decisions are traced, and thirteen of the decisions within the strands
+
+**Changes in v0.9:** PDR-S1-1, PDR-S3-9 and PDR-S7-5 follow the change to instruments only (D39) and their versioning (D40) in [19](/specs/19-instruments/) and [20](/specs/20-meaning/).
+
+**Changes in v0.8:** PDR-S5-9 (replication) is traced, and PDR-S5-1 follows [11 §3.1](/specs/11-api-design/): a record has one home and is not mirrored.
 
 **Changes in v0.7:** PDR-S5-1, PDR-S6-1 and PDR-S6-10 follow sub-spec [11](/specs/11-api-design/).
 
@@ -61,11 +65,11 @@ When a design changes, the entry for each decision it bears on changes in the sa
 | Decision | Reading | Status in the specification | Requirements | Specification |
 |---|---|---|---|---|
 | [PDR-S0-1](#41-pdr-s0-1-scope) Scope | (b) | Specified | R-REUSE, R-SUBJECT, R-INCREMENTAL | [00 §1.1, §3.8](/specs/00-architecture-overview/); [01 §2.1](/specs/01-entity-graph/); [16 §2, §5.3](/specs/16-framework-ontology/) |
-| [PDR-S1-1](#42-pdr-s1-1-vocabulary-inheritance) Vocabulary inheritance | (d) | Provisional (consultation Q-GROUNDING) | R-SEMANTICS, R-EXTENSION, R-INTEROPERATION, R-INCREMENTAL | [00 §4.6](/specs/00-architecture-overview/); [01 §2.3, §2.4](/specs/01-entity-graph/); [02 §10.3, §15.1](/specs/02-vc-data-model/) |
+| [PDR-S1-1](#42-pdr-s1-1-vocabulary-inheritance) Vocabulary inheritance | (d) | Provisional (consultation Q-GROUNDING) | R-SEMANTICS, R-EXTENSION, R-INTEROPERATION, R-INCREMENTAL | [19 §2, §7](/specs/19-instruments/); [20 §5](/specs/20-meaning/); [00 §4.6](/specs/00-architecture-overview/); [01 §2.4](/specs/01-entity-graph/); [02 §10.3](/specs/02-vc-data-model/) |
 | [PDR-S2-1](#43-pdr-s2-1-subject-model) Subject model | (c) | Specified (D26, D30) | R-SUBJECT, R-REUSE, R-MINIMISATION | [00 §3.6, §3.8](/specs/00-architecture-overview/); [01 §2.1, §3.3](/specs/01-entity-graph/); [02 §2.5](/specs/02-vc-data-model/) |
 | [PDR-S3-1](#44-pdr-s3-1-unit-of-assertion) Unit of assertion | (c) | Specified (design basis) | R-INDEPENDENCE, R-PROVENANCE, R-WITHDRAWAL, R-MINIMISATION, R-ALIGNMENT | [00 §4.1](/specs/00-architecture-overview/); [02 §2.1, §6.1, §8.1](/specs/02-vc-data-model/) |
 | [PDR-S4-1](#45-pdr-s4-1-locus-of-trust) Locus of trust | (c), with (e), (f) | Specified (D8); the anchor's operator is provisional (consultation Q-TRUST-ANCHOR) | R-PARTICIPATION, R-DATA-PATH, R-INDEPENDENCE, R-ENTRY, R-AUTHORITY | [00 §6.1, §6.4](/specs/00-architecture-overview/); [04 §1.2, §2.3, §6.5, §10.5](/specs/04-openid-federation/) |
-| [PDR-S5-1](#46-pdr-s5-1-exchange-model) Exchange model | (b), with (c), (e) | Provisional (consultation Q-EXCHANGE); replication is a target, not specified | R-ALIGNMENT, R-DATA-PATH, R-PARTICIPATION, R-MINIMISATION, R-COPIES | [11 §2, §3](/specs/11-api-design/); [00 §4.5, §12.4](/specs/00-architecture-overview/); [03 §6.4, §6.5](/specs/03-did-methods/); [18 §4, §7](/specs/18-architecture-alternatives/) |
+| [PDR-S5-1](#46-pdr-s5-1-exchange-model) Exchange model | (b), with (c), (e) | Provisional (consultation Q-EXCHANGE); an encrypted spare copy is not specified | R-ALIGNMENT, R-DATA-PATH, R-PARTICIPATION, R-MINIMISATION, R-COPIES | [11 §2, §3, §3.1](/specs/11-api-design/); [00 §4.5, §12.4](/specs/00-architecture-overview/); [03 §6.4, §6.5](/specs/03-did-methods/); [18 §4, §7](/specs/18-architecture-alternatives/) |
 | [PDR-S6-1](#47-pdr-s6-1-access-and-consent-model) Access and consent model | (c) | Provisional (consultation Q-ACCESS-CONTROL) | R-MINIMISATION, R-ENTITLEMENT, R-CONTROLLER, R-DATA-PATH, R-ABSENCE | [11 §4](/specs/11-api-design/); [00 §3.4, §5.4](/specs/00-architecture-overview/); [02 §7.1, §7.5](/specs/02-vc-data-model/); [16 §8.5](/specs/16-framework-ontology/) |
 | [PDR-S7-1](#48-pdr-s7-1-lifecycle-and-currency) Lifecycle and currency | (c), with (b), (d) | Provisional (consultation Q-CREDENTIAL-FORMAT, through the status mechanism); 14 §16 is proposed | R-WITHDRAWAL, R-REUSE, R-LIABILITY | [02 §8.1](/specs/02-vc-data-model/); [14 §1, §2, §16](/specs/14-credential-revocation/) |
 | [PDR-S8-1](#49-pdr-s8-1-framework-operation) Framework operation | No position | Not a matter for the specification (consultation Q-TRUST-ANCHOR) | R-PARTICIPATION, R-DATA-PATH, R-ENTRY | [04 §1.2, §3, §10.1, §10.4, §10.5](/specs/04-openid-federation/); [00 §6.6](/specs/00-architecture-overview/); [18 §4, §6](/specs/18-architecture-alternatives/) |
@@ -74,14 +78,15 @@ When a design changes, the entry for each decision it bears on changes in the sa
 | [PDR-S2-4](#52-pdr-s2-4-relationship-model) Relationship model | Options not lettered | Specified (D32, D33, D34) | R-INDEPENDENCE, R-WITHDRAWAL, R-ENTITLEMENT | [00 §3.3, §3.4](/specs/00-architecture-overview/); [01 §3.2, §3.3](/specs/01-entity-graph/); [16 §6.1](/specs/16-framework-ontology/) |
 | [PDR-S2-5](#53-pdr-s2-5-identifier-evolution) Identifier evolution | Options not lettered | Provisional (consultation Q-EVOLVING-IDS) | R-SUBJECT, R-IDENTIFIERS | [01 §4.2, §9.1](/specs/01-entity-graph/); [03 §10.1](/specs/03-did-methods/) |
 | [PDR-S3-2](#54-pdr-s3-2-credential-format) Credential format | (b), with (d) | Provisional (consultation Q-CREDENTIAL-FORMAT) | R-SEMANTICS, R-INTEROPERATION, R-ALIGNMENT, R-MINIMISATION, R-CLASSIFICATION, R-ARTEFACT | [02 §2.4, §9, §15.2](/specs/02-vc-data-model/); [00 §4.4](/specs/00-architecture-overview/); [14 §1](/specs/14-credential-revocation/) |
-| [PDR-S3-9](#55-pdr-s3-9-credential-typology) Credential typology | Options not lettered | Specified (D4) for S3-9a, S3-9b, S3-9c, S3-9g and S3-9h; provisional (consultation Q-GROUNDING) for S3-9e; no position on S3-9d and S3-9f | R-SEMANTICS, R-EXTENSION, R-INDEPENDENCE, R-LIABILITY | [00 §1.1](/specs/00-architecture-overview/); [02 §3.1, §3.2, §4.4](/specs/02-vc-data-model/); [04 §6.1](/specs/04-openid-federation/); [07 §3.5](/specs/07-state-assembly/) |
-| [PDR-S5-10](#56-pdr-s5-10-subject-discovery) Subject discovery | Options not lettered | Provisional (consultation Q-SUBJECT-DISCOVERY) | R-DISCOVERY, R-ENTITLEMENT, R-CONTROLLER, R-DATA-PATH | [03 §6.4, §6.5](/specs/03-did-methods/); [00 §5.3](/specs/00-architecture-overview/); [04 §5](/specs/04-openid-federation/); [18 §5, §7](/specs/18-architecture-alternatives/) |
-| [PDR-S6-5](#57-pdr-s6-5-encryption-between-parties-and-at-rest) Encryption between parties and at rest | Options not lettered | Specified as a target only; the access tiers are provisional (consultation Q-ACCESS-CONTROL, Q-FILE-ACCESS) | R-CONFIDENTIALITY, R-MINIMISATION, R-CONTROLLER, R-ARTEFACT, R-COPIES | [00 §12.4, §12.5](/specs/00-architecture-overview/); [02 §6.6, §7.7](/specs/02-vc-data-model/) |
-| [PDR-S6-9](#58-pdr-s6-9-disclosure-classification) Disclosure classification | Options not lettered | Provisional (consultation Q-ACCESS-CONTROL, Q-FILE-ACCESS) | R-CLASSIFICATION, R-PUBLIC, R-ENTITLEMENT, R-COPIES | [02 §7.1, §7.2, §7.3](/specs/02-vc-data-model/); [07 §4.5](/specs/07-state-assembly/); [16 §8.2](/specs/16-framework-ontology/) |
-| [PDR-S6-10](#59-pdr-s6-10-entitlement-demonstration) Entitlement demonstration | Options not lettered | Provisional (consultation Q-ACCESS-CONTROL) | R-ENTITLEMENT, R-ABSENCE, R-PARTICIPATION | [11 §4](/specs/11-api-design/); [00 §5.4, §6.6](/specs/00-architecture-overview/); [02 §7.4, §7.5, §7.7](/specs/02-vc-data-model/) |
-| [PDR-S7-3](#510-pdr-s7-3-validity-and-refresh-policy-per-data-type) Validity and refresh policy per data type | (c), with (b) | Proposed (14 §16, no consultation question) | R-REUSE, R-WITHDRAWAL, R-LIABILITY | [14 §16.2, §16.3, §16.4, §16.5](/specs/14-credential-revocation/); [07 §4.5](/specs/07-state-assembly/) |
-| [PDR-S7-4](#511-pdr-s7-4-correction-versus-withdrawal) Correction versus withdrawal | Options not lettered | Specified for revocation and suspension; that no reason is recorded is proposed (14 §16.1) | R-WITHDRAWAL, R-LIABILITY | [14 §1, §8, §16.1, §16.6](/specs/14-credential-revocation/) |
-| [PDR-S7-5](#512-pdr-s7-5-supersession) Supersession | (b) | Specified for revocation (14 §1); that the new credential stands alone is proposed (14 §16.1) | R-WITHDRAWAL, R-LIABILITY | [14 §1, §16.1](/specs/14-credential-revocation/); [02 §5.5](/specs/02-vc-data-model/); [07 §7.3](/specs/07-state-assembly/) |
+| [PDR-S3-9](#55-pdr-s3-9-credential-typology) Credential typology | Options not lettered | Specified (D4) for S3-9a, S3-9b, S3-9c, S3-9g and S3-9h; provisional (consultation Q-GROUNDING) for S3-9e; proposed for S3-9d; no position on S3-9f | R-SEMANTICS, R-EXTENSION, R-INDEPENDENCE, R-LIABILITY | [00 §1.1](/specs/00-architecture-overview/); [02 §3.1, §3.2, §4.4](/specs/02-vc-data-model/); [04 §6.1](/specs/04-openid-federation/); [07 §3.5](/specs/07-state-assembly/); [19 §2, §8](/specs/19-instruments/) |
+| [PDR-S5-9](#56-pdr-s5-9-replication) Replication | Options not lettered | Provisional (consultation Q-EXCHANGE) | R-COPIES, R-CONFIDENTIALITY, R-MINIMISATION, R-DATA-PATH | [11 §3.1, §7.3, §8.1](/specs/11-api-design/); [00 §12.4](/specs/00-architecture-overview/) |
+| [PDR-S5-10](#57-pdr-s5-10-subject-discovery) Subject discovery | Options not lettered | Provisional (consultation Q-SUBJECT-DISCOVERY) | R-DISCOVERY, R-ENTITLEMENT, R-CONTROLLER, R-DATA-PATH | [03 §6.4, §6.5](/specs/03-did-methods/); [00 §5.3](/specs/00-architecture-overview/); [04 §5](/specs/04-openid-federation/); [18 §5, §7](/specs/18-architecture-alternatives/) |
+| [PDR-S6-5](#58-pdr-s6-5-encryption-between-parties-and-at-rest) Encryption between parties and at rest | Options not lettered | Specified as a target only; the access tiers are provisional (consultation Q-ACCESS-CONTROL, Q-FILE-ACCESS) | R-CONFIDENTIALITY, R-MINIMISATION, R-CONTROLLER, R-ARTEFACT, R-COPIES | [00 §12.4, §12.5](/specs/00-architecture-overview/); [02 §6.6, §7.7](/specs/02-vc-data-model/) |
+| [PDR-S6-9](#59-pdr-s6-9-disclosure-classification) Disclosure classification | Options not lettered | Provisional (consultation Q-ACCESS-CONTROL, Q-FILE-ACCESS) | R-CLASSIFICATION, R-PUBLIC, R-ENTITLEMENT, R-COPIES | [02 §7.1, §7.2, §7.3](/specs/02-vc-data-model/); [07 §4.5](/specs/07-state-assembly/); [16 §8.2](/specs/16-framework-ontology/) |
+| [PDR-S6-10](#510-pdr-s6-10-entitlement-demonstration) Entitlement demonstration | Options not lettered | Provisional (consultation Q-ACCESS-CONTROL) | R-ENTITLEMENT, R-ABSENCE, R-PARTICIPATION | [11 §4](/specs/11-api-design/); [00 §5.4, §6.6](/specs/00-architecture-overview/); [02 §7.4, §7.5, §7.7](/specs/02-vc-data-model/) |
+| [PDR-S7-3](#511-pdr-s7-3-validity-and-refresh-policy-per-data-type) Validity and refresh policy per data type | (c), with (b) | Proposed (14 §16, no consultation question) | R-REUSE, R-WITHDRAWAL, R-LIABILITY | [14 §16.2, §16.3, §16.4, §16.5](/specs/14-credential-revocation/); [07 §4.5](/specs/07-state-assembly/) |
+| [PDR-S7-4](#512-pdr-s7-4-correction-versus-withdrawal) Correction versus withdrawal | Options not lettered | Specified for revocation and suspension; that no reason is recorded is proposed (14 §16.1) | R-WITHDRAWAL, R-LIABILITY | [14 §1, §8, §16.1, §16.6](/specs/14-credential-revocation/) |
+| [PDR-S7-5](#513-pdr-s7-5-supersession) Supersession | (b) | Specified for revocation (14 §1); that the new credential stands alone is proposed (14 §16.1) | R-WITHDRAWAL, R-LIABILITY | [14 §1, §16.1](/specs/14-credential-revocation/); [02 §5.5](/specs/02-vc-data-model/); [07 §7.3](/specs/07-state-assembly/) |
 
 ## 4. Root Decisions
 
@@ -105,19 +110,19 @@ When a design changes, the entry for each decision it bears on changes in the sa
 
 ### 4.2 PDR-S1-1: Vocabulary inheritance
 
-**Reading: (d).** Closest to (d), and wider than it. The PDTF schema is the reference shape for the entity schemas, each field is grounded in external vocabularies, and a credential built to any other grounded schema is admissible. The shared layer is the entity graph and the grounding, not one field vocabulary.
+**Reading: (d).** Closest to (d), and wider than it. No field vocabulary is shared. Each form and source is described in its own words as an instrument, its answers are grounded in published terms, and anyone can publish an instrument with terms of its own. The PDTF schema shapes the relationship credentials and the composed view, and is not a shape that sources issue in. The shared layer is the entity graph and the way a term is described.
 
-**Reasons.** An existing schema in production use gives the first increment a vocabulary that already covers the property information forms (R-INCREMENTAL). Grounding each field in an external vocabulary gives a field a meaning that does not depend on one schema's documentation (R-SEMANTICS). Admitting other grounded schemas means an extension, or another sector's vocabulary, does not have to be mapped field by field into this one (R-EXTENSION, R-INTEROPERATION).
+**Reasons.** Describing each source once, in its own words, lets existing forms and registers take part without restating their data, and the drafts already cover the property information forms (R-INCREMENTAL). Grounding gives each answer a meaning that does not depend on one schema's documentation (R-SEMANTICS). A publisher with a new use mints its own terms and says what they are made of, so an extension, or another sector's vocabulary, needs no one's agreement first (R-EXTENSION, R-INTEROPERATION).
 
-**Strongest counter-argument.** Taking any participant's existing schema as the reference shape makes that schema's structure the starting point, and the burden of argument falls on whoever wants it changed. The grounding that is meant to make the schema one option among several is an unreviewed draft: its terms are candidates and its entity anchors undecided (02 §10.6). Until the grounding is complete, admissibility of other schemas is a mechanism rather than a demonstrated result.
+**Strongest counter-argument.** Most of the published terms are this specification's own, so a shared schema could in practice be replaced by a shared ontology from one author. The terms are candidates that no one outside has reviewed (02 §10.6), every source needs an instrument before it can issue at all, and no second organisation has yet published one (20 §7). Until one does, the claim that a stranger can understand a new instrument is a design and not a demonstrated result.
 
-**What would change the reading.** If an external ontology were shown to cover residential conveyancing facts to a comparable depth, (b) would cost less in the long run. If grounding cannot carry the meaning of a field well enough for two schemas to be composed, the option narrows to (a).
+**What would change the reading.** If an external ontology were shown to cover residential conveyancing facts to a comparable depth, (b) would cost less in the long run. If two organisations grounding the same form reach different facts for a material share of its questions, or sources cannot be brought to publish instruments at the rate needed, the option narrows to (a).
 
 **Status in the specification.** Provisional (consultation Q-GROUNDING).
 
 **Requirements.** R-SEMANTICS, R-EXTENSION, R-INTEROPERATION, R-INCREMENTAL.
 
-**Specification.** [00 §4.6](/specs/00-architecture-overview/); [01 §2.3, §2.4](/specs/01-entity-graph/); [02 §10.3, §15.1](/specs/02-vc-data-model/).
+**Specification.** [19 §2, §7](/specs/19-instruments/); [20 §5](/specs/20-meaning/); [00 §4.6](/specs/00-architecture-overview/); [01 §2.4](/specs/01-entity-graph/); [02 §10.3](/specs/02-vc-data-model/).
 
 ---
 
@@ -177,19 +182,19 @@ When a design changes, the entry for each decision it bears on changes in the sa
 
 ### 4.6 PDR-S5-1: Exchange model
 
-**Reading: (b), with (c), (e).** (b) between systems and (c) for wallets, with (e) as a target, which together approach (f). Systems order, deposit, read and watch credentials through one common interface, found through the federation. OpenID for Verifiable Credential Issuance and for Verifiable Presentations serve a person's wallet and identities from other frameworks. Encrypted replication between platforms is a target, to be specified in a sub-spec not yet written.
+**Reading: (b), with (c), (e).** (b) between systems and (c) for wallets. Systems order, deposit, read and watch credentials through one common interface, found through the federation. The record of a transaction has one home, which every party reads, and which may be a repository serving many orchestrators. OpenID for Verifiable Credential Issuance and for Verifiable Presentations serve a person's wallet and identities from other frameworks. Replication between platforms is not needed for a party to have current data; an encrypted spare copy (e) remains possible and is not specified.
 
 **Reasons.** The standard issuance and presentation protocols assume a wallet whose holder is the credential's subject, and have no way to name a property or deliver a result days later, so they are used where a wallet is present and not between servers (R-PARTICIPATION). The interface carries standard credentials and does not describe their contents, so a new instrument needs no change to it. Identity, authorisation and events use existing standards (R-ALIGNMENT). A disclosure decision is made each time a party asks (R-MINIMISATION), and no intermediary sits between parties (R-DATA-PATH). Encrypting replicated credentials per recipient is the route by which a copy stays subject to the original's conditions (R-COPIES).
 
-**Strongest counter-argument.** The decision map's note applies: a bespoke interface can strand the sector from the wallet ecosystem, and a change to it needs coordination. Keeping the credential standard limits that and does not remove it. Much property data also moves today by replication, which the specification names as a target without its conditions.
+**Strongest counter-argument.** The decision map's note applies: a bespoke interface can strand the sector from the wallet ecosystem, and a change to it needs coordination. Keeping the credential standard limits that and does not remove it. Much property data also moves today by replication, so systems that mirror each other would have to change how they work, and a single home makes every party to a sale depend on one system for it.
 
 **What would change the reading.** If the OpenID issuance protocol, or a profile of it, gains a way to name a subject and deliver later, or presentation between servers is shown to work at sector volumes, the reading moves towards (c) alone. If replication cannot be conditioned to meet R-COPIES, (e) drops out.
 
-**Status in the specification.** Provisional (consultation Q-EXCHANGE); replication is a target, not specified.
+**Status in the specification.** Provisional (consultation Q-EXCHANGE); an encrypted spare copy is not specified.
 
 **Requirements.** R-ALIGNMENT, R-DATA-PATH, R-PARTICIPATION, R-MINIMISATION, R-COPIES.
 
-**Specification.** [11 §2, §3](/specs/11-api-design/); [00 §4.5, §12.4](/specs/00-architecture-overview/); [03 §6.4, §6.5](/specs/03-did-methods/); [18 §4, §7](/specs/18-architecture-alternatives/).
+**Specification.** [11 §2, §3, §3.1](/specs/11-api-design/); [00 §4.5, §12.4](/specs/00-architecture-overview/); [03 §6.4, §6.5](/specs/03-did-methods/); [18 §4, §7](/specs/18-architecture-alternatives/).
 
 ---
 
@@ -340,23 +345,41 @@ When a design changes, the entry for each decision it bears on changes in the sa
 
 ### 5.5 PDR-S3-9: Credential typology
 
-**Reading: Options not lettered.** Yes: a fixed, flat set of eleven named types, one for each entity and relationship, and two about a person, of which one is proposed (02 §3.10), binding for the specification's own credentials. No type per category of data and no catch-all type. The sub-decisions: the axis is the entity (S3-9a); eleven types, flat (S3-9b); binding (S3-9c); migration by parallel running (S3-9h). Facts spanning types (S3-9e): provisionally, a response to a form takes the type of its main entity, and the others are identified from the transaction when state is composed. Versioning (S3-9d) and composition invariance (S3-9f) have no position.
+**Reading: Options not lettered.** Yes: a fixed, flat set of eleven named types, one for each entity and relationship, and two about a person, of which one is proposed (02 §3.10), binding for the specification's own credentials. No type per category of data and no catch-all type. The sub-decisions: the axis is the entity (S3-9a); eleven types, flat (S3-9b); binding (S3-9c); migration by parallel running (S3-9h). Facts spanning types (S3-9e): provisionally, a response to a form takes the type of its main entity, and the others are identified from the transaction when state is composed. Versioning (S3-9d): proposed by instrument and not by type, with each edition a new instrument, numbered response formats, and meanings corrected by release (19 §8). Composition invariance (S3-9f) has no position.
 
 **Reasons.** Types follow subjects, so a credential has one subject and its kind is fixed by the type (R-SEMANTICS). Where the data is a form or a source record, the schema names the instrument, so the type set does not grow with the sources. Authority within a type is expressed by naming instruments, a finer unit than the type, as the decision map anticipates is needed for a type that spans authorities (R-INDEPENDENCE, R-LIABILITY). Without a catch-all type, every fact has a defined home, and grounded facts with no equivalent go to a marked sidecar rather than an untyped credential (R-EXTENSION).
 
-**Strongest counter-argument.** Typing by entity puts every property fact, from a flood risk to an EPC, under one type, so a type says little about what a credential contains or who may issue it; authorisation by instrument carries the weight, and every source needs a published instrument before it can. The sub-decisions without a position are ones the decision map ties to change over time, and composition is not yet shown to be invariant (02 §5.5; 07 §3.5).
+**Strongest counter-argument.** Typing by entity puts every property fact, from a flood risk to an EPC, under one type, so a type says little about what a credential contains or who may issue it; authorisation by instrument carries the weight, and every source needs a published instrument before it can. The versioning rules have not been through a real change of edition, and composition is not yet shown to be invariant (02 §5.5; 07 §3.5).
 
 **What would change the reading.** If authorising by instrument proves unmanageable in practice, for example because editions change faster than trust marks are renewed, a typology by authoritative source (the S3-9a alternative) would serve R-LIABILITY better.
 
-**Status in the specification.** Specified (D4) for S3-9a, S3-9b, S3-9c, S3-9g and S3-9h; provisional (consultation Q-GROUNDING) for S3-9e; no position on S3-9d and S3-9f.
+**Status in the specification.** Specified (D4) for S3-9a, S3-9b, S3-9c, S3-9g and S3-9h; provisional (consultation Q-GROUNDING) for S3-9e; proposed for S3-9d; no position on S3-9f.
 
 **Requirements.** R-SEMANTICS, R-EXTENSION, R-INDEPENDENCE, R-LIABILITY.
 
-**Specification.** [00 §1.1](/specs/00-architecture-overview/); [02 §3.1, §3.2, §4.4](/specs/02-vc-data-model/); [04 §6.1](/specs/04-openid-federation/); [07 §3.5](/specs/07-state-assembly/).
+**Specification.** [00 §1.1](/specs/00-architecture-overview/); [02 §3.1, §3.2, §4.4](/specs/02-vc-data-model/); [04 §6.1](/specs/04-openid-federation/); [07 §3.5](/specs/07-state-assembly/); [19 §2, §8](/specs/19-instruments/).
 
 ---
 
-### 5.6 PDR-S5-10: Subject discovery
+### 5.6 PDR-S5-9: Replication
+
+**Reading: Options not lettered.** A system may keep a copy of what the parties it serves may read, obtained by asking as each of them, and no more. Complete copies are not exchanged between platforms, because each record has one home. The copy keeps the original's conditions, is held separately for each party, and is not offered to others as the record. Moving a record to a new home is the one case in which a system receives all of it. An encrypted spare copy is described as a possibility and not specified.
+
+**Reasons.** A party can obtain nothing by copying that it could not obtain by asking, because asking is how the copy is made (R-COPIES). Access is decided at the home each time, and a system holds nothing that none of its parties may read (R-CONFIDENTIALITY, R-MINIMISATION). The home of each record is chosen by its orchestrator, so no body governing the framework is in the path (R-DATA-PATH).
+
+**Strongest counter-argument.** The home is a single point of failure for its records, and nothing yet says what happens if it closes without handing them over. Each system serving several parties has to keep their copies apart, which no outside party can observe. Large records are fetched once for each party served and not once for each platform.
+
+**What would change the reading.** Evidence that homes are not reliable enough in practice would strengthen the case for a required spare copy, which would need the encryption model completed and a view on whether a holder of ciphertext is a controller.
+
+**Status in the specification.** Provisional (consultation Q-EXCHANGE).
+
+**Requirements.** R-COPIES, R-CONFIDENTIALITY, R-MINIMISATION, R-DATA-PATH.
+
+**Specification.** [11 §3.1, §7.3, §8.1](/specs/11-api-design/); [00 §12.4](/specs/00-architecture-overview/).
+
+---
+
+### 5.7 PDR-S5-10: Subject discovery
 
 **Reading: Options not lettered.** A federated query. Repositories are found through the federation by a proposed `repository` Trust Mark; each advertises a query service, takes one subject identifier, and returns the holdings the requester may learn of plus any public credentials. A repository holding the relevant trust mark has to answer, even if the answer is empty. A transaction is found through its own identifier. There is no central index.
 
@@ -374,7 +397,7 @@ When a design changes, the entry for each decision it bears on changes in the sa
 
 ---
 
-### 5.7 PDR-S6-5: Encryption between parties and at rest
+### 5.8 PDR-S6-5: Encryption between parties and at rest
 
 **Reading: Options not lettered.** As a target, credentials replicated between platforms are encrypted, with a content key wrapped for each recipient chosen by the credential's access policy; source documents are referenced by digest and encrypted in the same way when synchronised. Not implemented in the first phase, and the detail is deferred to a sub-spec not yet written.
 
@@ -392,7 +415,7 @@ When a design changes, the entry for each decision it bears on changes in the sa
 
 ---
 
-### 5.8 PDR-S6-9: Disclosure classification
+### 5.9 PDR-S6-9: Disclosure classification
 
 **Reading: Options not lettered.** Four levels (public, transaction participants, role-restricted, party only) and a personal-data flag. The issuer assigns them inside the signed credential, every credential carries exactly one access policy, and the policy travels with the fact into composed state and copies.
 
@@ -410,7 +433,7 @@ When a design changes, the entry for each decision it bears on changes in the sa
 
 ---
 
-### 5.9 PDR-S6-10: Entitlement demonstration
+### 5.10 PDR-S6-10: Entitlement demonstration
 
 **Reading: Options not lettered.** A party proves control of its DID, and its role comes from a relationship credential on the transaction. A system that holds the credential checks it directly; any other receives it once, as a presentation exchanged for a short-lived access token. Status is checked and a revoked credential fails. The role reaches only that transaction's property, titles and parties, and the access policy of each credential is applied on every read. Public data needs no presentation.
 
@@ -428,7 +451,7 @@ When a design changes, the entry for each decision it bears on changes in the sa
 
 ---
 
-### 5.10 PDR-S7-3: Validity and refresh policy per data type
+### 5.11 PDR-S7-3: Validity and refresh policy per data type
 
 **Reading: (c), with (b).** (c), with (b), as a mechanism without periods. Each relying party publishes acceptance windows as policy, keyed to data type and milestone; the issuer can set a hard expiry; each schema path has a currency class; the composer flags a path outside a window and never drops it. Any body can publish a baseline policy that a party adopts or tightens, which approaches (d) without a framework-set maximum. The periods are left to the bodies that produce and rely on the data.
 
@@ -446,7 +469,7 @@ When a design changes, the entry for each decision it bears on changes in the sa
 
 ---
 
-### 5.11 PDR-S7-4: Correction versus withdrawal
+### 5.12 PDR-S7-4: Correction versus withdrawal
 
 **Reading: Options not lettered.** Not distinct operations on status: a correction is a revocation plus a reissue, a withdrawal is a revocation. A new credential does not say which it follows. Suspension is the one distinct status operation, for disputes and investigations.
 
@@ -464,13 +487,13 @@ When a design changes, the entry for each decision it bears on changes in the sa
 
 ---
 
-### 5.12 PDR-S7-5: Supersession
+### 5.13 PDR-S7-5: Supersession
 
 **Reading: (b).** (b): the new credential does not name the one it follows, and the issuer revokes the old one where it should no longer be accepted. A credential whose paths are pruned by another issuer's later credential stays valid, and conflict resolution between issuers is not prescribed.
 
 **Reasons.** Status makes the old credential's withdrawal discoverable by anyone holding it (R-WITHDRAWAL). Each credential stands alone, so an issuer needs no knowledge of what it issued before, and the current value comes from composition.
 
-**Strongest counter-argument.** The options paper expects the difficulty to surface in interaction with per-type versioning, which has no position here (S3-9d), and only in real reissue sequences across more than one implementation. With no back-reference there is no audit trail from old to new in the credentials themselves, and a consumer finds supersession only through composition (R-LIABILITY).
+**Strongest counter-argument.** The options paper expects the difficulty to surface in interaction with versioning, which is proposed here by instrument (19 §8) and untested, and only in real reissue sequences across more than one implementation. With no back-reference there is no audit trail from old to new in the credentials themselves, and a consumer finds supersession only through composition (R-LIABILITY).
 
 **What would change the reading.** A need in practice to show why a credential was reissued, or to trace one from its predecessor, would argue for restoring the back-reference, (d).
 

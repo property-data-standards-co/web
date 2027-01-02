@@ -4,11 +4,13 @@ description: "PDTF 2.0 specification document."
 ---
 
 
-**Version:** 0.10 (Draft)
-**Date:** 31 December 2026
+**Version:** 0.11 (Draft)
+**Date:** 2 January 2027
 **Author:** Ed Molyneux
 **Status:** Draft for review
 **Parent:** [00 — Architecture Overview](/specs/00-architecture-overview/)
+
+**Changes in v0.11:** §2.4: data is issued as responses to instruments ([19](/specs/19-instruments/)), and the Property, Title and Person schemas describe the composed view. §3.1: a Person is identified by a hosted `did:web` or a `did:key`, as [02 §3.2.1](/specs/02-vc-data-model/) says. §4.2, §5.1 and §7.3 follow.
 
 **Changes in v0.10:** §4.4 says how a Person's fields are asserted and confirmed ([02 §3.10](/specs/02-vc-data-model/)).
 
@@ -73,7 +75,7 @@ v3/combined.json (single dev artifact)
     ├──→ generate:v4 ──→ v4 entity schemas
     │         │             (Property.json, Title.json, …, TransactionRole.json)
     │         │
-    │         ├──→ credentialSubject shapes for Verifiable Credentials
+    │         ├──→ the composed view, and the shapes of the relationship credentials
     │         │
     │         └──→ v4/mapping.json (prefix rules, projections, round-trip exceptions)
     │
@@ -88,16 +90,18 @@ v3/combined.json (single dev artifact)
 This is a working assumption, stated here once. [02 §15.1](/specs/02-vc-data-model/) sets the conditions a schema must meet, and [07 §3.5](/specs/07-state-assembly/) how its claims are composed.
 :::
 
-The v4 entity schemas are PDTF's **proposal** for the shape of each entity's `credentialSubject`. They are not the only shape a verifier may accept. A claim built to another property-data schema is accepted and processed, provided that schema is grounded in shared ontologies in the way the PDTF schemas are ([02 §10](/specs/02-vc-data-model/)) and meets the conditions in [02 §15.1](/specs/02-vc-data-model/).
+PDTF does not ask every source to restate its data in one shape. Each form, register and report is described as an **instrument**, in its own words, and its answers are grounded in shared ontologies ([19](/specs/19-instruments/), [02 §10](/specs/02-vc-data-model/)). Another organisation's schema takes part on the same terms: its owner publishes it as an instrument ([19 §7](/specs/19-instruments/)).
+
+The v4 entity schemas have two jobs. For the relationship credentials and the Transaction they are the shape an issuer signs. For Property, Title and Person they are PDTF's **proposal** for the composed view: where a relying party finds a fact once it has been derived from whichever response stated it ([07](/specs/07-state-assembly/)).
 
 Property data already moves in many schemes: the property information forms, portal listing feeds, case management systems, HM Land Registry data, lenders' systems, and RESO-based data internationally. Each is one organisation's view, and the same word ("house", "freehold", "flooded") means slightly different things in each. Mapping every scheme to every other grows with the square of the number of schemes and breaks whenever one changes, and choosing one schema for everyone has not achieved consensus. Grounding each scheme once, in the same ontologies, replaces a mapping to every other scheme: a receiver resolves any incoming field to the same anchored parts.
 
 What every scheme shares is the graph, not the field vocabulary:
 
 - **Shared:** the entities and their identifiers (§5), the relationship credentials and the rule that role lives only on them (D32), and the evidence and terms-of-use model ([02 §6, §7](/specs/02-vc-data-model/)).
-- **Open:** the fields within an entity, which may come from any grounded schema.
+- **Open:** the instruments, and the terms their answers state, which anyone can publish.
 
-A claim about `urn:pdtf:uprn:100023456789` built to another schema is still a claim about the same Property, and composes with PDTF-schema claims about it through the grounding ([07 §3.5](/specs/07-state-assembly/)). The PDTF schemas remain the reference shape, the one state assembly emits and the one the round trip to v3 is defined against (§2.3, §7).
+An answer about `urn:pdtf:uprn:100023456789` in another organisation's instrument is still about the same Property, and composes with every other through the grounding ([07 §3.5](/specs/07-state-assembly/)). The entity schemas remain the reference shape for the result, the one state assembly emits and the one the round trip to v3 is defined against (§2.3, §7).
 
 ---
 
@@ -112,7 +116,7 @@ Five entities carry data. Six are **relationship credentials**, which are thin, 
 | **Transaction** | data | `did:web` | `v4/Transaction.json` | Sale metadata, status, milestones, offers, enquiries, contracts, chain, residual sale context, and the ordered roster of parties. The root of the graph. |
 | **Property** | data | `urn:pdtf:uprn:{uprn}` | `v4/Property.json` | Physical property: address, build info, features, energy, environmental, legal questions — everything that goes in the logbook. |
 | **Title** | data | `urn:pdtf:titleNumber:{number}` or `urn:pdtf:unregisteredTitle:{id}` | `v4/Title.json` | Legal title: register extract, tenure (freehold/leasehold/commonhold), leasehold terms, encumbrances. |
-| **Person** | data | `did:key` | `v4/Person.json` | Natural person: name, contact, address, verification status. Role-free — role is contextual via relationship credentials. The `did:key` is stable across transactions. |
+| **Person** | data | `did:web` (provider-hosted) or `did:key` | `v4/Person.json` | Natural person: name, contact, address, verification status. Role-free — role is contextual via relationship credentials. The DID is stable across transactions. |
 | **Organisation** | data | `did:web` | `v4/Organisation.json` | Legal entity: law firm, estate agency, lender. The one entity outside the v3 round trip: the roster records a participant's firm by name and reference, and resolving the participant's DID gives the Organisation. |
 | **SellerCapacity** | credential | `urn:pdtf:capacity:{id}` | `v4/SellerCapacity.json` | The capacity in which a Person/Org sells (legal owner, personal representative, attorney, mortgagee in possession…). Issued for every seller. **Implies the Seller role.** Revocable. |
 | **Offer** | credential | `urn:pdtf:offer:{id}` | `v4/Offer.json` | An offer to buy: its buyer or joint buyers, amount, status, conditions, buyer circumstances. **Implies the Buyer role** for each buyer. |
@@ -343,10 +347,10 @@ Each title in `propertyPack.titlesToBeSold[]` becomes a Title entity, keyed by `
 **Unregistered titles:** Use `urn:pdtf:unregisteredTitle:{id}`. On first registration the title gains a title number. The Title credential issued then is keyed `urn:pdtf:titleNumber:{number}` and lists the unregistered URN in `alsoKnownAs` (§9.1 Q5). §4.2.2 sets out the transition.
 
 **ownershipToBeTransferred (moved to top level):**
-Because a `TitleCredential` fundamentally represents an ownership interest being conveyed, the fields previously inside `ownershipsToBeTransferred[]` move to the top level of the Title entity, and the register evidence moves into a `title` sub-object:
+Because a Title represents the ownership interest being conveyed, the fields previously inside `ownershipsToBeTransferred[]` move to the top level of the Title entity, and the register evidence moves into a `title` sub-object:
 
 ```json
-Title (credential subject):
+Title (composed view):
 {
   "ownershipType": "Freehold" | "Leasehold" | "CommonholdUnit",
   // additional interest-specific fields (e.g. leaseholdDetails)
@@ -574,7 +578,7 @@ The array order is the v3 participants order and is authoritative for recomposit
 | Property | `urn:pdtf:uprn:{uprn}` | `urn:pdtf:uprn:100023456789` | Ordnance Survey UPRN |
 | Title | `urn:pdtf:titleNumber:{number}` | `urn:pdtf:titleNumber:AB12345` | HMLR title number |
 | Title (unregistered) | `urn:pdtf:unregisteredTitle:{id}` | `urn:pdtf:unregisteredTitle:f47ac10b-58cc-4372-a567-0e02b2c3d479` | Generated (minting open — §9.1 Q7); kept in `alsoKnownAs` after first registration (§4.2.2) |
-| Person | `did:key` | `did:key:z6Mkhabc123...` | The party's own DID, stable across transactions |
+| Person | `did:web` (provider-hosted) or `did:key` | `did:web:platform.example.com:people:4f7a2c91` | The party's own DID, stable across transactions |
 | Organisation | `did:web` | `did:web:smithandco.law` | Self-hosted or orchestrator-hosted |
 | SellerCapacity | `urn:pdtf:capacity:{id}` | `urn:pdtf:capacity:7c9e6679-7425-40de-944b-e07fc1f90ae7` | Generated |
 | Offer | `urn:pdtf:offer:{id}` | `urn:pdtf:offer:c3d4e5f6-a7b8-4c9d-8e1f-2a3b4c5d6e7f` | Generated (or migrated from v3 offer key) |
@@ -764,7 +768,7 @@ Assembles full transaction state from individual entity Verifiable Credentials. 
 **Composition rules:**
 
 1. Start with the Transaction VC as the root
-2. Resolve `property` and `titlesToBeSold[]` → merge Property and Title VC `credentialSubject` data
+2. Resolve `property` and `titlesToBeSold[]` → merge the facts of their Property and Title credentials
 3. Collect every valid `PropertyTitleLink` whose `property` is the Transaction's property → populate `propertyTitleLinks{}`, apply the supersession rule (§4.2.2), and merge the Title data of linked titles that are not being sold. Report any title in `titlesToBeSold` with no link behind it (§4.2.1). These links are selected by property, not by transaction
 4. Resolve roster DIDs → merge Person / Organisation data
 5. Collect every role-bearing credential whose `transaction` is this Transaction → populate `sellerCapacities{}`, `offerCredentials{}`, `gifts{}`, `representations{}`, `transactionRoles{}`. Nothing nests: a credential's position is determined by its type, and its parties by the DIDs it names.

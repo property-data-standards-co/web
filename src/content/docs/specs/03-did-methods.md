@@ -4,11 +4,19 @@ description: "PDTF 2.0 specification document."
 ---
 
 
-**Version:** 0.14 (Draft)
-**Date:** 1 January 2027
+**Version:** 0.18 (Draft)
+**Date:** 2 January 2027
 **Author:** Ed Molyneux
 **Status:** Draft
 **Parent:** [00 — Architecture Overview](/specs/00-architecture-overview/)
+
+**Changes in v0.18:** §10.5: a receiving firm may use a presented check as evidence in its own due diligence, or ask for a credential made out to it. The two are equal routes ([02 §7.8](/specs/02-vc-data-model/)).
+
+**Changes in v0.17:** §5.1 says how a P-256 key is represented, since [02 §9](/specs/02-vc-data-model/) permits `ES256`. §6.5 names the role a repository claims conformance for.
+
+**Changes in v0.16:** The Trust Mark claim is `pdtf_authority` ([04 §5.1](/specs/04-openid-federation/)).
+
+**Changes in v0.15:** §6.1: a transaction's endpoint is that of the system holding its record, which may be a repository ([11 §3.1](/specs/11-api-design/), D41), named in the new `heldBy` property. Asking to join moves to `PdtfOrchestratorEndpoint` (§6.4).
 
 **Changes in v0.14:** §6.1 to §6.4 follow sub-spec [11](/specs/11-api-design/), which now defines the operations behind each endpoint. `VcIssuanceEndpoint` takes orders by instrument, and its earlier request format is withdrawn. Authentication uses OAuth with the DID's own key in place of a PDTF challenge-response. `PdtfOrchestratorEndpoint` and `PdtfRepositoryEndpoint` are new.
 
@@ -204,7 +212,7 @@ Percent-encoded characters:
 Hosting a DID document at a domain constitutes proof of domain control. This has implications:
 
 - **Organisations (did:web):** A conveyancer firm at `did:web:smithandjones.co.uk` has proven they control the `smithandjones.co.uk` domain. Combined with a `regulated-conveyancer` Trust Mark (which cross-references SRA number and Companies House number), this provides a strong identity binding.
-- **Persons and Organisations hosted by an account provider:** The DID sits under the provider's domain, and its document names the provider's own DID as `controller`. The provider verified the person's or organisation's identity before creating it. Verifiers confirm that the DID falls under a prefix the provider's `account-provider` Trust Mark declares in `delegation.hosted_dids` ([04 §5.4](/specs/04-openid-federation/)). The path segment after `people:` or `orgs:` is opaque and carries no personal data ([02 §3.2.1](/specs/02-vc-data-model/)).
+- **Persons and Organisations hosted by an account provider:** The DID sits under the provider's domain, and its document names the provider's own DID as `controller`. The provider verified the person's or organisation's identity before creating it. Verifiers confirm that the DID falls under a prefix the provider's `account-provider` Trust Mark declares in `pdtf_authority.hosted_dids` ([04 §5.4](/specs/04-openid-federation/)). The path segment after `people:` or `orgs:` is opaque and carries no personal data ([02 §3.2.1](/specs/02-vc-data-model/)).
 - **Transactions:** A transaction DID like `did:web:platform.example.com:transactions:abc123` is inherently scoped to the orchestrator hosting it ([00 §6.6](/specs/00-architecture-overview/)). The orchestrator's `orchestrator` Trust Mark (proposed, [04 §5](/specs/04-openid-federation/)) establishes its authority to host transactions.
 - **Adapters:** An adapter at `did:web:adapters.propdata.org.uk:hmlr` is controlled by whoever operates the `adapters.propdata.org.uk` domain. A `pdtf-verified-issuer` Trust Mark binds this to an authorised adapter operator.
 
@@ -421,7 +429,7 @@ For `did:key:z6MkhaXgBZDvotDkL5257faiztiGiC2QtKLGpbnnEGta2doK`:
 
 ### 4.2 Organisation DID Documents
 
-Organisations use `did:web`, either under their account provider's domain (provider-managed) or at their own domain (self-hosted). A provider-managed Organisation follows the same model as a person ([02 §3.2.1](/specs/02-vc-data-model/)): the provider verifies the organisation's identity (SRA number, Companies House registration, etc.), creates the DID under its own domain and holds the key. The provider's `account-provider` Trust Mark declares the prefix under which it hosts organisations (`delegation.hosted_dids`, [04 §5.4](/specs/04-openid-federation/)), so a verifier can trace the DID to a trusted source. This is expected to be the dominant model — most conveyancer firms and estate agencies will not run `did:web` infrastructure of their own.
+Organisations use `did:web`, either under their account provider's domain (provider-managed) or at their own domain (self-hosted). A provider-managed Organisation follows the same model as a person ([02 §3.2.1](/specs/02-vc-data-model/)): the provider verifies the organisation's identity (SRA number, Companies House registration, etc.), creates the DID under its own domain and holds the key. The provider's `account-provider` Trust Mark declares the prefix under which it hosts organisations (`pdtf_authority.hosted_dids`, [04 §5.4](/specs/04-openid-federation/)), so a verifier can trace the DID to a trusted source. This is expected to be the dominant model — most conveyancer firms and estate agencies will not run `did:web` infrastructure of their own.
 
 #### 4.2.1 Organisation DID Document — Provider-Managed (did:web)
 
@@ -456,7 +464,7 @@ For a conveyancer firm `Smith & Jones LLP` managed by its account provider, the 
 
 - No service endpoints — the Organisation's regulatory registrations and contact details live in the entity graph (Organisation entity), not in the DID document.
 - The account provider holds the key material on behalf of the Organisation, and says so in `controller`.
-- Verifiers trace the DID to a trusted provider through the `delegation.hosted_dids` prefixes of the provider's `account-provider` Trust Mark.
+- Verifiers trace the DID to a trusted provider through the `pdtf_authority.hosted_dids` prefixes of the provider's `account-provider` Trust Mark.
 - The Organisation's identity (SRA number, Companies House registration) is verified by the account provider before the DID is created.
 - A firm that later moves to its own domain, or to another provider, gets a new DID. Its new DID document lists the old one in `alsoKnownAs` (§8.4).
 
@@ -636,9 +644,9 @@ For the HMLR Official Copies adapter at `did:web:adapters.propdata.org.uk:hmlr`,
 
 ## 5. Verification Methods
 
-### 5.1 Key Type: Ed25519VerificationKey2020
+### 5.1 Key Types
 
-All PDTF 2.0 verification methods use the `Ed25519VerificationKey2020` type with `publicKeyMultibase` encoding. This is the canonical representation for Ed25519 keys in the W3C DID ecosystem.
+An Ed25519 key uses the `Ed25519VerificationKey2020` type with `publicKeyMultibase` encoding, as below. A P-256 key, which an issuer that signs with `ES256` needs ([02 §9](/specs/02-vc-data-model/)), uses the `Multikey` type (§5.1.2).
 
 ```json
 {
@@ -661,6 +669,10 @@ publicKeyMultibase = "z" + base58btc(0xed01 || raw_public_key_32_bytes)
 ```
 
 All `publicKeyMultibase` values for Ed25519 keys will begin with `z6Mk`.
+
+#### 5.1.2 P-256 Keys
+
+A P-256 key is a `Multikey` whose `publicKeyMultibase` is `"z" + base58btc(0x8024 || compressed_public_key_33_bytes)`, as [Controlled Identifiers](https://www.w3.org/TR/cid-1.0/#Multikey) defines. These values begin with `zDn`. A `did:key` is always an Ed25519 key (§2.1.1), so this applies to keys in `did:web` documents. A verifier MUST accept both key types, and MUST reject a signature whose `alg` does not match the type of key its `kid` names.
 
 ### 5.2 Key Purposes
 
@@ -743,9 +755,22 @@ The primary API for interacting with a PDTF transaction.
 | Submit credential | `POST` | `/credentials` |
 | List credentials | `GET` | `/credentials` |
 | Get entity | `GET` | `/entities/{entityType}/{id}` |
-| Ask to join on a TransactionRole | `POST` | `/parties` |
 
-Each operation is defined in [11 §6 to §8](/specs/11-api-design/). Verification is not one of them: a relying party verifies for itself, and an answer from the system that served the credential would not be independent.
+Each operation is defined in [11 §6 and §7](/specs/11-api-design/). Asking to join on a TransactionRole goes to the orchestrator and not to this endpoint (§6.4). Verification is not one of them: a relying party verifies for itself, and an answer from the system that served the credential would not be independent.
+
+**`heldBy`.** This endpoint belongs to the home of the transaction's record ([11 §3.1](/specs/11-api-design/)). Where that is a repository and not the orchestrator, the entry names the repository's DID:
+
+```json
+{
+  "id": "did:web:platform.example.com:transactions:abc123#pdtf-api",
+  "type": "PdtfTransactionEndpoint",
+  "serviceEndpoint": "https://api.repository.example.org/v2/transactions/abc123",
+  "heldBy": "did:web:repository.example.org",
+  "description": "PDTF v2 transaction API, served by the repository that holds the record"
+}
+```
+
+The `controller` of the document remains the orchestrator. Where `heldBy` is absent, the orchestrator holds the record.
 
 **Authentication:** An OAuth access token obtained with the DID's own key ([11 §4](/specs/11-api-design/)). `public` credentials are served without one.
 
@@ -796,7 +821,7 @@ Used by data providers to advertise that they take orders.
 | `CompanyRegistration` | Organisations | Link to Companies House record |
 | `BitstringStatusListEndpoint` | Adapters | Credential revocation status list hosting |
 | `PdtfOrganisationEndpoint` | Organisations | Where credentials for the firm can be deposited ([11 §6](/specs/11-api-design/)) |
-| `PdtfOrchestratorEndpoint` | Orchestrators | Opening a transaction ([11 §8](/specs/11-api-design/)) |
+| `PdtfOrchestratorEndpoint` | Orchestrators | Opening a transaction, and asking to join one on a TransactionRole ([11 §8](/specs/11-api-design/)) |
 | `PdtfRepositoryEndpoint` | Repositories | Depositing and reading credentials outside a transaction's own endpoint ([11 §6, §7](/specs/11-api-design/)) |
 | `PdtfDocumentEndpoint` | Transactions | Source-document retrieval for `pdtf://` URLs ([02 §6.6.2](/specs/02-vc-data-model/)) |
 | `PdtfChangeNotification` | Issuers, orchestrators and repositories | Subscriptions to events ([11 §9](/specs/11-api-design/); [14 §16.6](/specs/14-credential-revocation/), proposed) |
@@ -816,7 +841,7 @@ This section is the single statement of how a party finds who holds facts about 
 2. **Service.** A repository advertises a `PdtfSubjectQuery` service in the DID document of its federation entity.
 3. **Request.** One subject identifier: `urn:pdtf:uprn:…`, `urn:pdtf:titleNumber:…` or `urn:pdtf:unregisteredTitle:…` ([00 §5.2](/specs/00-architecture-overview/)). The requester proves control of its DID, as in [02 §7.7](/specs/02-vc-data-model/).
 4. **Response.** For each holding about the subject that the requester may learn of: the Transaction DID or the endpoint at which the holding is served, and any credential about the subject whose `confidentiality` is `public`. Restricted credentials are never returned. They are fetched through the normal access route ([00 §5.4](/specs/00-architecture-overview/), [02 §7.5](/specs/02-vc-data-model/)).
-5. **Obligation.** A repository that holds a Trust Mark declaring it a repository MUST answer subject queries, including with an empty answer. This is testable at Level 2 ([15](/specs/15-conformance-testing/)), and it is what makes a federated query complete.
+5. **Obligation.** A repository that holds a Trust Mark declaring it a repository MUST answer subject queries, including with an empty answer. This is tested for the Repository role ([15 §1](/specs/15-conformance-testing/)), and it is what makes a federated query complete.
 6. **Record.** A repository SHOULD record each query and what it disclosed, so that the subject of the data can learn who has asked about it.
 
 **Still open, as part of the consultation question:**
@@ -1072,7 +1097,7 @@ People rarely change account provider during a transaction, and this specificati
 | **Domain compromise** | Attacker replaces DID document with their own keys | Low–Medium | Federation cross-check + certificate transparency monitoring + JWKS pinned by Trust Anchor in Subordinate Entity Statement |
 | **TLS interception** | MITM serves modified DID document | Low (certificate pinning mitigates) | Strict TLS validation, reject HTTP, certificate transparency |
 | **Domain expiry** | Firm lets domain lapse; new owner can serve fraudulent DID doc | Medium (human process risk) | Trust Anchor monitors domain ownership changes; revoke Trust Mark on ownership change |
-| **Insider threat** | Firm's IT admin rotates keys and issues fraudulent credentials | Low | Credential verification includes Trust Mark `delegation` check of issuance authorisation |
+| **Insider threat** | Firm's IT admin rotates keys and issues fraudulent credentials | Low | Credential verification includes Trust Mark `pdtf_authority` check of issuance authorisation |
 
 ### 9.2 did:key and Hosted DID Threat Model
 
@@ -1095,8 +1120,8 @@ Verification chain:
 2. Verify credential signature against key in DID document
 3. Resolve issuer trust chain to the Trust Anchor:
    a. Is this DID registered?
-   b. Is it authorised for this credential type + entity path?
-   c. Does the Trust Mark's delegation / subject metadata match the DID document's regulatory metadata?
+   b. Does its Trust Mark name this instrument?
+   c. Does the Trust Mark's subject metadata match the DID document's regulatory metadata?
    d. Is the Trust Mark still active (status endpoint reports not revoked)?
 4. Only if ALL checks pass: credential is trusted
 ```
@@ -1143,7 +1168,7 @@ Unregistered land (land not registered at HMLR) has no title number. PDTF needs 
 
 **Status:** Decided, revised in v0.6 (`did:web` under the account provider's domain as default, `did:web` at the firm's own domain as option)
 
-**Decision:** Most organisations will use a `did:web` their account provider hosts and keys, under the prefix its `account-provider` Trust Mark declares in `delegation.hosted_dids`. The account provider verifies the organisation's identity and regulatory status before creating the DID. Self-hosted `did:web` at the firm's domain is available for firms wanting direct control, but adoption is expected to be gradual. This replaces the earlier provider-managed `did:key` and its `managedOrganisations` list: a `did:web` under the provider's domain shows who holds the key, and a prefix in the Trust Mark replaces a list the provider had to keep and verifiers had to fetch.
+**Decision:** Most organisations will use a `did:web` their account provider hosts and keys, under the prefix its `account-provider` Trust Mark declares in `pdtf_authority.hosted_dids`. The account provider verifies the organisation's identity and regulatory status before creating the DID. Self-hosted `did:web` at the firm's domain is available for firms wanting direct control, but adoption is expected to be gradual. This replaces the earlier provider-managed `did:key` and its `managedOrganisations` list: a `did:web` under the provider's domain shows who holds the key, and a prefix in the Trust Mark replaces a list the provider had to keep and verifiers had to fetch.
 
 **Remaining questions:**
 
@@ -1166,7 +1191,7 @@ If `did:web` is superseded by a more secure method (e.g., `did:webvh` with verif
 ### 10.5 Cross-Party Identity Reuse
 
 :::caution[Working assumption: provisional, consultation Q-IDENTITY-REUSE]
-This section states the working assumption for how a verified identity is presented in a new transaction. Whether a receiving party may rely on that check, rather than read it, is consultation Q-RELIANCE and is stated in [02 §7.8](/specs/02-vc-data-model/); this section defers to it.
+This section states the working assumption for how a verified identity is presented in a new transaction. What a receiving party may then do with that check is consultation Q-RELIANCE and is stated in [02 §7.8](/specs/02-vc-data-model/); this section defers to it.
 :::
 
 **Problem:** A person who has been identity-verified in Transaction A (e.g., as a buyer) subsequently enters Transaction B (e.g., as a seller, or as a buyer of a different property). How do they carry their verified identity across without re-verification, and how does the receiving party in Transaction B trust the assertion "this is my identity"?
@@ -1203,9 +1228,9 @@ Transaction B (new):
      c. Issuer's trust chain resolves, with a trust mark as identity verifier
      d. Credential not revoked
   6. Firm Y knows the person's identity was checked, by whom, how and when,
-     without re-verification. The credential is shared for information:
-     if Firm Y must rely on the check for its own obligations, it requests
-     a reliance credential addressed to it (02 §7.8)
+     without re-verification. Firm Y uses it as evidence in its own due
+     diligence, or asks the provider for a reliance credential made out
+     to it (02 §7.8)
 ```
 
 **Why this approach:**
@@ -1225,7 +1250,7 @@ Transaction B (new):
 
 **Identity verified from a credential in another format.** Where the person's identity was verified from an identity credential that PDTF does not re-issue, such as a mobile driving licence or a certified identity service's credential ([02 §15.2](/specs/02-vc-data-model/)), the credential presented in Transaction B is the account provider's `IdentityBindingCredential` ([02 §3.9](/specs/02-vc-data-model/)) rather than a re-issued identity credential. The flow above is otherwise unchanged: the binding credential's subject is the person's DID, so steps 2–5 prove control of that DID and check the binding's signature, status and issuer. The receiving firm can still ask for the identity credential itself.
 
-**Sharing the fact and relying on it.** What the flow carries is the fact of a check: who was checked, by whom, by what method and when. Every party in Transaction B can read and verify it. It does not make the check one that Firm Y may rely on for its own obligations, such as anti-money-laundering checks. A party that needs reliance asks the provider of the check for a credential issued for it, naming it as `relyingParty` ([02 §7.8](/specs/02-vc-data-model/)). Presentation, here, and reliance, there, are separate steps, and a party may need only the first.
+**Sharing the fact and relying on it.** What the flow carries is the fact of a check: who was checked, by whom, by what method and when. Every party in Transaction B can read and verify it. Firm Y may use that as evidence in its own due diligence, such as its anti-money-laundering checks, and reach its own conclusion. If it wants the provider to stand behind the check, it asks for a credential made out to it, naming it as `relyingParty`. The two routes are equal, and [02 §7.8](/specs/02-vc-data-model/) sets out both. Either way Firm Y keeps its own regulatory duty.
 
 **Consultation question:** See [Industry Consultation Q-IDENTITY-REUSE](/consultation/#q-identity-reuse), and [Q-RELIANCE](/consultation/#q-reliance) for reliance.
 

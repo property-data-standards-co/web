@@ -42,12 +42,14 @@ Trust Marks are machine-readable. Any participant in the federation can verify a
 
 Software that implements PDTF protocols must pass conformance testing before its operator can be accredited.
 
-**Sub-spec 15: Conformance Test Suite** defines the testing framework:
+[Sub-spec 15](/specs/15-conformance-testing/) defines it. A system conforms in a role, such as Verifier, Issuer, Composer, Account provider, Orchestrator or Repository, and only in the roles it claims. The suite uses four kinds of test:
 
-- **Credential issuance tests** — verifying that Verifiable Credentials are correctly structured, signed, and include required claims.
-- **Trust chain resolution tests** — confirming that entity statements, subordinate statements, and Trust Marks resolve correctly through the federation hierarchy.
-- **Schema validation tests** — ensuring property data payloads conform to PDTF schema definitions.
-- **Interoperability tests** — verifying that credentials issued by one participant can be verified and consumed by another.
+- **Fixed examples**, with known answers and no network.
+- **Live exchanges**, in which the suite plays every other party and misbehaves on purpose.
+- **A whole invented sale**, checking at each step what every party can and cannot see.
+- **Pairs**, in which two systems built independently exchange with each other. No named product or library is required.
+
+The suite is being written. Nobody can claim a role until its tests are published.
 
 Conformance is not a one-time gate. The test suite is versioned alongside the specifications, and participants must re-certify when breaking changes are introduced.
 

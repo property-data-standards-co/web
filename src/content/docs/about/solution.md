@@ -1,6 +1,6 @@
 ---
 title: How PDTF2 solves it
-description: Verifiable Credentials, cryptographic signatures, and a OpenID Federation (relying on Trust Anchors, Federation Entity Statements, and Property Trust Marks like `pdtf-verified-issuer` and `regulated-conveyancer`) — making property data independently verifiable.
+description: Signed credentials, a public record of who may issue what, and published meanings that software can follow.
 ---
 
 ## From photocopies to notarised originals
@@ -11,7 +11,7 @@ PDTF2 makes property data work like a notarised original. Every piece of data ca
 
 If the data has been tampered with, the signature won't match. If the source has revoked the data (because it's out of date, or was issued in error), the revocation is publicly checkable. The data proves itself.
 
-## Three building blocks
+## Four building blocks
 
 ### 1. Verifiable Credentials
 
@@ -41,7 +41,7 @@ No phone calls. No emails. No "can you confirm you sent this?" Just maths.
 
 Signatures prove *who* signed the data. But how do you know they're *authorised* to sign it?
 
-The OpenID Federation is a public registry that records which organisations are authorised to issue which types of property data. It's the directory that connects identity to authority.
+The OpenID Federation is a public registry that records which organisations are authorised to issue which instruments: which certificates, register entries, searches and reports. It's the directory that connects identity to authority.
 
 For example, the OpenID Federation might record that:
 
@@ -49,7 +49,13 @@ For example, the OpenID Federation might record that:
 - An accredited search provider is authorised to issue local authority search credentials
 - A regulated energy assessor is authorised to issue EPC credentials
 
-When you verify a credential, you check two things: does the signature match the issuer, and is the issuer registered in the OpenID Federation for this type of data? If both checks pass, you have verified, trustworthy data.
+When you verify a credential, you check two things: does the signature match the issuer, and is the issuer authorised in the OpenID Federation for this instrument? If both checks pass, you have verified, trustworthy data.
+
+### 4. Published meaning
+
+A signed answer is only useful if you know what was asked. One form asks whether a property has ever flooded, and another asks about the last five years. Both answers can be honest and signed, and software that treats them as the same question will still get it wrong.
+
+PDTF2 describes each certificate, register entry, search and form as an [instrument](/architecture/instruments/): its questions, its possible answers and its edition. Each answer leads to a published definition of what it means, and where one answer settles another question, that is published too. [How meaning works](/architecture/meaning/)
 
 ## What changes for each participant
 
@@ -67,7 +73,7 @@ Automated verification of title data, search results, and property information. 
 
 ### For data sources
 
-Issue your data once, in a standard format, and let the ecosystem verify it. No need to build bespoke integrations with every platform. Become a trusted issuer in the registry and your data flows automatically.
+Issue your data once, in your own words, and let the ecosystem verify it. You describe what you already produce, and do not have to restate it in somebody else's schema. No need to build bespoke integrations with every platform. Become a trusted issuer in the registry and your data flows automatically.
 
 ## What doesn't change
 

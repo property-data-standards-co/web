@@ -33,16 +33,18 @@ The proxy model works because:
 - It proves the model works before asking root sources to adopt it
 
 **What's in place:**
-- The PDTF2 specification suite (13 draft specifications)
+- The PDTF2 specification suite (16 draft specifications)
 - Entity graph and Verifiable Credential data model
 - OpenID Federation (Trust Anchor, Entity Statements, and [Property Trust Marks](/trust-marks/) such as `pdtf-verified-issuer` and `regulated-conveyancer`) schema and initial entries
-- Reference implementations for credential issuance and verification
-- Credential revocation via Bitstring Status List in the reference libraries, the spec's provisional mechanism ([Sub-spec 14 §1](/specs/14-credential-revocation/#1-purpose))
+- Draft [instruments](/architecture/instruments/) for 19 forms, registers, searches and checks, with a published-meaning layer behind them, not yet reviewed by anyone outside the project
+- Early code for issuing and verifying credentials, not yet published
+- Credential revocation via Bitstring Status List, the spec's provisional mechanism ([Sub-spec 14 §1](/specs/14-credential-revocation/#1-purpose))
 
 **What's being built:**
-- npm packages for credential verification, DID resolution, and OpenID Federation checking
-- CLI tools for developers
-- Adapter reference implementations
+- Publishing the instruments, schemas and meanings at their permanent addresses
+- Review of the instruments and meanings by people outside the project
+- A conformance suite, so that any implementation can be tested
+- Adapter examples
 
 ## Phase 2: Independent adapters
 
@@ -53,7 +55,7 @@ This decentralises the issuance layer. A conveyancer receiving a title register 
 **What this requires:**
 - Published adapter specifications and guides
 - Accreditation process for new issuers
-- Multiple OpenID Federation entries per credential type
+- Multiple issuers authorised for each instrument
 - Monitoring and trust level management
 
 **Why it matters:**
@@ -86,7 +88,7 @@ These are estimates based on current progress and industry engagement. The archi
 
 ## How to get involved
 
-PDTF2 is an open standard. The specifications, reference implementations, and tooling are all developed in the open.
+PDTF2 is an open standard. The specifications are published here, and the questions still open are in the [consultation](/consultation/).
 
 - **Data sources** interested in becoming issuers: [contact us via GitHub](https://github.com/property-data-standards-co)
 - **Developers** building adapters or integrations: [read the quickstart](/docs/quickstart/)

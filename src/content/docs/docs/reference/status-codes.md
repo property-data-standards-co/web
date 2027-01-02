@@ -50,7 +50,7 @@ A credential MAY include two `credentialStatus` entries — one for revocation, 
 
 ## Status list credential
 
-The status list is itself a Verifiable Credential, signed by the issuer: secured as `vc+jwt` under the provisional securing mechanism, or with a Data Integrity proof as the current libraries do. Status lists are always signed, never unsigned.
+The status list is itself a Verifiable Credential, signed by the issuer and secured as `vc+jwt`. Status lists are always signed, never unsigned. The payload is:
 
 ```json
 {
@@ -58,20 +58,13 @@ The status list is itself a Verifiable Credential, signed by the issuer: secured
   "id": "https://adapters.propdata.org.uk/status/epc/list-042",
   "type": ["VerifiableCredential", "BitstringStatusListCredential"],
   "issuer": "did:web:adapters.propdata.org.uk:epc",
-  "validFrom": "2026-01-01T00:00:00Z",
+  "validFrom": "2026-03-24T12:00:00Z",
+  "validUntil": "2026-03-25T12:00:00Z",
   "credentialSubject": {
     "id": "https://adapters.propdata.org.uk/status/epc/list-042#list",
     "type": "BitstringStatusList",
     "statusPurpose": "revocation",
-    "encodedList": "H4sIAAAAAAAAA..."
-  },
-  "proof": {
-    "type": "DataIntegrityProof",
-    "cryptosuite": "eddsa-jcs-2022",
-    "verificationMethod": "did:web:adapters.propdata.org.uk:epc#key-1",
-    "proofPurpose": "assertionMethod",
-    "created": "2026-03-24T12:00:00Z",
-    "proofValue": "z..."
+    "encodedList": "uH4sIAAAAAAAA..."
   }
 }
 ```
@@ -80,10 +73,10 @@ The status list is itself a Verifiable Credential, signed by the issuer: secured
 |---|---|
 | `id` | MUST match the URL at which the status list is hosted |
 | `type` | MUST include `BitstringStatusListCredential` |
-| `issuer` | MUST match the `issuer` of the credentials this list covers |
+| `issuer` | MUST match the `issuer` of the credentials this list covers, or be the account provider that hosts it ([Issuer matching](#issuer-matching)) |
 | `credentialSubject.type` | MUST be `BitstringStatusList` |
 | `credentialSubject.statusPurpose` | MUST match `statusPurpose` in referencing credentials |
-| `credentialSubject.encodedList` | gzip-compressed, base64-encoded bitstring |
+| `credentialSubject.encodedList` | gzip-compressed bitstring in base64url without padding, with the multibase prefix `u` |
 | minimum list size | 131,072 bits (16 KB uncompressed) |
 
 ## Encoding
@@ -92,16 +85,18 @@ The status list is itself a Verifiable Credential, signed by the issuer: secured
 1. Start with a bitstring of at least 131,072 bits, all zeros
 2. Set bit at each revoked credential's statusListIndex to 1
 3. Compress using gzip
-4. Base64-encode the compressed bytes (no padding)
+4. Base64url-encode the compressed bytes (no padding)
+5. Put the multibase prefix "u" in front
 → encodedList value
 ```
 
 **Decoding:**
 
 ```text
-1. Base64-decode encodedList
-2. Gzip-decompress
-3. Read bit at statusListIndex
+1. Check that encodedList begins with "u", and remove it
+2. Base64url-decode the rest
+3. Gzip-decompress
+4. Read bit at statusListIndex, counting from the most significant bit of the first byte
 ```
 
 ## Index allocation
@@ -138,9 +133,9 @@ For each credentialStatus entry in the credential:
   1. Resolve issuer DID → get signing key
   2. Fetch statusListCredential from the URL
      - use cached copy if within TTL
-  3. Verify status list credential proof
-     - status list issuer MUST match the credential issuer
-  4. Base64-decode and gzip-decompress encodedList
+  3. Verify the status list credential's signature, and that it is within validUntil
+     - status list issuer MUST match the credential issuer, or its host (below)
+  4. Remove the "u", base64url-decode and gzip-decompress encodedList
   5. Read bit at statusListIndex
      - byteIndex = floor(index / 8)
      - bitIndex  = index % 8
@@ -156,7 +151,7 @@ If all entries are 0 → credential status is active
 
 ## Issuer matching
 
-The status list credential's `issuer` MUST match the original credential's `issuer`. A mismatch is a hard failure.
+The status list credential's `issuer` MUST match the original credential's `issuer`. The one exception is an issuer whose DID is hosted by an account provider, such as a person's. The provider signs the list under its own DID, which must be the `controller` in the issuer's DID document. Any other mismatch is a hard failure ([14 §4](/specs/14-credential-revocation/#4-status-list-credential)).
 
 ```text
 Credential issuer:    did:web:adapters.propdata.org.uk:epc
@@ -198,7 +193,7 @@ https://platform.example.com/status/consent/list-001
 
 ```http
 HTTP/1.1 200 OK
-Content-Type: application/vc+ld+json
+Content-Type: application/vc+jwt
 Cache-Control: public, max-age=300
 ETag: "a1b2c3d4"
 Access-Control-Allow-Origin: *

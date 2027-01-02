@@ -5,6 +5,10 @@ description: "Python bindings for PDTF2 core via PyO3 — keys, signing, verific
 
 Python bindings for the PDTF2 core library, built via [PyO3](https://pyo3.rs/) from the Rust implementation. Provides native performance with a Pythonic API.
 
+:::caution[Not published]
+This package is not available from a package registry, and its repository is not public. The page describes code written before PDTF2 settled on [instruments](/architecture/instruments/), so its examples of property data and its checks by path are out of date. Do not build on them.
+:::
+
 :::note[Implementation state]
 This library implements the Data Integrity representation (`DataIntegrityProof`, `eddsa-jcs-2022`) and the W3C Bitstring Status List only. In the spec, Data Integrity is an optional addition: issuers MUST issue `vc+jwt` and MAY add Data Integrity alongside it. The provisional securing mechanism is the W3C VC Data Model 2.0 in JSON-LD, secured as `vc+jwt`, which is not implemented here yet; the status mechanism is the same Bitstring Status List ([02 §2.4](/specs/02-vc-data-model/#24-credential-format--securing-mechanism), [14 §1](/specs/14-credential-revocation/#1-purpose), consultation [Q-CREDENTIAL-FORMAT](/consultation/#q-credential-format)).
 :::
@@ -31,7 +35,8 @@ print(kp['did'])  # did:key:z6Mk...
 vc = {
     "@context": [
         "https://www.w3.org/ns/credentials/v2",
-        "https://propdata.org.uk/credentials/v2"
+        "https://trust.propdata.org.uk/ns/pdtf/v2",
+        "https://trust.propdata.org.uk/ns/instruments/energyPerformanceCertificate/v1"
     ],
     "type": ["VerifiableCredential", "PropertyDataCredential"],
     "id": "urn:uuid:example-001",

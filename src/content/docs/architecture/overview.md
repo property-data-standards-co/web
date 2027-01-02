@@ -14,7 +14,8 @@ The result: property data that is independently verifiable, portable between sys
 | Aspect | PDTF v1 (Current) | PDTF2 |
 |--------|-------------------|-----------|
 | **Data model** | Monolithic `pdtf-transaction.json` (~4,000 paths) | Entity graph: 10 distinct entities |
-| **Claims** | OpenID Connect verified claims with pathKey:value REPLACE semantics | W3C Verifiable Credentials with sparse objects |
+| **Claims** | OpenID Connect verified claims with pathKey:value REPLACE semantics | W3C Verifiable Credentials, each holding the answers to one [instrument](/architecture/instruments/) |
+| **Meaning** | Carried by a field's place in one schema | Published for each answer, and followed by software across forms and sources ([how](/architecture/meaning/)) |
 | **Identity** | Platform account identifiers, no universal identifiers | DIDs: `did:web` (users, organisations, transactions, adapters), `did:key` for users holding their own key |
 | **Entity identifiers** | Internal database document IDs | URNs: `urn:pdtf:titleNumber:{value}`, `urn:pdtf:uprn:{value}` |
 | **Verification** | Trust the platform serving the data | Cryptographic proof — verify the signature, not the intermediary |
@@ -52,20 +53,28 @@ This decomposition means:
 
 ## Verifiable Credentials
 
-Every entity in the graph is wrapped in a W3C Verifiable Credential. A credential contains:
+Data about the entities in the graph is issued as W3C Verifiable Credentials. A credential contains:
 
-- **The data** — the entity itself (e.g. a Property with its address, EPC rating, flood risk data)
+- **The data** — the answers to one [instrument](/architecture/instruments/), such as an energy performance certificate, a local search or a property information form, about one property, title or person
 - **The issuer** — identified by a DID, registered in the OpenID Federation
 - **A cryptographic signature** — proving the data came from the issuer and hasn't been modified
 - **Evidence** — provenance chain showing where the data came from
 - **Terms of use** — confidentiality and access restrictions
 - **Status** — a revocation endpoint for checking whether the credential is still valid
 
-The credential model follows the W3C Verifiable Credentials Data Model v2.0 in JSON-LD, so each field's meaning travels with the credential through its `@context`. Credentials are secured as **`vc+jwt`**, an enveloping JOSE signature, which every issuer MUST produce, with Data Integrity as an optional addition alongside it. That choice is provisional and stated in [Sub-spec 02 §2.4](/specs/02-vc-data-model/#24-credential-format--securing-mechanism) (consultation [Q-CREDENTIAL-FORMAT](/consultation/#q-credential-format)). The current reference libraries implement the optional Data Integrity addition (`eddsa-jcs-2022`).
+The credential model follows the W3C Verifiable Credentials Data Model v2.0 in JSON-LD, so a reader can go from each answer to its published meaning. Credentials are secured as **`vc+jwt`**, an enveloping JOSE signature, which every issuer MUST produce, with Data Integrity as an optional addition alongside it. That choice is provisional and stated in [Sub-spec 02 §2.4](/specs/02-vc-data-model/#24-credential-format--securing-mechanism) (consultation [Q-CREDENTIAL-FORMAT](/consultation/#q-credential-format)). The current reference libraries implement the optional Data Integrity addition (`eddsa-jcs-2022`).
 
-The PDTF schemas are proposed for PDTF's entities, not required: work is under way to map them to existing and proposed ontologies, and claims built to other schemas grounded in the same way can be accepted and processed ([Sub-spec 01 §2.4](/specs/01-entity-graph/#24-proposed-not-exclusive-schema-neutrality), [Q-GROUNDING](/consultation/#q-grounding)). Credentials in other formats, such as a mobile driving licence, are first-class evidence in their own formats ([Q-OTHER-FORMATS](/consultation/#q-other-formats)).
+No source is asked to restate its data in a PDTF schema. Any organisation can publish its own form or schema as an instrument, with published meanings ([Sub-spec 19 §7](/specs/19-instruments/#7-publishing-an-instrument), [Q-GROUNDING](/consultation/#q-grounding)). The PDTF entity schemas describe the assembled view, which a reader builds from all the answers it holds. Credentials in other formats, such as a mobile driving licence, are first-class evidence in their own formats ([Q-OTHER-FORMATS](/consultation/#q-other-formats)).
 
 [Read the VC data model specification →](/specs/02-vc-data-model/)
+
+## Instruments and meaning
+
+Three things have to be known about a fact before anyone can rely on it: who said it, whether they were entitled to, and what they meant. Signatures answer the first and the federation the second. Instruments and grounding answer the third.
+
+An **instrument** records what was asked, by whom it can be answered, and in which edition. **Grounding** links each answer to a published definition, and says what follows from it. Facts from every source then gather on the same entities, as a knowledge graph that each party builds from the credentials it may read.
+
+[Instruments →](/architecture/instruments/) · [Meaning and the knowledge graph →](/architecture/meaning/)
 
 ## Decentralised Identifiers (DIDs)
 
@@ -88,7 +97,7 @@ Each entity type has a specific identifier scheme:
 
 ## OpenID Federation
 
-The OpenID Federation answers a critical question: **who is authorised to issue which types of credentials?**
+The OpenID Federation answers a critical question: **who is authorised to issue which instruments?**
 
 A Trust Anchor signs statements about the organisations in the federation and issues them [Trust Marks](/trust-marks/). An issuer's Trust Mark specifies:
 
@@ -97,7 +106,7 @@ A Trust Anchor signs statements about the organisations in the federation and is
 - For a proxy, the source it stands in for
 - When the mark expires, which is days after it is issued
 
-Verifiers check the federation as part of credential verification, confirming not just that the signature is valid, but that the issuer is authorised for this specific instrument. A source with no instrument yet can be authorised by data path instead ([04 §6.6](/specs/04-openid-federation/#66-transitional-a-source-with-no-instrument-yet)).
+Verifiers check the federation as part of credential verification, confirming not just that the signature is valid, but that the issuer is authorised for this specific instrument.
 
 [Read the OpenID Federation specification →](/specs/04-openid-federation/)
 
@@ -111,7 +120,7 @@ A small number of organisations act as trusted proxies. They connect to existing
 
 ### Phase 2: Independent adapters
 
-Third-party organisations build and host their own adapters, each independently registered in the OpenID Federation. Multiple issuers per credential type. No single point of failure.
+Third-party organisations build and host their own adapters, each independently registered in the OpenID Federation. Multiple issuers for each instrument. No single point of failure.
 
 ### Phase 3: Primary source issuers
 
@@ -121,8 +130,10 @@ Data sources (HMLR, local authorities, EPC register) issue Verifiable Credential
 
 For backward compatibility with existing systems, PDTF2 provides bidirectional state assembly:
 
-- **`composeV3StateFromGraph()`** — assembles entity-graph credentials back into the v3 monolithic format. Existing systems continue working without modification.
-- **`composeV4StateFromGraph()`** — assembles entity-graph credentials into the new v4 ID-keyed format.
+Each answer is first turned into facts about the entities it concerns. Then:
+
+- **`composeV3StateFromGraph()`** — assembles those facts back into the v3 monolithic format. Existing systems continue working without modification.
+- **`composeV4StateFromGraph()`** — assembles them into the new v4 ID-keyed format.
 
 This means adopters can consume PDTF2 credentials through either the new entity-graph model or the existing v3 format during migration.
 
@@ -150,10 +161,17 @@ The complete PDTF2 specification is organised into focused sub-specifications:
 | [01](/specs/01-entity-graph/) | Entity Graph & Schema | Entity definitions, schemas, field mapping |
 | [02](/specs/02-vc-data-model/) | VC Data Model | Credential format, evidence, terms of use |
 | [03](/specs/03-did-methods/) | DID Methods & Identifiers | `did:key`, `did:web`, URN schemes |
-| [04](/specs/04-openid-federation/) | OpenID Federation | Registry schema, trust levels, verification |
+| [04](/specs/04-openid-federation/) | OpenID Federation | Trust marks, trust levels, verification |
 | [06](/specs/06-key-management/) | Key Management | Key generation, storage, rotation |
 | [07](/specs/07-state-assembly/) | State Assembly | Graph composition, v3 compatibility |
-| [13](/specs/13-reference-implementations/) | Reference Implementations | Package architecture, CLI tools |
+| [11](/specs/11-api-design/) | Exchange and API Design | One property API, access by role, events |
+| [13](/specs/13-reference-implementations/) | Reference Implementations | Package design, CLI tools |
 | [14](/specs/14-credential-revocation/) | Credential Revocation | Bitstring Status List, revocation flows |
+| [15](/specs/15-conformance-testing/) | Conformance Testing | What an implementation has to pass |
+| [16](/specs/16-framework-ontology/) | Framework Ontology | Definitions, roles, constraints and access policy |
+| [17](/specs/17-decision-trace/) | Decision Trace | Each choice, with the case against it |
+| [18](/specs/18-architecture-alternatives/) | Architecture Alternatives | This architecture compared with seven others |
+| [19](/specs/19-instruments/) | Instruments | What a credential contains, publishing and versioning |
+| [20](/specs/20-meaning/) | Meaning and the Knowledge Graph | How signed answers become usable facts |
 
 [Browse all specifications →](/specs/00-architecture-overview/)

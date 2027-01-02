@@ -91,4 +91,4 @@ Every authorised call uses OAuth 2.0 under the [FAPI 2.0 Security Profile](https
 - **Tokens that can't be reused by others.** Each access token is bound to the client's key with DPoP.
 - **A presentation is not an access token.** A caller presents its role credential once, in exchange for a short-lived token. It doesn't send credentials with each request.
 
-Two of the OAuth grants this uses fall outside the security analysis published for FAPI 2.0, and need an independent review before production use ([11 §4.9](/specs/11-api-design/#49-review-needed)).
+Two of the OAuth grants this uses fall outside the security analysis published for FAPI 2.0, and need an independent review before production use ([11 §4.10](/specs/11-api-design/#410-review-needed)).

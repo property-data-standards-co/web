@@ -5,6 +5,10 @@ description: "How to verify an issuer's trust mark using OpenID Federation and @
 
 import { Tabs, TabItem } from '@astrojs/starlight/components';
 
+:::caution[Design, not a published package]
+The libraries used on this page are not published on npm, crates.io, PyPI or NuGet, so the install commands do not work yet. The code shows the interface being designed, which checks an issuer by [instrument](/architecture/instruments/). [Sub-spec 13](/specs/13-reference-implementations/) describes the design. None of the instruments, schemas or contexts resolves at its address yet.
+:::
+
 Every PDTF credential has a cryptographic signature, but a valid signature only proves the credential wasn't tampered with. To know whether the issuer is **authorised** for the data they're asserting, you need to verify their trust mark through OpenID Federation.
 
 The `@pdtf/core` library handles trust chain resolution and trust mark verification through `FederationRegistryResolver`.
@@ -71,20 +75,15 @@ The PDTF Trust Anchor is `https://propdata.org.uk` (DID `did:web:propdata.org.uk
 
 The primary operation is checking whether an issuer is authorised for what a credential carries.
 
-:::note[Instruments and paths]
-The library calls on this page check authority by path. The specification now authorises an issuer for named instruments, and keeps paths only for a source that has no instrument yet ([04 §6.6](/specs/04-openid-federation/#66-transitional-a-source-with-no-instrument-yet)). To check a response to an instrument, also confirm that the Trust Mark names that instrument ([04 §6.1](/specs/04-openid-federation/#61-authorisation-by-instrument)).
-:::
-
 <Tabs syncKey="language">
   <TabItem label="TypeScript">
     ```typescript
     const result = await resolver.verifyIssuer({
       issuerUrl: 'https://adapters.propdata.org.uk/epc',
-      credentialPaths: ['Property:/energyEfficiency/*'],
+      instrument: 'https://trust.propdata.org.uk/schemas/instruments/energyPerformanceCertificate.json',
     });
 
     if (!result.trusted) {
-      console.error('Uncovered paths:', result.uncoveredPaths);
       throw new Error(`Issuer not authorised: ${result.reason}`);
     }
 
@@ -97,11 +96,10 @@ The library calls on this page check authority by path. The specification now au
     ```rust
     let result = resolver.verify_issuer(
         "https://adapters.propdata.org.uk/epc",
-        &["Property:/energyEfficiency/*"],
+        "https://trust.propdata.org.uk/schemas/instruments/energyPerformanceCertificate.json",
     ).await?;
 
     if !result.trusted {
-        eprintln!("Uncovered paths: {:?}", result.uncovered_paths);
         return Err(format!("Issuer not authorised: {}", result.reason).into());
     }
 
@@ -114,7 +112,7 @@ The library calls on this page check authority by path. The specification now au
     ```python
     result = resolver.verify_issuer(
         issuer_url="https://adapters.propdata.org.uk/epc",
-        credential_paths=["Property:/energyEfficiency/*"],
+        instrument="https://trust.propdata.org.uk/schemas/instruments/energyPerformanceCertificate.json",
     )
 
     if not result["trusted"]:
@@ -129,7 +127,7 @@ The library calls on this page check authority by path. The specification now au
     ```csharp
     var result = await resolver.VerifyIssuer(
         "https://adapters.propdata.org.uk/epc",
-        new[] { "Property:/energyEfficiency/*" });
+        "https://trust.propdata.org.uk/schemas/instruments/energyPerformanceCertificate.json");
 
     if (!result.Trusted)
         throw new Exception($"Issuer not authorised: {result.Reason}");
@@ -146,17 +144,17 @@ The library calls on this page check authority by path. The specification now au
 1. Fetches the issuer's entity statement from `{issuerUrl}/.well-known/openid-federation`
 2. Resolves the trust chain up to a recognised Trust Anchor
 3. Validates every signature in the chain
-4. Finds a trust mark matching the requested credential paths
+4. Finds a trust mark that names the instrument
 5. Verifies the trust mark was issued by the Trust Anchor
 6. Confirms the trust mark hasn't expired
-7. Checks that `delegation.authorised_paths` in the trust mark cover all requested paths
+7. Checks that `pdtf_authority.authorised_instruments` names the instrument
 
-If any step fails, the issuer is not trusted for those paths. Exclude the credential: there is no fallback trust level ([07 §3.3](/specs/07-state-assembly/#33-pre-assembly-filtering)).
+If any step fails, the issuer is not trusted for that instrument. Exclude the credential: there is no fallback trust level ([07 §3.3](/specs/07-state-assembly/#33-pre-assembly-filtering)).
 
-The trust level comes from the Trust Mark: `root_issuer` or `trusted_proxy`, recorded for each instrument it names or beside its paths, or `account_provider` for the mark as a whole. Federation resolution never returns the fourth level, `assertion`, which applies to a credential issued under a person's DID ([04 §8](/specs/04-openid-federation/#8-trust-levels)).
+The trust level comes from the Trust Mark: `root_issuer` or `trusted_proxy`, recorded for each instrument it names, or `account_provider` for the mark as a whole. Federation resolution never returns the fourth level, `assertion`, which applies to a credential issued under a person's DID ([04 §8](/specs/04-openid-federation/#8-trust-levels)).
 
 :::note[Provisional]
-The trust mark catalogue is provisional, pending consultation [Q-TRUST-MARKS](/consultation/#q-trust-marks). It has three marks: `pdtf-verified-issuer`, `account-provider` and `regulated-conveyancer`. Authority over kinds of data is expressed by the instruments named in `delegation.authorised_instruments` inside `pdtf-verified-issuer`, not by a mark per category ([04 §5](/specs/04-openid-federation/#5-trust-marks)). Trust marks are short-lived (days, not years).
+The trust mark catalogue is provisional, pending consultation [Q-TRUST-MARKS](/consultation/#q-trust-marks). It has three marks: `pdtf-verified-issuer`, `account-provider` and `regulated-conveyancer`. Authority over kinds of data is expressed by the instruments named in `pdtf_authority.authorised_instruments` inside `pdtf-verified-issuer`, not by a mark per category ([04 §5](/specs/04-openid-federation/#5-trust-marks)). Trust marks are short-lived (days, not years).
 :::
 
 ## 3. Resolve a trust chain directly
@@ -226,7 +224,7 @@ For debugging or audit purposes, you can resolve the full trust chain:
     for (const mark of marks) {
       console.log(mark.id);               // trust mark type URI
       console.log(mark.trustLevel);       // 'root_issuer' | 'trusted_proxy' | 'account_provider'
-      console.log(mark.authorisedPaths);  // ['Title:/registerExtract/*', ...]
+      console.log(mark.authorisedInstruments);  // ['https://…/instruments/titleRegister.json']
       console.log(mark.expiresAt);        // Date or null
     }
     ```
@@ -240,7 +238,7 @@ For debugging or audit purposes, you can resolve the full trust chain:
     for mark in &marks {
         println!("ID: {}", mark.id);
         println!("Level: {}", mark.trust_level);
-        println!("Paths: {:?}", mark.authorised_paths);
+        println!("Instruments: {:?}", mark.authorised_instruments);
     }
     ```
   </TabItem>
@@ -253,7 +251,7 @@ For debugging or audit purposes, you can resolve the full trust chain:
     for mark in marks:
         print(f"ID: {mark['id']}")
         print(f"Level: {mark['trustLevel']}")
-        print(f"Paths: {mark['authorisedPaths']}")
+        print(f"Instruments: {mark['authorisedInstruments']}")
     ```
   </TabItem>
   <TabItem label=".NET">
@@ -265,7 +263,7 @@ For debugging or audit purposes, you can resolve the full trust chain:
     {
         Console.WriteLine($"ID: {mark.Id}");
         Console.WriteLine($"Level: {mark.TrustLevel}");
-        Console.WriteLine($"Paths: {string.Join(", ", mark.AuthorisedPaths)}");
+        Console.WriteLine($"Instruments: {string.Join(", ", mark.AuthorisedInstruments)}");
     }
     ```
   </TabItem>
@@ -287,7 +285,7 @@ If you're using `VcValidator` (the normal path for verifier applications), feder
       federationResolver: new FederationRegistryResolver({
         trustAnchors: ['https://propdata.org.uk'],
       }),
-      credentialPaths: ['Property:/energyEfficiency/*'],
+      instrument: 'https://trust.propdata.org.uk/schemas/instruments/energyPerformanceCertificate.json',
     });
 
     if (!result.valid) {
@@ -316,7 +314,7 @@ If you're using `VcValidator` (the normal path for verifier applications), feder
         vc: &credential,
         resolver: &resolver,
         trust_resolver: Some(Arc::new(fed)),
-        claimed_paths: vec!["Property:/energyEfficiency/*".into()],
+        instrument: Some("https://trust.propdata.org.uk/schemas/instruments/energyPerformanceCertificate.json".into()),
         status_list_bitstring: None,
     }).await;
 
@@ -337,7 +335,7 @@ If you're using `VcValidator` (the normal path for verifier applications), feder
         federation_resolver=FederationRegistryResolver(
             trust_anchors=["https://propdata.org.uk"]
         ),
-        credential_paths=["Property:/energyEfficiency/*"],
+        instrument="https://trust.propdata.org.uk/schemas/instruments/energyPerformanceCertificate.json",
     )
 
     if not result["valid"]:
@@ -358,7 +356,7 @@ If you're using `VcValidator` (the normal path for verifier applications), feder
         {
             TrustAnchors = new[] { "https://propdata.org.uk" },
         }),
-        CredentialPaths = new[] { "Property:/energyEfficiency/*" },
+        Instrument = "https://trust.propdata.org.uk/schemas/instruments/energyPerformanceCertificate.json",
     });
 
     if (!result.Valid)
@@ -381,7 +379,7 @@ Federation resolution can fail for several reasons:
     try {
       const result = await resolver.verifyIssuer({
         issuerUrl: 'https://adapters.propdata.org.uk/epc',
-        credentialPaths: ['Property:/energyEfficiency/*'],
+        instrument: 'https://trust.propdata.org.uk/schemas/instruments/energyPerformanceCertificate.json',
       });
     } catch (err) {
       if (err.code === 'CHAIN_RESOLUTION_FAILED') {
@@ -400,7 +398,7 @@ Federation resolution can fail for several reasons:
 
     match resolver.verify_issuer(
         "https://adapters.propdata.org.uk/epc",
-        &["Property:/energyEfficiency/*"],
+        "https://trust.propdata.org.uk/schemas/instruments/energyPerformanceCertificate.json",
     ).await {
         Ok(result) => println!("Trusted: {}", result.trusted),
         Err(PdtfError::ChainResolutionFailed(msg)) => {
@@ -420,7 +418,7 @@ Federation resolution can fail for several reasons:
     try:
         result = resolver.verify_issuer(
             issuer_url="https://adapters.propdata.org.uk/epc",
-            credential_paths=["Property:/energyEfficiency/*"],
+            instrument="https://trust.propdata.org.uk/schemas/instruments/energyPerformanceCertificate.json",
         )
     except FederationError as e:
         if e.code == "CHAIN_RESOLUTION_FAILED":
@@ -437,7 +435,7 @@ Federation resolution can fail for several reasons:
     {
         var result = await resolver.VerifyIssuer(
             "https://adapters.propdata.org.uk/epc",
-            new[] { "Property:/energyEfficiency/*" });
+            "https://trust.propdata.org.uk/schemas/instruments/energyPerformanceCertificate.json");
     }
     catch (ChainResolutionException ex)
     {
@@ -477,7 +475,7 @@ If you're using the older `TirClient` API:
     // New (OpenID Federation)
     import { FederationRegistryResolver } from '@pdtf/core';
     const resolver = new FederationRegistryResolver({ trustAnchors: ['https://propdata.org.uk'] });
-    const result = await resolver.verifyIssuer({ issuerUrl, credentialPaths });
+    const result = await resolver.verifyIssuer({ issuerUrl, instrument });
     ```
   </TabItem>
   <TabItem label="Rust">
@@ -490,7 +488,7 @@ If you're using the older `TirClient` API:
     let resolver = FederationRegistryResolver::new(vec![
         "https://propdata.org.uk".into(),
     ])?;
-    let result = resolver.verify_issuer(issuer_url, &paths).await?;
+    let result = resolver.verify_issuer(issuer_url, &instrument).await?;
     ```
   </TabItem>
   <TabItem label="Python">
@@ -501,7 +499,7 @@ If you're using the older `TirClient` API:
 
     # New (OpenID Federation)
     resolver = FederationRegistryResolver(trust_anchors=["https://propdata.org.uk"])
-    result = resolver.verify_issuer(issuer_url=issuer_url, credential_paths=paths)
+    result = resolver.verify_issuer(issuer_url=issuer_url, instrument=instrument)
     ```
   </TabItem>
   <TabItem label=".NET">

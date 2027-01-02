@@ -54,7 +54,7 @@ Every federation participant publishes a self-signed entity statement at `{entit
   },
   "trust_marks": [
     {
-      "id": "https://propdata.org.uk/trust-marks/pdtf-verified-issuer",
+      "trust_mark_type": "https://propdata.org.uk/trust-marks/pdtf-verified-issuer",
       "trust_mark": "eyJhbGciOiJFZERTQSIs..."
     }
   ]
@@ -175,23 +175,24 @@ Trust marks are signed JWTs issued by the Trust Anchor.
 {
   "iss": "https://propdata.org.uk",
   "sub": "https://adapters.propdata.org.uk/hmlr",
-  "id": "https://propdata.org.uk/trust-marks/pdtf-verified-issuer",
+  "trust_mark_type": "https://propdata.org.uk/trust-marks/pdtf-verified-issuer",
   "iat": 1776038400,
   "exp": 1776643200,
   "ref": "https://propdata.org.uk/trust-marks/pdtf-verified-issuer/policy",
-  "delegation": {
+  "pdtf_authority": {
     "authorised_instruments": [
       {
         "instrument": "https://trust.propdata.org.uk/schemas/instruments/titleRegister.json",
         "trust_level": "trusted_proxy",
-        "proxy_for": "https://hmlr.gov.uk"
+        "proxy_for": "https://hmlr.gov.uk",
+        "sources": ["landregistry.data.gov.uk"]
       }
     ]
   }
 }
 ```
 
-Trust marks have short lifetimes (days, not years) and are re-issued before expiry. The example uses seven days (`exp - iat = 604800`). An `account-provider` mark carries `delegation.trust_level: "account_provider"` with `identity_verification` and `hosted_dids` instead of `authorised_instruments` ([04 §5.2](/specs/04-openid-federation/#52-account-provider-structure)).
+Trust marks have short lifetimes (days, not years) and are re-issued before expiry. The example uses seven days (`exp - iat = 604800`). An `account-provider` mark carries `pdtf_authority.trust_level: "account_provider"` with `identity_verification` and `hosted_dids` instead of `authorised_instruments` ([04 §5.2](/specs/04-openid-federation/#52-account-provider-structure)).
 
 ### Trust mark fields
 
@@ -199,26 +200,27 @@ Trust marks have short lifetimes (days, not years) and are re-issued before expi
 |---|---|---|---|
 | `iss` | string | ✓ | The Trust Anchor that issued this mark |
 | `sub` | string | ✓ | The entity this mark is issued to |
-| `id` | string | ✓ | Trust mark type URI |
+| `trust_mark_type` | string | ✓ | Trust mark type URI |
 | `iat` | number | ✓ | Issued-at timestamp |
 | `exp` | number | ✓ | Expiration; short-lived (days), with live status from the status endpoint |
 | `ref` | string | — | Reference URI for the trust mark policy |
-| `delegation` | object | ✓* | PDTF extension; present on `pdtf-verified-issuer` and `account-provider` marks |
-| `delegation.authorised_instruments` | object[] | ✓* | The instruments this entity may issue (`pdtf-verified-issuer`), one entry each |
+| `pdtf_authority` | object | ✓* | PDTF extension; present on `pdtf-verified-issuer` and `account-provider` marks |
+| `pdtf_authority.authorised_instruments` | object[] | ✓* | The instruments this entity may issue (`pdtf-verified-issuer`), one entry each |
 | `authorised_instruments[].instrument` | string | ✓ | Identifier of one edition of one instrument; matched exactly, with no wildcards |
 | `authorised_instruments[].trust_level` | string | ✓ | `root_issuer` or `trusted_proxy`, for this instrument |
 | `authorised_instruments[].proxy_for` | string | — | Required for `trusted_proxy`, and only there: the entity identifier of the source |
-| `delegation.authorised_paths` | string[] | — | Transitional: entity:path combinations, in place of `authorised_instruments`, for a source with no instrument yet ([04 §6.6](/specs/04-openid-federation/#66-transitional-a-source-with-no-instrument-yet)) |
-| `delegation.trust_level` | string | ✓* | `account_provider` on an `account-provider` mark. Beside `authorised_paths`, `root_issuer` or `trusted_proxy` |
-| `delegation.proxy_for` | string | — | Beside `authorised_paths`, required for `trusted_proxy`: the entity identifier of the source |
-| `delegation.identity_verification` | object | ✓* | Identity verification methods (`account-provider`) |
-| `delegation.hosted_dids` | string[] | — | `did:web` prefixes under which the provider hosts people's and organisations' DIDs (`account-provider`, [04 §5.4](/specs/04-openid-federation/#54-hosted-dids)) |
+| `authorised_instruments[].sources` | string[] | — | Hostnames at which that source's record is read. The credential's evidence `source` must equal one of them. Left out, the only one is the host of `proxy_for` |
+| `pdtf_authority.trust_level` | string | ✓* | `account_provider` on an `account-provider` mark. |
+| `pdtf_authority.identity_verification` | object | ✓* | Identity verification methods (`account-provider`) |
+| `pdtf_authority.hosted_dids` | string[] | — | `did:web` prefixes under which the provider hosts people's and organisations' DIDs (`account-provider`, [04 §5.4](/specs/04-openid-federation/#54-hosted-dids)) |
 
 ### Trust mark types
 
 :::note[Provisional]
-The trust mark catalogue is stated in [04 §5](/specs/04-openid-federation/#5-trust-marks) and is provisional pending consultation [Q-TRUST-MARKS](/consultation/#q-trust-marks). Authority over kinds of data is expressed by the instruments named in `delegation.authorised_instruments` inside `pdtf-verified-issuer`, not by a mark per category.
+The trust mark catalogue is stated in [04 §5](/specs/04-openid-federation/#5-trust-marks) and is provisional pending consultation [Q-TRUST-MARKS](/consultation/#q-trust-marks). Authority over kinds of data is expressed by the instruments named in `pdtf_authority.authorised_instruments` inside `pdtf-verified-issuer`, not by a mark per category.
 :::
+
+A type is always `{Trust Anchor}/trust-marks/{name}`. A test Trust Anchor defines the same names under its own identifier, and a verifier accepts only types under the Trust Anchor it has pinned.
 
 | ID | Slug | Purpose |
 |---|---|---|
@@ -241,26 +243,12 @@ Trust levels are canonical in [04 §8](/specs/04-openid-federation/#8-trust-leve
 
 `root_issuer` and `trusted_proxy` are recorded for each instrument a mark names, and `account_provider` for the mark as a whole. The reference composer's default conflict ordering is `root_issuer` > `trusted_proxy` > `account_provider` > `assertion`, then the later `validFrom` ([07 §7](/specs/07-state-assembly/#7-conflict-resolution)); PDTF does not prescribe it for relying parties.
 
-## Entity:path format
-
-Paths are the transitional route, for a source with no instrument yet. They give no authority for an instrument ([04 §6.6](/specs/04-openid-federation/#66-transitional-a-source-with-no-instrument-yet)).
-
-Authorised paths follow the pattern `Entity:/json/pointer/path` using JSON Pointer (RFC 6901):
-
-| Pattern | Matches |
-|---|---|
-| `Title:/registerExtract/schedule` | Exactly that path |
-| `Title:/registerExtract/*` | All paths under `/registerExtract` |
-| `Property:/*` | All paths on the Property entity |
-
-Wildcards (`*`) are only supported as the final path segment.
-
 ## Trust chain resolution
 
 A verifier resolves trust by:
 
-1. Fetch the leaf entity statement from `{entity}/.well-known/openid-federation`
-2. For each entry in `authority_hints`, fetch the subordinate statement from the superior's `federation_fetch_endpoint` (for the Trust Anchor, `https://propdata.org.uk/federation/fetch?sub={entity}`)
+1. Fetch the leaf entity statement from `{entity}/.well-known/openid-federation`. Where the identifier has a path, the path comes first: `https://adapters.propdata.org.uk/hmlr/.well-known/openid-federation`
+2. For each entry in `authority_hints`, fetch the subordinate statement from the superior's `federation_fetch_endpoint` (for the Trust Anchor, `https://propdata.org.uk/federation/fetch?sub={entity}`, with the identifier percent-encoded)
 3. Verify the subordinate statement signature against the superior's keys
 4. Repeat up the chain until reaching a recognised Trust Anchor
 5. The chain is valid if every signature checks out and the anchor is trusted
@@ -269,26 +257,33 @@ A verifier resolves trust by:
 
 - Maximum chain depth: 5 (configurable)
 - Every statement must be within its `iat`/`exp` window
-- The leaf entity's `jwks` must match the keys in the subordinate statement
+- The leaf entity's configuration must be signed by a key in the subordinate statement's `jwks`, and so must the credential. Compare the public key itself, not its `kid`
 - Trust marks must be signed by an issuer listed for that mark in the Trust Anchor's `trust_mark_issuers`
 - If trust resolution fails, the credential is excluded; there is no fallback trust level
 
 ## Trust mark status endpoint
 
-The Trust Anchor operates a status endpoint (`federation_trust_mark_status_endpoint`) for checking trust mark validity:
+A verifier must check the status of each trust mark it relies on, and ask again once the answer is an hour old ([04 §5.3](/specs/04-openid-federation/#53-trust-mark-revocation)). It sends the mark itself to the `federation_trust_mark_status_endpoint` of the entity that issued it:
 
 ```
-GET https://propdata.org.uk/federation/trust_mark_status
-  ?sub=https://adapters.propdata.org.uk/hmlr
-  &trust_mark_id=https://propdata.org.uk/trust-marks/pdtf-verified-issuer
+POST /federation/trust_mark_status HTTP/1.1
+Host: propdata.org.uk
+Content-Type: application/x-www-form-urlencoded
+
+trust_mark=eyJhbGciOiJFZERTQSIs...
 ```
 
-Response:
+The response is a signed JWT of type `trust-mark-status-response+jwt`:
 
 ```json
 {
-  "active": true
+  "iss": "https://propdata.org.uk",
+  "iat": 1776042000,
+  "trust_mark": "eyJhbGciOiJFZERTQSIs...",
+  "status": "active"
 }
 ```
 
-This allows real-time revocation checking without waiting for trust mark expiry.
+`status` is `active`, `expired`, `revoked` or `invalid`. Only `active` is accepted.
+
+This shows a revocation without waiting for the trust mark to expire.

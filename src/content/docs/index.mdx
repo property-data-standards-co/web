@@ -33,6 +33,18 @@ PDTF2 is built on W3C Verifiable Credentials for the data and OpenID Federation 
 
 <section class="home-section">
 
+## What a credential carries
+
+A signature proves who said something. It does not tell you what was asked, or what the answer means. PDTF2 publishes both.
+
+Every title register, certificate, search and form is described once, in its own words, as an **instrument**. The credential is the signed envelope, and the instrument says what is inside it. A form that changes gets a new edition, and the old answers stand. [What an instrument is](/architecture/instruments/)
+
+Every answer then leads to a published definition that software can follow. Two forms that ask nearly the same question are not confused, and one that has already been answered need not be asked again. The result is a **knowledge graph** of a sale, built from signed facts. [How meaning works](/architecture/meaning/)
+
+</section>
+
+<section class="home-section">
+
 ## Governance
 
 PDTF2 is a proposal, and who should govern it has not been decided. The design uses a federation trust anchor: an organisation that publishes the list of recognised participants and issues trust marks showing what each is accredited to do. In the first phase that role is interim. Who should hold it in the long term is an [open consultation question](/consultation/#q-trust-anchor).
@@ -85,11 +97,11 @@ So a title credential from HM Land Registry can be checked without the transacti
 
 ## The specification
 
-Fourteen documents, all drafts, numbered as they are in the [spec repository](https://github.com/property-data-standards-co/spec). Gaps in the numbering are specifications still being drafted. The specification's formal version number is 2.0, so the documents themselves say PDTF 2.0.
+Sixteen documents, all drafts, numbered as in the specification's own index. Gaps in the numbering are specifications still being drafted. The specification's formal version number is 2.0, so the documents themselves say PDTF 2.0.
 
 <ol class="home-specs">
   <li><a href="/specs/00-architecture-overview/"><span>00</span>Architecture overview</a><p>The design as a whole and how trust is expected to evolve.</p></li>
-  <li><a href="/specs/01-entity-graph/"><span>01</span>Entity graph and schema</a><p>The ten entities, their schemas, and how they compose.</p></li>
+  <li><a href="/specs/01-entity-graph/"><span>01</span>Entity graph and schema</a><p>The entities, the relationships between them, and how they compose.</p></li>
   <li><a href="/specs/02-vc-data-model/"><span>02</span>Verifiable credentials data model</a><p>How property data maps onto W3C Verifiable Credentials.</p></li>
   <li><a href="/specs/03-did-methods/"><span>03</span>DID methods and identifiers</a><p>Identifiers for people, organisations, transactions and properties.</p></li>
   <li><a href="/specs/04-openid-federation/"><span>04</span>OpenID Federation trust architecture</a><p>Who may issue what, and how a verifier finds out.</p></li>
@@ -102,15 +114,17 @@ Fourteen documents, all drafts, numbered as they are in the [spec repository](ht
   <li><a href="/specs/16-framework-ontology/"><span>16</span>Framework ontology</a><p>Proposed definitions of entities, roles, constraints and access policy.</p></li>
   <li><a href="/specs/17-decision-trace/"><span>17</span>Decision trace</a><p>The design choices behind the specification, with the case against each.</p></li>
   <li><a href="/specs/18-architecture-alternatives/"><span>18</span>Architecture alternatives</a><p>The proposed architecture compared with seven others.</p></li>
+  <li><a href="/specs/19-instruments/"><span>19</span>Instruments</a><p>What a credential contains, who can publish one, and how it is versioned.</p></li>
+  <li><a href="/specs/20-meaning/"><span>20</span>Meaning and the knowledge graph</a><p>How signed answers become facts that software can use.</p></li>
 </ol>
 
 </section>
 
 <section class="home-section">
 
-## Open standard, open source
+## Open to challenge
 
-PDTF2 is developed by the Property Data Standards Company and published under an open licence. The specifications, reference implementations and tooling are on [GitHub](https://github.com/property-data-standards-co). The architecture is still proposed, not settled: the [consultation](/consultation/) lists the questions we most want challenged.
+PDTF2 is developed by the Property Data Standards Company and published here in full. This site and the governance record are open on [GitHub](/community/github/); the schemas package is on npm, and the libraries are not published yet. The architecture is still proposed, not settled: the [consultation](/consultation/) lists the questions we most want challenged.
 
 </section>
 
